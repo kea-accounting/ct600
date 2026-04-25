@@ -7,6 +7,7 @@ import (
 
 	"kea-api/internal/api"
 	"kea-api/internal/hmrc"
+	"kea-api/internal/mcp"
 	"kea-api/internal/repository"
 	"kea-api/internal/service"
 )
@@ -29,6 +30,9 @@ func main() {
 	
 	// API routes
 	api.RegisterRoutes(mux, apiHandler)
+
+	// Register MCP Server on SSE
+	mcp.RegisterMCPServer(apiHandler, mux)
 
 	// Apply Middlewares (Idempotency -> Auth)
 	// Health endpoint bypasses Auth inside ApiKeyMiddleware

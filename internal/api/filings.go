@@ -22,17 +22,17 @@ type API struct {
 }
 
 func RegisterRoutes(mux *http.ServeMux, api *API) {
-	mux.HandleFunc("GET /health", api.handleHealth)
-	mux.HandleFunc("GET /filings", api.handleListFilings)
-	mux.HandleFunc("POST /filings/ct600", api.handleCreateCT600)
-	mux.HandleFunc("POST /filings/accounts", api.handleCreateAccounts)
-	mux.HandleFunc("GET /filings/{filing_id}", api.handleGetFilingStatus)
-	mux.HandleFunc("GET /filings/{filing_id}/documents", api.handleListDocuments)
-	mux.HandleFunc("GET /filings/{filing_id}/documents/{type}", api.handleDownloadDocument)
+	mux.HandleFunc("GET /health", api.HandleHealth)
+	mux.HandleFunc("GET /filings", api.HandleListFilings)
+	mux.HandleFunc("POST /filings/ct600", api.HandleCreateCT600)
+	mux.HandleFunc("POST /filings/accounts", api.HandleCreateAccounts)
+	mux.HandleFunc("GET /filings/{filing_id}", api.HandleGetFilingStatus)
+	mux.HandleFunc("GET /filings/{filing_id}/documents", api.HandleListDocuments)
+	mux.HandleFunc("GET /filings/{filing_id}/documents/{type}", api.HandleDownloadDocument)
 
-	mux.HandleFunc("GET /openapi.yml", api.handleServeOpenAPI)
-	mux.HandleFunc("GET /docs", api.handleServeDocs)
-	mux.HandleFunc("GET /docs/", api.handleServeDocs)
+	mux.HandleFunc("GET /openapi.yml", api.HandleServeOpenAPI)
+	mux.HandleFunc("GET /docs", api.HandleServeDocs)
+	mux.HandleFunc("GET /docs/", api.HandleServeDocs)
 }
 
 func writeJSON(w http.ResponseWriter, status int, val interface{}) {
@@ -41,7 +41,7 @@ func writeJSON(w http.ResponseWriter, status int, val interface{}) {
 	json.NewEncoder(w).Encode(val)
 }
 
-func (api *API) handleHealth(w http.ResponseWriter, r *http.Request) {
+func (api *API) HandleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{
 		"status":    "ok",
 		"version":   "2.0.0",
@@ -49,7 +49,7 @@ func (api *API) handleHealth(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (api *API) handleListFilings(w http.ResponseWriter, r *http.Request) {
+func (api *API) HandleListFilings(w http.ResponseWriter, r *http.Request) {
 	// Simple stub
 	resp := models.FilingListResponse{
 		Filings: []models.FilingStatusResponse{},
@@ -91,7 +91,7 @@ func processSandbox(companyNumber string) (models.ApiResponse, int, string) {
 	}
 }
 
-func (api *API) handleCreateCT600(w http.ResponseWriter, r *http.Request) {
+func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 	var payload models.CT600Request
 	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
@@ -159,7 +159,7 @@ func (api *API) handleCreateCT600(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (api *API) handleCreateAccounts(w http.ResponseWriter, r *http.Request) {
+func (api *API) HandleCreateAccounts(w http.ResponseWriter, r *http.Request) {
 	var payload models.AccountsRequest
 	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
@@ -217,7 +217,7 @@ func (api *API) handleCreateAccounts(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (api *API) handleGetFilingStatus(w http.ResponseWriter, r *http.Request) {
+func (api *API) HandleGetFilingStatus(w http.ResponseWriter, r *http.Request) {
 	filingID := r.PathValue("filing_id")
 
 	resp := models.FilingStatusResponse{
@@ -232,7 +232,7 @@ func (api *API) handleGetFilingStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: resp})
 }
 
-func (api *API) handleListDocuments(w http.ResponseWriter, r *http.Request) {
+func (api *API) HandleListDocuments(w http.ResponseWriter, r *http.Request) {
 	filingID := r.PathValue("filing_id")
 
 	resp := models.DocumentListResponse{
@@ -245,7 +245,7 @@ func (api *API) handleListDocuments(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: resp})
 }
 
-func (api *API) handleDownloadDocument(w http.ResponseWriter, r *http.Request) {
+func (api *API) HandleDownloadDocument(w http.ResponseWriter, r *http.Request) {
 	docType := r.PathValue("type")
 
 	pdf := fpdf.New("P", "mm", "A4", "")
@@ -263,11 +263,11 @@ func (api *API) handleDownloadDocument(w http.ResponseWriter, r *http.Request) {
 	_ = pdf.Output(w)
 }
 
-func (api *API) handleServeOpenAPI(w http.ResponseWriter, r *http.Request) {
+func (api *API) HandleServeOpenAPI(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, "docs/openapi.yml")
 }
 
-func (api *API) handleServeDocs(w http.ResponseWriter, r *http.Request) {
+func (api *API) HandleServeDocs(w http.ResponseWriter, r *http.Request) {
 	html := `<!DOCTYPE html>
 <html lang="en">
 <head>
