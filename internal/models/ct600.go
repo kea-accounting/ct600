@@ -290,7 +290,7 @@ type CT600Data struct {
 	ExtraFields *ExtraFields `json:"extra_fields,omitempty"`
 }
 
-// Normalize ensures all nil pointer sub-struct fields are initialised to empty
+// Normalize ensures all nil pointer sub-struct fields are initialized to empty
 // structs so that the accounts HTML template can safely access their fields
 // without nil-pointer panics.
 func (d *CT600Data) Normalize() {
