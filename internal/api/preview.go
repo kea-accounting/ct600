@@ -20,7 +20,7 @@ func (api *API) HandlePreviewAccounts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Type", "application/xhtml+xml; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(html))
 }
@@ -193,9 +193,9 @@ func mockCT600Data() *models.CT600Data {
 		},
 
 		TaxCalculation: &models.TaxCalculation{
-			FY1:            ptr(2024),
-			FY1Profit1:     ptr(124500.0),
-			FY1RateOfTax1:  ptr(25.0),
+			FY1:           ptr(2024),
+			FY1Profit1:    ptr(124500.0),
+			FY1RateOfTax1: ptr(25.0),
 		},
 
 		ReliefsAndDeductions: &models.ReliefsAndDeductions{
@@ -205,20 +205,20 @@ func mockCT600Data() *models.CT600Data {
 		TaxReconciliation: &models.TaxReconciliation{
 			IncomeTaxDeductedFromGrossIncome:              ptr(300.0),
 			SelfAssessmentBeforeRestitutionAndCoronavirus: ptr(31125.0),
-			TaxAlreadyPaid:                                ptr(31125.0),
+			TaxAlreadyPaid: ptr(31125.0),
 		},
 
 		Indicators: &models.Indicators{
-			ExportYesGoods:                      ptr(true),
-			ExportYesServices:                   ptr(false),
-			ExportNoNeither:                     ptr(false),
-			NumberOf51PercentGroupCompanies:     ptr(0),
+			ExportYesGoods:                        ptr(true),
+			ExportYesServices:                     ptr(false),
+			ExportNoNeither:                       ptr(false),
+			NumberOf51PercentGroupCompanies:       ptr(0),
 			ShouldHaveMadeInstalmentPaymentsLarge: ptr(false),
 		},
 
 		CapitalAllowances: &models.CapitalAllowances{
-			AnnualInvestmentAllowance:    ptr(5000.0),
-			MachineryAndPlantMainPool:    ptr(5000.0),
+			AnnualInvestmentAllowance: ptr(5000.0),
+			MachineryAndPlantMainPool: ptr(5000.0),
 		},
 
 		LossesDeficitsAndExcessAmounts: &models.LossesDeficitsAndExcessAmounts{
@@ -226,8 +226,8 @@ func mockCT600Data() *models.CT600Data {
 		},
 
 		OverpaymentsAndRepayments: &models.OverpaymentsAndRepayments{
-			SmallRepayments:             ptr(false),
-			RepaymentOfCorporationTax:   ptr(0.0),
+			SmallRepayments:           ptr(false),
+			RepaymentOfCorporationTax: ptr(0.0),
 		},
 
 		Declaration: &models.Declaration{
@@ -237,13 +237,13 @@ func mockCT600Data() *models.CT600Data {
 		},
 
 		ExtraFields: &models.ExtraFields{
-			CorporationTax:                                ptr(31125.0),
-			CorporationTaxChargeable:                      ptr(31125.0),
-			TotalTurnoverFromTrade:                        ptr(250000.0),
+			CorporationTax:                                 ptr(31125.0),
+			CorporationTaxChargeable:                       ptr(31125.0),
+			TotalTurnoverFromTrade:                         ptr(250000.0),
 			ProfitsBeforeQualifyingDonationsAndGroupRelief: ptr(125000.0),
-			TaxOutstanding:                                ptr(0.0),
-			NetCorporationTaxLiability:                    ptr(31125.0),
-			SelfAssessmentOfTaxPayable:                    ptr(31125.0),
+			TaxOutstanding:                                 ptr(0.0),
+			NetCorporationTaxLiability:                     ptr(31125.0),
+			SelfAssessmentOfTaxPayable:                     ptr(31125.0),
 		},
 	}
 }
