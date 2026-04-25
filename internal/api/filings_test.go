@@ -31,7 +31,7 @@ func Test_CreateCT600_Live(t *testing.T) {
 	rec := httptest.NewRecorder()
 
 	apiHandler := &API{}
-	apiHandler.handleCreateCT600(rec, req)
+	apiHandler.HandleCreateCT600(rec, req)
 
 	assert.Equal(t, http.StatusAccepted, rec.Code, "Expected HTTP 202 Accepted")
 	assert.Contains(t, rec.Body.String(), "fil_live_")
@@ -49,7 +49,7 @@ func Test_CreateCT600_Sandbox_AcceptedImmediate(t *testing.T) {
 	rec := httptest.NewRecorder()
 
 	apiHandler := &API{}
-	apiHandler.handleCreateCT600(rec, req)
+	apiHandler.HandleCreateCT600(rec, req)
 
 	assert.Equal(t, http.StatusAccepted, rec.Code)
 	assert.Contains(t, rec.Body.String(), `"status":"accepted"`)
@@ -67,7 +67,7 @@ func Test_CreateCT600_Sandbox_TimeoutError(t *testing.T) {
 	rec := httptest.NewRecorder()
 
 	apiHandler := &API{}
-	apiHandler.handleCreateCT600(rec, req)
+	apiHandler.HandleCreateCT600(rec, req)
 
 	assert.Equal(t, http.StatusBadGateway, rec.Code)
 	assert.Contains(t, rec.Body.String(), `"success":false`)
@@ -86,7 +86,7 @@ func Test_DryRun_CT600(t *testing.T) {
 	rec := httptest.NewRecorder()
 
 	apiHandler := &API{}
-	apiHandler.handleCreateCT600(rec, req)
+	apiHandler.HandleCreateCT600(rec, req)
 
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.Contains(t, rec.Body.String(), `"dry_run":true`)
