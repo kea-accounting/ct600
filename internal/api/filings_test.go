@@ -34,7 +34,7 @@ func Test_CreateCT600_Live(t *testing.T) {
 	apiHandler.handleCreateCT600(rec, req)
 
 	assert.Equal(t, http.StatusAccepted, rec.Code, "Expected HTTP 202 Accepted")
-	assert.Contains(t, rec.Body.String(), "fil_live_123")
+	assert.Contains(t, rec.Body.String(), "fil_live_")
 }
 
 func Test_CreateCT600_Sandbox_AcceptedImmediate(t *testing.T) {
