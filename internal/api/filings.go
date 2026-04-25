@@ -30,6 +30,8 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 	mux.HandleFunc("GET /filings/{filing_id}/documents", api.HandleListDocuments)
 	mux.HandleFunc("GET /filings/{filing_id}/documents/{type}", api.HandleDownloadDocument)
 
+	mux.HandleFunc("GET /preview/accounts", api.HandlePreviewAccounts)
+
 	mux.HandleFunc("GET /openapi.yml", api.HandleServeOpenAPI)
 	mux.HandleFunc("GET /docs", api.HandleServeDocs)
 	mux.HandleFunc("GET /docs/", api.HandleServeDocs)
