@@ -51,6 +51,13 @@ func (r *Renderer) GenerateAccountsHTML(view *models.AccountsView) (string, erro
 		return "", fmt.Errorf("accounts template parse: %w", err)
 	}
 
+	// Ensure all CT600 sub-struct pointers are non-nil so that the template
+	// can safely access nested fields without nil-pointer panics.
+	if view.CT600 == nil {
+		view.CT600 = &models.CT600Data{}
+	}
+	view.CT600.Normalize()
+
 	var buf bytes.Buffer
 	if err := t.Execute(&buf, view); err != nil {
 		return "", fmt.Errorf("accounts template execute: %w", err)

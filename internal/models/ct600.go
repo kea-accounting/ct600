@@ -290,6 +290,63 @@ type CT600Data struct {
 	ExtraFields *ExtraFields `json:"extra_fields,omitempty"`
 }
 
+// Normalize ensures all nil pointer sub-struct fields are initialised to empty
+// structs so that the accounts HTML template can safely access their fields
+// without nil-pointer panics.
+func (d *CT600Data) Normalize() {
+	if d.CompanyInfo == nil {
+		d.CompanyInfo = &CompanyInfo{}
+	}
+	if d.AboutThisReturn == nil {
+		d.AboutThisReturn = &AboutThisReturn{}
+	}
+	if d.AboutThisReturn.SupplementaryPages == nil {
+		d.AboutThisReturn.SupplementaryPages = &SupplementaryPages{}
+	}
+	if d.Income == nil {
+		d.Income = &Income{}
+	}
+	if d.ChargeableGains == nil {
+		d.ChargeableGains = &ChargeableGains{}
+	}
+	if d.DeductionsAndReliefs == nil {
+		d.DeductionsAndReliefs = &DeductionsAndReliefs{}
+	}
+	if d.TaxCalculation == nil {
+		d.TaxCalculation = &TaxCalculation{}
+	}
+	if d.ReliefsAndDeductions == nil {
+		d.ReliefsAndDeductions = &ReliefsAndDeductions{}
+	}
+	if d.TaxReconciliation == nil {
+		d.TaxReconciliation = &TaxReconciliation{}
+	}
+	if d.Indicators == nil {
+		d.Indicators = &Indicators{}
+	}
+	if d.InformationAboutEnhancedExpenditure == nil {
+		d.InformationAboutEnhancedExpenditure = &InformationAboutEnhancedExpenditure{}
+	}
+	if d.CapitalAllowances == nil {
+		d.CapitalAllowances = &CapitalAllowances{}
+	}
+	if d.LossesDeficitsAndExcessAmounts == nil {
+		d.LossesDeficitsAndExcessAmounts = &LossesDeficitsAndExcessAmounts{}
+	}
+	if d.OverpaymentsAndRepayments == nil {
+		d.OverpaymentsAndRepayments = &OverpaymentsAndRepayments{}
+	}
+	if d.OverpaymentsAndRepayments.BankDetails == nil {
+		d.OverpaymentsAndRepayments.BankDetails = &BankDetails{}
+	}
+	if d.Declaration == nil {
+		d.Declaration = &Declaration{}
+	}
+	if d.ExtraFields == nil {
+		d.ExtraFields = &ExtraFields{}
+	}
+}
+
 type ExtraFields struct {
 	PutAnXInBox655IfTheClaimIsMadeByALargeCompany *bool `json:"putanxinbox655iftheclaimismadebyalargecompany,omitempty"` // 655
 	NiEmployer *float64 `json:"niemployer,omitempty"` // 7
