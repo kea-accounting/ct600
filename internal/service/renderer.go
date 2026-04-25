@@ -64,7 +64,141 @@ func accountsFuncMap() template.FuncMap {
 	return template.FuncMap{
 		// commaNum formats a float64 as a comma-separated integer string,
 		// e.g. 135506.0 → "135,506".  Negative values are prefixed with "-".
-		"commaNum": func(n float64) string {
+
+		// renderBoxes returns a series of <div class="input-box">...</div> elements
+		// for right-aligned numbers or strings.
+		"renderBoxes": func(val interface{}, numBoxes int) template.HTML {
+			if val == nil {
+				return template.HTML(emptyBoxes(numBoxes))
+			}
+
+			var s string
+			switch v := val.(type) {
+			case *float64:
+				if v == nil {
+					return template.HTML(emptyBoxes(numBoxes))
+				}
+				s = fmt.Sprintf("%.0f", *v)
+			case float64:
+				s = fmt.Sprintf("%.0f", v)
+			case *int:
+				if v == nil {
+					return template.HTML(emptyBoxes(numBoxes))
+				}
+				s = fmt.Sprintf("%d", *v)
+			case int:
+				s = fmt.Sprintf("%d", v)
+			case *string:
+				if v == nil {
+					return template.HTML(emptyBoxes(numBoxes))
+				}
+				s = *v
+			case string:
+				s = v
+			case *bool:
+				if v == nil {
+					return template.HTML(emptyBoxes(numBoxes))
+				}
+				if *v {
+					s = "X"
+				} else {
+					s = ""
+				}
+			case bool:
+				if v {
+					s = "X"
+				} else {
+					s = ""
+				}
+			default:
+				s = fmt.Sprintf("%v", val)
+			}
+
+			chars := []rune(s)
+			if len(chars) > numBoxes {
+				chars = chars[len(chars)-numBoxes:]
+			}
+
+			padding := numBoxes - len(chars)
+			var builder strings.Builder
+
+			for i := 0; i < numBoxes; i++ {
+				charVal := ""
+				if i >= padding {
+					charVal = string(chars[i-padding])
+				}
+
+				builder.WriteString("<div class=\"input-box input-box--digit-width\"><span>")
+				builder.WriteString(charVal)
+				builder.WriteString("</span></div>\n")
+			}
+
+			return template.HTML(builder.String())
+		},
+		"renderBoxesLeft": func(val interface{}, numBoxes int) template.HTML {
+			if val == nil {
+				return template.HTML(emptyBoxesLeft(numBoxes))
+			}
+
+			var s string
+			switch v := val.(type) {
+			case *string:
+				if v == nil {
+					return template.HTML(emptyBoxesLeft(numBoxes))
+				}
+				s = *v
+			case string:
+				s = v
+			default:
+				s = fmt.Sprintf("%v", val)
+			}
+
+			chars := []rune(s)
+
+			var builder strings.Builder
+			for i := 0; i < numBoxes; i++ {
+				charVal := ""
+				if i < len(chars) {
+					charVal = string(chars[i])
+				}
+				builder.WriteString("<div class=\"input-box input-box--digit-width\"><span>")
+				builder.WriteString(charVal)
+				builder.WriteString("</span></div>\n")
+			}
+
+			return template.HTML(builder.String())
+		},
+		"renderCheckbox": func(val interface{}) string {
+			if val == nil {
+				return ""
+			}
+			switch v := val.(type) {
+			case *bool:
+				if v != nil && *v {
+					return "X"
+				}
+			case bool:
+				if v {
+					return "X"
+				}
+			}
+			return ""
+		},
+		"renderText": func(val interface{}) string {
+			if val == nil {
+				return ""
+			}
+			switch v := val.(type) {
+			case *string:
+				if v != nil {
+					return *v
+				}
+			case string:
+				return v
+			}
+			return ""
+		},
+"commaNum": func(n float64) string {
 			negative := n < 0
 			abs := int64(math.Round(math.Abs(n)))
 			s := fmt.Sprintf("%d", abs)
@@ -84,3 +218,19 @@ func accountsFuncMap() template.FuncMap {
 	}
 }
 
+
+func emptyBoxes(numBoxes int) string {
+	var builder strings.Builder
+	for i := 0; i < numBoxes; i++ {
+		builder.WriteString("<div class=\"input-box input-box--digit-width\"><span></span></div>\n")
+	}
+	return builder.String()
+}
+
+func emptyBoxesLeft(numBoxes int) string {
+	var builder strings.Builder
+	for i := 0; i < numBoxes; i++ {
+		builder.WriteString("<div class=\"input-box input-box--digit-width\"><span></span></div>\n")
+	}
+	return builder.String()
+}

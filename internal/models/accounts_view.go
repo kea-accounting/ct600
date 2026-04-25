@@ -46,6 +46,9 @@ type AccountsView struct {
 
 	// Computations section
 	Comp ComputationsView
+
+	// Full CT600 Data for rendering the CT600 section
+	CT600 *CT600Data
 }
 
 // AccountsDateFields carries every date-format variant that the template needs.

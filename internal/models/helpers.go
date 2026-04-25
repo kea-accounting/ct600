@@ -258,6 +258,7 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 		OffBalanceSheetDisclosure: offBS,
 
 		Comp: comp,
+		CT600:      req.CT600,
 	}, nil
 }
 
