@@ -1229,7 +1229,7 @@ $HELPER
 
 
 
-    <p>Filed successfully on 8 January 2026 at 00:15 GMT</p>
+    <p>{{if .FiledAt}}Filed successfully on {{.FiledAt}}{{end}}</p>
 
 
 
@@ -1308,7 +1308,7 @@ $HELPER
                     <ix:hidden>
                         <ix:nonNumeric contextRef="CY" name="uk-bus:NameProductionSoftware">Company Accounts and Tax
                             Online</ix:nonNumeric>
-                        <ix:nonNumeric contextRef="CY" name="uk-bus:UKCompaniesHouseRegisteredNumber">09892568
+                        <ix:nonNumeric contextRef="CY" name="uk-bus:UKCompaniesHouseRegisteredNumber">{{.CompanyNumber}}
                         </ix:nonNumeric>
 
                         <ix:nonNumeric contextRef="Countries_CY" name="uk-bus:CountryFormationOrIncorporation"
@@ -1335,15 +1335,14 @@ $HELPER
 
 
                         <ix:nonNumeric contextRef="CY_END" name="uk-bus:StartDateForPeriodCoveredByReport"
-                            format="ixt2:datedaymonthyear">1.12.24</ix:nonNumeric>
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodStartShort}}</ix:nonNumeric>
                         <ix:nonNumeric contextRef="CY_END" name="uk-bus:EndDateForPeriodCoveredByReport"
-                            format="ixt2:datedaymonthyear">30.11.25</ix:nonNumeric>
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodEndShort}}</ix:nonNumeric>
                         <ix:nonNumeric contextRef="CY_END" name="uk-bus:BalanceSheetDate"
-                            format="ixt2:datedaymonthyear">30.11.25</ix:nonNumeric>
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodEndShort}}</ix:nonNumeric>
 
 
-                        <ix:nonNumeric contextRef="CY" name="uk-bus:DescriptionPrincipalActivities">No description of
-                            principal activity</ix:nonNumeric>
+                        <ix:nonNumeric contextRef="CY" name="uk-bus:DescriptionPrincipalActivities">{{.PrincipalActivities}}</ix:nonNumeric>
 
 
 
@@ -1370,35 +1369,35 @@ $HELPER
 
                         <xbrli:context id="PY">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2023-12-01</xbrli:startDate>
-                                <xbrli:endDate>2024-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PriorYearStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PriorYearEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="CY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2025-11-30</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodEnd}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="PY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                             </xbrli:entity>
                             <xbrli:period>
                                 <xbrli:instant>2024-11-30</xbrli:instant>
@@ -1408,138 +1407,138 @@ $HELPER
 
                         <xbrli:context id="Countries_CY">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="countries:CountriesRegionsDimension">
                                         countries:EnglandWales</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="Currencies_CY">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="curr:CurrenciesDimension">curr:PoundSterling
                                     </xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="LegalFormEntity_CY">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="uk-bus:LegalFormEntityDimension">
                                         uk-bus:PrivateLimitedCompanyLtd</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="AccountingStandards_CY">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="uk-bus:AccountingStandardsDimension">
                                         uk-bus:Micro-entities</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="AccountsStatus_CY">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="uk-bus:AccountsStatusDimension">
                                         uk-bus:AuditExempt-NoAccountantsReport</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="AccountsType_CY">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="uk-bus:AccountsTypeDimension">uk-bus:FullAccounts
                                     </xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="EntityContactInfo_CY">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="uk-bus:EntityContactTypeDimension">
                                         uk-bus:RegisteredOffice</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
 
 
                         <xbrli:context id='Director1_CY'>
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="uk-bus:EntityOfficersDimension">uk-bus:Director1
                                     </xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="Director1_CY_START">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="uk-bus:EntityOfficersDimension">uk-bus:Director1
                                     </xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2024-12-01</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodStart}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="Director1_CY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="uk-bus:EntityOfficersDimension">uk-bus:Director1
                                     </xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2025-11-30</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodEnd}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
 
@@ -1549,20 +1548,20 @@ $HELPER
 
                         <xbrli:context id="Debtors_CY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">
                                         core:AfterOneYear</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2025-11-30</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodEnd}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="Debtors_PY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">
                                         core:AfterOneYear</xbrldi:explicitMember>
@@ -1577,20 +1576,20 @@ $HELPER
 
                         <xbrli:context id="CreditorsWithinOneYear_CY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">
                                         core:WithinOneYear</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2025-11-30</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodEnd}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="CreditorsWithinOneYear_PY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">
                                         core:WithinOneYear</xbrldi:explicitMember>
@@ -1604,34 +1603,34 @@ $HELPER
 
                         <xbrli:context id="CreditorsWithinOneYear_CY">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">
                                         core:WithinOneYear</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="CreditorsAfterOneYear_CY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">
                                         core:AfterOneYear</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2025-11-30</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodEnd}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="CreditorsAfterOneYear_PY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">
                                         core:AfterOneYear</xbrldi:explicitMember>
@@ -1645,34 +1644,34 @@ $HELPER
 
                         <xbrli:context id="CreditorsAfterOneYear_CY">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="core:MaturitiesOrExpirationPeriodsDimension">
                                         core:AfterOneYear</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="ShareCapital_CY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="core:EquityClassesDimension">core:ShareCapital
                                     </xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2025-11-30</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodEnd}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="ShareCapital_PY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="core:EquityClassesDimension">core:ShareCapital
                                     </xbrldi:explicitMember>
@@ -1686,20 +1685,20 @@ $HELPER
 
                         <xbrli:context id="RevaluationReserve_CY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="core:EquityClassesDimension">
                                         core:RevaluationReserve</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2025-11-30</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodEnd}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="RevaluationReserve_PY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="core:EquityClassesDimension">
                                         core:RevaluationReserve</xbrldi:explicitMember>
@@ -1713,20 +1712,20 @@ $HELPER
 
                         <xbrli:context id="RetainedEarningsAccumulatedLosses_CY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="core:EquityClassesDimension">
                                         core:RetainedEarningsAccumulatedLosses</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2025-11-30</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodEnd}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
 
                         <xbrli:context id="RetainedEarningsAccumulatedLosses_PY_END">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="core:EquityClassesDimension">
                                         core:RetainedEarningsAccumulatedLosses</xbrldi:explicitMember>
@@ -1748,7 +1747,7 @@ $HELPER
 
                         <xbrli:context id="POST_CY">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:typedMember dimension="core:X-EventAfterReportingDateGroupingDimension">
                                         <core:XEventAfterReportingDateGroupingDimension.domain>1
@@ -1757,8 +1756,8 @@ $HELPER
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
 
@@ -1794,8 +1793,7 @@ $HELPER
 
                 <div class="header">
                     <h1 class="text--center">
-                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">TALL STREET
-                            LIMITED</ix:nonNumeric>
+                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">{{.CompanyName}}</ix:nonNumeric>
                     </h1>
 
 
@@ -1803,23 +1801,22 @@ $HELPER
 
 
                 <h2 class="center margin-large">Company Registration Number:<br />
-                    <ix:nonNumeric contextRef="CY" name="uk-bus:UKCompaniesHouseRegisteredNumber">09892568
+                    <ix:nonNumeric contextRef="CY" name="uk-bus:UKCompaniesHouseRegisteredNumber">{{.CompanyNumber}}
                     </ix:nonNumeric>
                     (England and Wales)
                 </h2>
 
                 <h2 id="accountsHeaderTitle" class="text--center margin-large">
-                    <ix:nonNumeric contextRef="CY" name="uk-bus:ReportTitle">Unaudited micro entity accounts for the
-                        year ended 30 November 2025</ix:nonNumeric>
+                    <ix:nonNumeric contextRef="CY" name="uk-bus:ReportTitle">Unaudited micro entity accounts for the year ended {{.Dates.PeriodEndEN}}</ix:nonNumeric>
                 </h2>
 
 
 
                 <h2 class="text--center margin-large">Period of accounts</h2>
 
-                <h2 class="text--center margin-large">Start date: 01 December 2024</h2>
+                <h2 class="text--center margin-large">Start date: {{.Dates.PeriodStartLong}}</h2>
 
-                <h2 class="text--center">End date: 30 November 2025</h2>
+                <h2 class="text--center">End date: {{.Dates.PeriodEndLong}}</h2>
 
 
 
@@ -1851,8 +1848,7 @@ $HELPER
 
                 <div class="header">
                     <h1 class="text--center">
-                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">TALL STREET
-                            LIMITED</ix:nonNumeric>
+                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">{{.CompanyName}}</ix:nonNumeric>
                     </h1>
 
 
@@ -1860,7 +1856,7 @@ $HELPER
 
                 <h2 class="text--center">Contents of the Financial Statements</h2>
                 <p class="text--center">
-                    <strong>for the Period Ended 30 November 2025</strong>
+                    <strong>for the Period Ended {{.Dates.PeriodEndLong}}</strong>
                 </p>
 
                 <table cellspacing="10">
@@ -1936,8 +1932,7 @@ $HELPER
 
                 <div class="header">
                     <h1 class="text--center">
-                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">TALL STREET
-                            LIMITED</ix:nonNumeric>
+                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">{{.CompanyName}}</ix:nonNumeric>
                     </h1>
 
 
@@ -1945,7 +1940,7 @@ $HELPER
 
                 <h2 class="text--center">Company Information</h2>
                 <p class="text--center">
-                    <strong>for the Period Ended 30 November 2025</strong>
+                    <strong>for the Period Ended {{.Dates.PeriodEndLong}}</strong>
                 </p>
                 <br />
                 <br />
@@ -1969,23 +1964,22 @@ $HELPER
                             <td> </td>
                             <td>
 
-                                <ix:nonNumeric contextRef="EntityContactInfo_CY" name="uk-bus:AddressLine1">Unit A, 82
+                                <ix:nonNumeric contextRef="EntityContactInfo_CY" name="uk-bus:AddressLine1">{{if .Address}}{{.Address.Line1}}{{end}}
                                 </ix:nonNumeric>
                                 <br />
 
 
-                                <ix:nonNumeric contextRef="EntityContactInfo_CY" name="uk-bus:AddressLine2">James Carter
-                                    Road</ix:nonNumeric>
+                                <ix:nonNumeric contextRef="EntityContactInfo_CY" name="uk-bus:AddressLine2">{{if .Address}}{{.Address.Line2}}{{end}}</ix:nonNumeric>
                                 <br />
 
 
-                                <ix:nonNumeric contextRef="EntityContactInfo_CY" name="uk-bus:AddressLine3">Mildenhall
+                                <ix:nonNumeric contextRef="EntityContactInfo_CY" name="uk-bus:AddressLine3">{{if .Address}}{{.Address.Line3}}{{end}}
                                 </ix:nonNumeric>
                                 <br />
 
 
                                 <ix:nonNumeric contextRef="EntityContactInfo_CY"
-                                    name="uk-bus:PrincipalLocation-CityOrTown">Bury St. Edmunds</ix:nonNumeric>
+                                    name="uk-bus:PrincipalLocation-CityOrTown">{{if .Address}}{{.Address.City}}{{end}}</ix:nonNumeric>
                                 <br />
 
 
@@ -1994,7 +1988,7 @@ $HELPER
                                 <br />
 
 
-                                <ix:nonNumeric contextRef="EntityContactInfo_CY" name="uk-bus:PostalCodeZip">IP28 7DE
+                                <ix:nonNumeric contextRef="EntityContactInfo_CY" name="uk-bus:PostalCodeZip">{{if .Address}}{{.Address.PostalCode}}{{end}}
                                 </ix:nonNumeric>
                                 <br />
 
@@ -2014,7 +2008,7 @@ $HELPER
                             <td> </td>
                             <td>
 
-                                <ix:nonNumeric contextRef="CY" name="uk-bus:UKCompaniesHouseRegisteredNumber">09892568
+                                <ix:nonNumeric contextRef="CY" name="uk-bus:UKCompaniesHouseRegisteredNumber">{{.CompanyNumber}}
                                 </ix:nonNumeric>
                                 (England and Wales)
 
@@ -2087,8 +2081,7 @@ $HELPER
 
                 <div class="header">
                     <h1 class="text--center">
-                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">TALL STREET
-                            LIMITED</ix:nonNumeric>
+                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">{{.CompanyName}}</ix:nonNumeric>
                     </h1>
 
 
@@ -2097,7 +2090,7 @@ $HELPER
 
                 <h2 class="text--center">Profit and Loss Account</h2>
                 <p class="text--center">
-                    <strong>for the Period Ended 30 November 2025</strong>
+                    <strong>for the Period Ended {{.Dates.PeriodEndLong}}</strong>
                 </p>
                 <table cellspacing="10">
                     <thead>
@@ -2110,8 +2103,8 @@ $HELPER
                         <tr>
                             <th class="table-heading"></th>
 
-                            <th class="table-heading" id="p-and-l-current-heading"><br />2025<br />&#163;</th>
-                            <th class="table-heading" id="p-and-l-previous-heading"><br />2024<br />&#163;</th>
+                            <th class="table-heading" id="p-and-l-current-heading"><br />{{.Dates.CurrentYear}}<br />&#163;</th>
+                            <th class="table-heading" id="p-and-l-previous-heading"><br />{{.Dates.PriorYear}}<br />&#163;</th>
                         </tr>
 
                     </thead>
@@ -2143,7 +2136,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="CY" decimals="0" unitRef="GBP" name="core:TurnoverRevenue"
-                                    format="ixt2:numdotdecimal">135,506</ix:nonFraction>
+                                    format="ixt2:numdotdecimal">{{commaNum .PL.Turnover}}</ix:nonFraction>
 
 
 
@@ -2164,7 +2157,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="PY" decimals="0" unitRef="GBP" name="core:TurnoverRevenue"
-                                    format="ixt2:numdotdecimal">172,900</ix:nonFraction>
+                                    format="ixt2:numdotdecimal">{{commaNum .PLPrior.Turnover}}</ix:nonFraction>
 
 
 
@@ -2215,7 +2208,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="CY" decimals="0" unitRef="GBP"
-                                    name="core:OtherOperatingIncomeFormat2" format="ixt2:numdotdecimal">3,254
+                                    name="core:OtherOperatingIncomeFormat2" format="ixt2:numdotdecimal">{{commaNum .PL.OtherIncome}}
                                 </ix:nonFraction>
 
 
@@ -2237,7 +2230,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="PY" decimals="0" unitRef="GBP"
-                                    name="core:OtherOperatingIncomeFormat2" format="ixt2:numdotdecimal">15,255
+                                    name="core:OtherOperatingIncomeFormat2" format="ixt2:numdotdecimal">{{commaNum .PLPrior.OtherIncome}}
                                 </ix:nonFraction>
 
 
@@ -2289,7 +2282,7 @@ $HELPER
                                 <span class="debit">(
 
                                     <ix:nonFraction contextRef="CY" decimals="0" unitRef="GBP"
-                                        name="core:StaffCostsEmployeeBenefitsExpense" format="ixt2:numdotdecimal">30,909
+                                        name="core:StaffCostsEmployeeBenefitsExpense" format="ixt2:numdotdecimal">{{commaNum .PL.StaffCosts}}
                                     </ix:nonFraction>
 
                                     )
@@ -2313,7 +2306,7 @@ $HELPER
                                 <span class="debit">(
 
                                     <ix:nonFraction contextRef="PY" decimals="0" unitRef="GBP"
-                                        name="core:StaffCostsEmployeeBenefitsExpense" format="ixt2:numdotdecimal">72,741
+                                        name="core:StaffCostsEmployeeBenefitsExpense" format="ixt2:numdotdecimal">{{commaNum .PLPrior.StaffCosts}}
                                     </ix:nonFraction>
 
                                     )
@@ -2366,7 +2359,7 @@ $HELPER
                                 <span class="debit">(
 
                                     <ix:nonFraction contextRef="CY" decimals="0" unitRef="GBP"
-                                        name="core:OtherOperatingExpensesFormat2" format="ixt2:numdotdecimal">1,521
+                                        name="core:OtherOperatingExpensesFormat2" format="ixt2:numdotdecimal">{{commaNum .PL.OtherOperatingExpenses}}
                                     </ix:nonFraction>
 
                                     )
@@ -2390,7 +2383,7 @@ $HELPER
                                 <span class="debit">(
 
                                     <ix:nonFraction contextRef="PY" decimals="0" unitRef="GBP"
-                                        name="core:OtherOperatingExpensesFormat2" format="ixt2:numdotdecimal">2,250
+                                        name="core:OtherOperatingExpensesFormat2" format="ixt2:numdotdecimal">{{commaNum .PLPrior.OtherOperatingExpenses}}
                                     </ix:nonFraction>
 
                                     )
@@ -2432,7 +2425,7 @@ $HELPER
 
                                     <ix:nonFraction contextRef="CY" decimals="0" unitRef="GBP"
                                         name="core:TaxTaxCreditOnProfitOrLossOnOrdinaryActivities"
-                                        format="ixt2:numdotdecimal">24,427</ix:nonFraction>
+                                        format="ixt2:numdotdecimal">{{commaNum .PL.TaxCharge}}</ix:nonFraction>
 
                                     )
                                 </span>
@@ -2456,7 +2449,7 @@ $HELPER
 
                                     <ix:nonFraction contextRef="PY" decimals="0" unitRef="GBP"
                                         name="core:TaxTaxCreditOnProfitOrLossOnOrdinaryActivities"
-                                        format="ixt2:numdotdecimal">26,238</ix:nonFraction>
+                                        format="ixt2:numdotdecimal">{{commaNum .PLPrior.TaxCharge}}</ix:nonFraction>
 
                                     )
                                 </span>
@@ -2495,7 +2488,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="CY" decimals="0" unitRef="GBP" name="core:ProfitLoss"
-                                    format="ixt2:numdotdecimal">81,903</ix:nonFraction>
+                                    format="ixt2:numdotdecimal">{{commaNum .PL.ProfitForPeriod}}</ix:nonFraction>
 
 
 
@@ -2516,7 +2509,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="PY" decimals="0" unitRef="GBP" name="core:ProfitLoss"
-                                    format="ixt2:numdotdecimal">86,926</ix:nonFraction>
+                                    format="ixt2:numdotdecimal">{{commaNum .PLPrior.ProfitForPeriod}}</ix:nonFraction>
 
 
 
@@ -2566,8 +2559,7 @@ $HELPER
 
                 <div class="header">
                     <h1 class="text--center">
-                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">TALL STREET
-                            LIMITED</ix:nonNumeric>
+                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">{{.CompanyName}}</ix:nonNumeric>
                     </h1>
 
 
@@ -2576,7 +2568,7 @@ $HELPER
 
                 <h2 class="text--center">Balance sheet</h2>
                 <p class="text--center"><strong>As at <ix:nonNumeric contextRef="CY_END" name="uk-bus:BalanceSheetDate"
-                            format="ixt2:datedaymonthyearen">30 November 2025</ix:nonNumeric></strong></p>
+                            format="ixt2:datedaymonthyearen">{{.Dates.PeriodEndEN}}</ix:nonNumeric></strong></p>
                 <table cellspacing="10">
                     <thead>
 
@@ -2588,8 +2580,8 @@ $HELPER
                         <tr>
                             <th class="table-heading"></th>
 
-                            <th class="table-heading" id="balance-sheet-current-heading"><br />2025<br />&#163;</th>
-                            <th class="table-heading" id="balance-sheet-previous-heading"><br />2024<br />&#163;</th>
+                            <th class="table-heading" id="balance-sheet-current-heading"><br />{{.Dates.CurrentYear}}<br />&#163;</th>
+                            <th class="table-heading" id="balance-sheet-previous-heading"><br />{{.Dates.PriorYear}}<br />&#163;</th>
                         </tr>
 
                     </thead>
@@ -2639,7 +2631,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="CY_END" decimals="0" unitRef="GBP" name="core:CurrentAssets"
-                                    format="ixt2:numdotdecimal">67,099</ix:nonFraction>
+                                    format="ixt2:numdotdecimal">{{commaNum .BS.CurrentAssets}}</ix:nonFraction>
 
 
 
@@ -2652,7 +2644,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="PY_END" decimals="0" unitRef="GBP" name="core:CurrentAssets"
-                                    format="ixt2:numdotdecimal">77,606</ix:nonFraction>
+                                    format="ixt2:numdotdecimal">{{commaNum .BSPrior.CurrentAssets}}</ix:nonFraction>
 
 
 
@@ -2696,7 +2688,7 @@ $HELPER
 
                                 <span class="debit">( <ix:nonFraction contextRef="CreditorsWithinOneYear_CY_END"
                                         decimals="0" unitRef="GBP" name="core:Creditors" format="ixt2:numdotdecimal">
-                                        24,414</ix:nonFraction> )</span>
+                                        {{commaNum .BS.CreditorsWithinOneYear}}</ix:nonFraction> )</span>
 
 
 
@@ -2711,7 +2703,7 @@ $HELPER
 
                                 <span class="debit">( <ix:nonFraction contextRef="CreditorsWithinOneYear_PY_END"
                                         decimals="0" unitRef="GBP" name="core:Creditors" format="ixt2:numdotdecimal">
-                                        26,480</ix:nonFraction> )</span>
+                                        {{commaNum .BSPrior.CreditorsWithinOneYear}}</ix:nonFraction> )</span>
 
 
 
@@ -2738,7 +2730,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="CY_END" decimals="0" unitRef="GBP"
-                                    name="core:NetCurrentAssetsLiabilities" format="ixt2:numdotdecimal">42,685
+                                    name="core:NetCurrentAssetsLiabilities" format="ixt2:numdotdecimal">{{commaNum .BS.NetCurrentAssets}}
                                 </ix:nonFraction>
 
 
@@ -2751,7 +2743,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="PY_END" decimals="0" unitRef="GBP"
-                                    name="core:NetCurrentAssetsLiabilities" format="ixt2:numdotdecimal">51,126
+                                    name="core:NetCurrentAssetsLiabilities" format="ixt2:numdotdecimal">{{commaNum .BSPrior.NetCurrentAssets}}
                                 </ix:nonFraction>
 
 
@@ -2782,7 +2774,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="CY_END" decimals="0" unitRef="GBP"
-                                    name="core:TotalAssetsLessCurrentLiabilities" format="ixt2:numdotdecimal">42,685
+                                    name="core:TotalAssetsLessCurrentLiabilities" format="ixt2:numdotdecimal">{{commaNum .BS.TotalNetAssets}}
                                 </ix:nonFraction>
 
 
@@ -2796,7 +2788,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="PY_END" decimals="0" unitRef="GBP"
-                                    name="core:TotalAssetsLessCurrentLiabilities" format="ixt2:numdotdecimal">51,126
+                                    name="core:TotalAssetsLessCurrentLiabilities" format="ixt2:numdotdecimal">{{commaNum .BSPrior.TotalNetAssets}}
                                 </ix:nonFraction>
 
 
@@ -2857,7 +2849,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="CY_END" decimals="0" unitRef="GBP"
-                                    name="core:NetAssetsLiabilities" format="ixt2:numdotdecimal">42,685</ix:nonFraction>
+                                    name="core:NetAssetsLiabilities" format="ixt2:numdotdecimal">{{commaNum .BS.TotalNetAssets}}</ix:nonFraction>
 
 
                             </td>
@@ -2869,7 +2861,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="PY_END" decimals="0" unitRef="GBP"
-                                    name="core:NetAssetsLiabilities" format="ixt2:numdotdecimal">51,126</ix:nonFraction>
+                                    name="core:NetAssetsLiabilities" format="ixt2:numdotdecimal">{{commaNum .BSPrior.TotalNetAssets}}</ix:nonFraction>
 
 
                             </td>
@@ -2895,7 +2887,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="CY_END" decimals="0" unitRef="GBP" name="core:Equity"
-                                    format="ixt2:numdotdecimal">42,685</ix:nonFraction>
+                                    format="ixt2:numdotdecimal">{{commaNum .BS.TotalEquity}}</ix:nonFraction>
 
 
                             </td>
@@ -2907,7 +2899,7 @@ $HELPER
 
 
                                 <ix:nonFraction contextRef="PY_END" decimals="0" unitRef="GBP" name="core:Equity"
-                                    format="ixt2:numdotdecimal">51,126</ix:nonFraction>
+                                    format="ixt2:numdotdecimal">{{commaNum .BSPrior.TotalEquity}}</ix:nonFraction>
 
 
                             </td>
@@ -2943,8 +2935,7 @@ $HELPER
 
                 <div class="header">
                     <h1 class="text--center">
-                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">TALL STREET
-                            LIMITED</ix:nonNumeric>
+                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">{{.CompanyName}}</ix:nonNumeric>
                     </h1>
 
 
@@ -2967,7 +2958,7 @@ $HELPER
                 <p>
                     <ix:nonNumeric contextRef="CY"
                         name="direp:StatementThatCompanyEntitledToExemptionFromAuditUnderSection477CompaniesAct2006RelatingToSmallCompanies">
-                        For the year ending 30 November 2025 the company was entitled to exemption under section 477 of
+                        For the year ending {{.Dates.PeriodEndEN}} the company was entitled to exemption under section 477 of
                         the Companies Act 2006 relating to small companies.</ix:nonNumeric>
                 </p>
 
@@ -3019,17 +3010,17 @@ $HELPER
                     <p class="strong">
                         This report was approved by the board of directors on
                         <ix:nonNumeric contextRef="CY_END" name="core:DateAuthorisationFinancialStatementsForIssue"
-                            format="ixt2:datedaymonthyearen">8 January 2026</ix:nonNumeric>
+                            format="ixt2:datedaymonthyearen">{{.ApprovalDate}}</ix:nonNumeric>
                         <br />
                         And Signed On Behalf Of The Board By:
                     </p>
 
 
                     <p>
-                        Name: <ix:nonNumeric contextRef="Director1_CY" name="uk-bus:NameEntityOfficer">Gary Roberts
+                        Name: <ix:nonNumeric contextRef="Director1_CY" name="uk-bus:NameEntityOfficer">{{.DirectorName}}
                         </ix:nonNumeric>
                         <br />
-                        Status: Director
+                        Status: {{.DirectorStatus}}
                     </p>
 
 
@@ -3067,8 +3058,7 @@ $HELPER
 
                 <div class="header">
                     <h1 class="text--center">
-                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">TALL STREET
-                            LIMITED</ix:nonNumeric>
+                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">{{.CompanyName}}</ix:nonNumeric>
                     </h1>
 
 
@@ -3080,7 +3070,7 @@ $HELPER
 
                 <h2 class="text--center">Footnotes to the Financial Statements</h2>
                 <p class="text--center">
-                    <strong>for the Period Ended 30 November 2025</strong>
+                    <strong>for the Period Ended {{.Dates.PeriodEndLong}}</strong>
                 </p>
 
 
@@ -3094,7 +3084,7 @@ $HELPER
                             Average number of employees:
 
                             <ix:nonFraction name="core:AverageNumberEmployeesDuringPeriod" contextRef="CY" unitRef="GBP"
-                                decimals="0" format="ixt:numcommadot">1</ix:nonFraction>
+                                decimals="0" format="ixt:numcommadot">{{.AverageEmployees}}</ix:nonFraction>
 
 
                         </div>
@@ -3135,8 +3125,7 @@ $HELPER
 
                 <div class="header">
                     <h1 class="text--center">
-                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">TALL STREET
-                            LIMITED</ix:nonNumeric>
+                        <ix:nonNumeric contextRef="CY" name="uk-bus:EntityCurrentLegalOrRegisteredName">{{.CompanyName}}</ix:nonNumeric>
                     </h1>
 
 
@@ -3148,7 +3137,7 @@ $HELPER
 
                 <h2 class="text--center">Footnotes to the Financial Statements</h2>
                 <p class="text--center">
-                    <strong>for the Period Ended 30 November 2025</strong>
+                    <strong>for the Period Ended {{.Dates.PeriodEndLong}}</strong>
                 </p>
 
 
@@ -3206,183 +3195,183 @@ $HELPER
                         xmlns:iso4217="http://www.xbrl.org/2003/iso4217">
                         <xbrli:context id="PoAStart">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="ct-CT:BusinessTypeDimension">ct-CT:Company
                                     </xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2024-12-01</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodStart}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="PoAEnd">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="ct-CT:BusinessTypeDimension">ct-CT:Company
                                     </xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2025-11-30</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodEnd}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="PoA">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="ct-CT:BusinessTypeDimension">ct-CT:Company
                                     </xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY_Duration">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY_Comps_Instant">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="ct-comp:BusinessTypeDimension">ct-comp:Company
                                     </xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2025-11-30</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodEnd}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY_Comps_Duration">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="ct-comp:BusinessTypeDimension">ct-comp:Company
                                     </xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY_Trade_Start_Period_Instant">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="ct-comp:BusinessTypeDimension">ct-comp:Trade
                                     </xbrldi:explicitMember>
                                     <xbrldi:typedMember dimension="ct-comp:BusinessNameDimension">
-                                        <ct-comp:BusinessNameDomain>TALL STREET LIMITED</ct-comp:BusinessNameDomain>
+                                        <ct-comp:BusinessNameDomain>{{.CompanyName}}</ct-comp:BusinessNameDomain>
                                     </xbrldi:typedMember>
                                     <xbrldi:explicitMember dimension="ct-comp:TerritoryDimension">ct-comp:UK
                                     </xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2024-12-01</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodStart}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY_Trade_End_Period_Instant">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="ct-comp:BusinessTypeDimension">ct-comp:Trade
                                     </xbrldi:explicitMember>
                                     <xbrldi:typedMember dimension="ct-comp:BusinessNameDimension">
-                                        <ct-comp:BusinessNameDomain>TALL STREET LIMITED</ct-comp:BusinessNameDomain>
+                                        <ct-comp:BusinessNameDomain>{{.CompanyName}}</ct-comp:BusinessNameDomain>
                                     </xbrldi:typedMember>
                                     <xbrldi:explicitMember dimension="ct-comp:TerritoryDimension">ct-comp:UK
                                     </xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2025-11-30</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodEnd}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY_Trade_Duration">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="ct-comp:BusinessTypeDimension">ct-comp:Trade
                                     </xbrldi:explicitMember>
                                     <xbrldi:typedMember dimension="ct-comp:BusinessNameDimension">
-                                        <ct-comp:BusinessNameDomain>TALL STREET LIMITED</ct-comp:BusinessNameDomain>
+                                        <ct-comp:BusinessNameDomain>{{.CompanyName}}</ct-comp:BusinessNameDomain>
                                     </xbrldi:typedMember>
                                     <xbrldi:explicitMember dimension="ct-comp:TerritoryDimension">ct-comp:UK
                                     </xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY_ExpenseType_AdminExpenses">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="dpl-core:ExpenseTypeDimension">
                                         dpl-core:AdministrativeExpenses</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY_ExpenseType_EntityOfficers">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="uk-bus:EntityOfficersDimension">
                                         uk-bus:AllEntityOfficers</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY_DetailedAnalysis_Item40">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="dpl-core:DetailedAnalysisDimension">
                                         dpl-core:Item40</xbrldi:explicitMember>
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY_ProfitLossBeforeTax_This_AP">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY_PreLossReform_Start_Period_Instant">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="ct-comp:BusinessTypeDimension">ct-comp:Trade
                                     </xbrldi:explicitMember>
                                     <xbrldi:typedMember dimension="ct-comp:BusinessNameDimension">
-                                        <ct-comp:BusinessNameDomain>TALL STREET LIMITED</ct-comp:BusinessNameDomain>
+                                        <ct-comp:BusinessNameDomain>{{.CompanyName}}</ct-comp:BusinessNameDomain>
                                     </xbrldi:typedMember>
                                     <xbrldi:explicitMember dimension="ct-comp:TerritoryDimension">ct-comp:UK
                                     </xbrldi:explicitMember>
@@ -3391,17 +3380,17 @@ $HELPER
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2024-12-01</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodStart}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY_PreLossReform_End_Period_Instant">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="ct-comp:BusinessTypeDimension">ct-comp:Trade
                                     </xbrldi:explicitMember>
                                     <xbrldi:typedMember dimension="ct-comp:BusinessNameDimension">
-                                        <ct-comp:BusinessNameDomain>TALL STREET LIMITED</ct-comp:BusinessNameDomain>
+                                        <ct-comp:BusinessNameDomain>{{.CompanyName}}</ct-comp:BusinessNameDomain>
                                     </xbrldi:typedMember>
                                     <xbrldi:explicitMember dimension="ct-comp:TerritoryDimension">ct-comp:UK
                                     </xbrldi:explicitMember>
@@ -3410,17 +3399,17 @@ $HELPER
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2025-11-30</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodEnd}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY_PostLossReform_Start_Period_Instant">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="ct-comp:BusinessTypeDimension">ct-comp:Trade
                                     </xbrldi:explicitMember>
                                     <xbrldi:typedMember dimension="ct-comp:BusinessNameDimension">
-                                        <ct-comp:BusinessNameDomain>TALL STREET LIMITED</ct-comp:BusinessNameDomain>
+                                        <ct-comp:BusinessNameDomain>{{.CompanyName}}</ct-comp:BusinessNameDomain>
                                     </xbrldi:typedMember>
                                     <xbrldi:explicitMember dimension="ct-comp:TerritoryDimension">ct-comp:UK
                                     </xbrldi:explicitMember>
@@ -3429,17 +3418,17 @@ $HELPER
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2024-12-01</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodStart}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="CY_PostLossReform_End_Period_Instant">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="ct-comp:BusinessTypeDimension">ct-comp:Trade
                                     </xbrldi:explicitMember>
                                     <xbrldi:typedMember dimension="ct-comp:BusinessNameDimension">
-                                        <ct-comp:BusinessNameDomain>TALL STREET LIMITED</ct-comp:BusinessNameDomain>
+                                        <ct-comp:BusinessNameDomain>{{.CompanyName}}</ct-comp:BusinessNameDomain>
                                     </xbrldi:typedMember>
                                     <xbrldi:explicitMember dimension="ct-comp:TerritoryDimension">ct-comp:UK
                                     </xbrldi:explicitMember>
@@ -3448,19 +3437,19 @@ $HELPER
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:instant>2025-11-30</xbrli:instant>
+                                <xbrli:instant>{{.Dates.PeriodEnd}}</xbrli:instant>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="AdjustmentsOtherOffPayrollWorking_AnalysisDimension_Item_1">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="ct-comp:BusinessTypeDimension">ct-comp:Trade
                                     </xbrldi:explicitMember>
                                     <xbrldi:explicitMember dimension="ct-comp:DetailedAnalysisDimension">ct-comp:Item1
                                     </xbrldi:explicitMember>
                                     <xbrldi:typedMember dimension="ct-comp:BusinessNameDimension">
-                                        <ct-comp:BusinessNameDomain>TALL STREET LIMITED</ct-comp:BusinessNameDomain>
+                                        <ct-comp:BusinessNameDomain>{{.CompanyName}}</ct-comp:BusinessNameDomain>
                                     </xbrldi:typedMember>
                                     <xbrldi:explicitMember dimension="ct-comp:TerritoryDimension">ct-comp:UK
                                     </xbrldi:explicitMember>
@@ -3469,20 +3458,20 @@ $HELPER
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
                         <xbrli:context id="AdjustmentsOtherOffPayrollWorking_AnalysisDimension_Item_2">
                             <xbrli:entity>
-                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">09892568</xbrli:identifier>
+                                <xbrli:identifier scheme="http://www.companieshouse.gov.uk/">{{.CompanyNumber}}</xbrli:identifier>
                                 <xbrli:segment>
                                     <xbrldi:explicitMember dimension="ct-comp:BusinessTypeDimension">ct-comp:Trade
                                     </xbrldi:explicitMember>
                                     <xbrldi:explicitMember dimension="ct-comp:DetailedAnalysisDimension">ct-comp:Item2
                                     </xbrldi:explicitMember>
                                     <xbrldi:typedMember dimension="ct-comp:BusinessNameDimension">
-                                        <ct-comp:BusinessNameDomain>TALL STREET LIMITED</ct-comp:BusinessNameDomain>
+                                        <ct-comp:BusinessNameDomain>{{.CompanyName}}</ct-comp:BusinessNameDomain>
                                     </xbrldi:typedMember>
                                     <xbrldi:explicitMember dimension="ct-comp:TerritoryDimension">ct-comp:UK
                                     </xbrldi:explicitMember>
@@ -3491,8 +3480,8 @@ $HELPER
                                 </xbrli:segment>
                             </xbrli:entity>
                             <xbrli:period>
-                                <xbrli:startDate>2024-12-01</xbrli:startDate>
-                                <xbrli:endDate>2025-11-30</xbrli:endDate>
+                                <xbrli:startDate>{{.Dates.PeriodStart}}</xbrli:startDate>
+                                <xbrli:endDate>{{.Dates.PeriodEnd}}</xbrli:endDate>
                             </xbrli:period>
                         </xbrli:context>
 
@@ -3518,16 +3507,16 @@ $HELPER
 
                     <h2>
 
-                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">TALL STREET LIMITED
+                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">{{.CompanyName}}
                         </ix:nonNumeric>
                         <br />
-                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">3677620418
+                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">{{.UTR}}
                         </ix:nonNumeric>
                         | Accounting Period:
                         <ix:nonNumeric name="ct-comp:StartOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">01/12/2024</ix:nonNumeric> -
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodStartSlash}}</ix:nonNumeric> -
                         <ix:nonNumeric name="ct-comp:EndOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">30/11/2025</ix:nonNumeric>
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodEndSlash}}</ix:nonNumeric>
                         <span style="display: none">
                             <ix:nonNumeric name="ct-comp:CompanyIsAPartnerInAFirm" contextRef="CY_Comps_Duration">false
                             </ix:nonNumeric>
@@ -3545,14 +3534,14 @@ $HELPER
                         <td colspan="2">Start date of accounts: </td>
                         <td colspan="2" class="figure">
                             <ix:nonNumeric name="ct-comp:PeriodOfAccountStartDate" contextRef="CY_Comps_Instant"
-                                format="ixt:datelonguk">01 December 2024</ix:nonNumeric>
+                                format="ixt:datelonguk">{{.Dates.PeriodStartLong}}</ix:nonNumeric>
                         </td>
                     </tr>
                     <tr>
                         <td colspan="2">End date of accounts: </td>
                         <td colspan="2" class="figure">
                             <ix:nonNumeric name="ct-comp:PeriodOfAccountEndDate" contextRef="CY_Comps_Instant"
-                                format="ixt:datelonguk">30 November 2025</ix:nonNumeric>
+                                format="ixt:datelonguk">{{.Dates.PeriodEndLong}}</ix:nonNumeric>
                         </td>
                     </tr>
                 </table>
@@ -3573,16 +3562,16 @@ $HELPER
 
                     <h2>
 
-                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">TALL STREET LIMITED
+                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">{{.CompanyName}}
                         </ix:nonNumeric>
                         <br />
-                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">3677620418
+                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">{{.UTR}}
                         </ix:nonNumeric>
                         | Accounting Period:
                         <ix:nonNumeric name="ct-comp:StartOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">01/12/2024</ix:nonNumeric> -
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodStartSlash}}</ix:nonNumeric> -
                         <ix:nonNumeric name="ct-comp:EndOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">30/11/2025</ix:nonNumeric>
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodEndSlash}}</ix:nonNumeric>
                         <span style="display: none">
                             <ix:nonNumeric name="ct-comp:CompanyIsAPartnerInAFirm" contextRef="CY_Comps_Duration">false
                             </ix:nonNumeric>
@@ -3610,7 +3599,7 @@ $HELPER
                         <td class="figure">
 
                             <ix:nonFraction name="uk-gaap-core:GrossProfitLoss" contextRef="CY_Duration" unitRef="GBP"
-                                decimals="0" format="ixt:numcommadot">135,506</ix:nonFraction>
+                                decimals="0" format="ixt:numcommadot">{{commaNum .Comp.GrossProfit}}</ix:nonFraction>
 
 
                         </td>
@@ -3654,7 +3643,7 @@ $HELPER
 
                             <ix:nonFraction name="dpl-core:BankInterestSimilarIncomeReceivable"
                                 contextRef="CY_DetailedAnalysis_Item40" unitRef="GBP" decimals="0"
-                                format="ixt:numcommadot">3,254</ix:nonFraction>
+                                format="ixt:numcommadot">{{commaNum .Comp.InterestReceived}}</ix:nonFraction>
 
 
                         </td>
@@ -3673,7 +3662,7 @@ $HELPER
                         <td class="figure">
 
                             <ix:nonFraction name="uk-gaap-core:TurnoverRevenue" contextRef="CY_Duration" unitRef="GBP"
-                                decimals="0" format="ixt:numcommadot">135,506</ix:nonFraction>
+                                decimals="0" format="ixt:numcommadot">{{commaNum .Comp.GrossProfit}}</ix:nonFraction>
 
 
                         </td>
@@ -3708,7 +3697,7 @@ $HELPER
                         <td class="strong figure">
 
                             <ix:nonFraction name="uk-gaap-core:GrossProfitLoss" contextRef="CY_Duration" unitRef="GBP"
-                                decimals="0" format="ixt:numcommadot">135,506</ix:nonFraction>
+                                decimals="0" format="ixt:numcommadot">{{commaNum .Comp.GrossProfit}}</ix:nonFraction>
 
 
                         </td>
@@ -3727,16 +3716,16 @@ $HELPER
 
                     <h2 style="margin: 5px 0">
 
-                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">TALL STREET LIMITED
+                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">{{.CompanyName}}
                         </ix:nonNumeric>
                         <br />
-                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">3677620418
+                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">{{.UTR}}
                         </ix:nonNumeric>
                         | Accounting Period:
                         <ix:nonNumeric name="ct-comp:StartOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">01/12/2024</ix:nonNumeric> -
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodStartSlash}}</ix:nonNumeric> -
                         <ix:nonNumeric name="ct-comp:EndOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">30/11/2025</ix:nonNumeric>
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodEndSlash}}</ix:nonNumeric>
                         <span style="display: none">
                             <ix:nonNumeric name="ct-comp:CompanyIsAPartnerInAFirm" contextRef="CY_Comps_Duration">false
                             </ix:nonNumeric>
@@ -3765,7 +3754,7 @@ $HELPER
 
                             <ix:nonFraction name="uk-direp:CompanyContributionsToMoneyPurchasePlansDirectors"
                                 contextRef="CY_ExpenseType_AdminExpenses" unitRef="GBP" decimals="0"
-                                format="ixt:numcommadot">22,799</ix:nonFraction>
+                                format="ixt:numcommadot">{{commaNum .Comp.DirectorsPension}}</ix:nonFraction>
 
 
                         </td>
@@ -3778,7 +3767,7 @@ $HELPER
 
                             <ix:nonFraction name="uk-direp:SalariesFeesDirectors"
                                 contextRef="CY_ExpenseType_AdminExpenses" unitRef="GBP" decimals="0"
-                                format="ixt:numcommadot">8,110</ix:nonFraction>
+                                format="ixt:numcommadot">{{commaNum .Comp.DirectorsRemuneration}}</ix:nonFraction>
 
 
                         </td>
@@ -3804,7 +3793,7 @@ $HELPER
                         <td colspan="2" class="figure">
 
                             <ix:nonFraction name="dpl-core:BankCharges" contextRef="CY_Duration" unitRef="GBP"
-                                decimals="0" format="ixt:numcommadot">318</ix:nonFraction>
+                                decimals="0" format="ixt:numcommadot">{{commaNum .Comp.BankCharges}}</ix:nonFraction>
 
 
                         </td>
@@ -3819,7 +3808,7 @@ $HELPER
                         <td colspan="2" class="figure">
 
                             <ix:nonFraction name="uk-gaap-core:InsuranceCosts" contextRef="CY_Duration" unitRef="GBP"
-                                decimals="0" format="ixt:numcommadot">217</ix:nonFraction>
+                                decimals="0" format="ixt:numcommadot">{{commaNum .Comp.Insurance}}</ix:nonFraction>
 
 
                         </td>
@@ -3833,7 +3822,7 @@ $HELPER
                         <td colspan="2" class="figure">
 
                             <ix:nonFraction name="dpl-core:TravelSubsistenceCosts" contextRef="CY_Duration"
-                                unitRef="GBP" decimals="0" format="ixt:numcommadot">63</ix:nonFraction>
+                                unitRef="GBP" decimals="0" format="ixt:numcommadot">{{commaNum .Comp.TravelSubsistence}}</ix:nonFraction>
 
 
                         </td>
@@ -3846,7 +3835,7 @@ $HELPER
                         <td colspan="2" class="figure">
 
                             <ix:nonFraction name="dpl-core:OtherOperationalAdministrationCosts" contextRef="CY_Duration"
-                                unitRef="GBP" decimals="0" format="ixt:numcommadot">443</ix:nonFraction>
+                                unitRef="GBP" decimals="0" format="ixt:numcommadot">{{commaNum .Comp.AdminExpenses}}</ix:nonFraction>
 
 
                         </td>
@@ -3858,7 +3847,7 @@ $HELPER
                         <td colspan="2" class="figure">
 
                             <ix:nonFraction name="dpl-core:OtherCosts" contextRef="CY_ExpenseType_AdminExpenses"
-                                unitRef="GBP" decimals="0" format="ixt:numcommadot">481</ix:nonFraction>
+                                unitRef="GBP" decimals="0" format="ixt:numcommadot">{{commaNum .Comp.SundryExpenses}}</ix:nonFraction>
 
 
                         </td>
@@ -3870,7 +3859,7 @@ $HELPER
 
                     <tr>
                         <td scope="row" colspan="3">Total expenses: </td>
-                        <td class="figure">32,431</td>
+                        <td class="figure">{{commaNum .Comp.TotalExpenses}}</td>
                     </tr>
 
                 </table>
@@ -3886,16 +3875,16 @@ $HELPER
 
                     <h2 style="margin: 5px 0">
 
-                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">TALL STREET LIMITED
+                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">{{.CompanyName}}
                         </ix:nonNumeric>
                         <br />
-                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">3677620418
+                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">{{.UTR}}
                         </ix:nonNumeric>
                         | Accounting Period:
                         <ix:nonNumeric name="ct-comp:StartOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">01/12/2024</ix:nonNumeric> -
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodStartSlash}}</ix:nonNumeric> -
                         <ix:nonNumeric name="ct-comp:EndOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">30/11/2025</ix:nonNumeric>
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodEndSlash}}</ix:nonNumeric>
                         <span style="display: none">
                             <ix:nonNumeric name="ct-comp:CompanyIsAPartnerInAFirm" contextRef="CY_Comps_Duration">false
                             </ix:nonNumeric>
@@ -3981,16 +3970,16 @@ $HELPER
 
                     <h2>
 
-                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">TALL STREET LIMITED
+                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">{{.CompanyName}}
                         </ix:nonNumeric>
                         <br />
-                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">3677620418
+                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">{{.UTR}}
                         </ix:nonNumeric>
                         | Accounting Period:
                         <ix:nonNumeric name="ct-comp:StartOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">01/12/2024</ix:nonNumeric> -
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodStartSlash}}</ix:nonNumeric> -
                         <ix:nonNumeric name="ct-comp:EndOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">30/11/2025</ix:nonNumeric>
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodEndSlash}}</ix:nonNumeric>
                         <span style="display: none">
                             <ix:nonNumeric name="ct-comp:CompanyIsAPartnerInAFirm" contextRef="CY_Comps_Duration">false
                             </ix:nonNumeric>
@@ -4019,16 +4008,16 @@ $HELPER
 
                     <h2>
 
-                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">TALL STREET LIMITED
+                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">{{.CompanyName}}
                         </ix:nonNumeric>
                         <br />
-                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">3677620418
+                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">{{.UTR}}
                         </ix:nonNumeric>
                         | Accounting Period:
                         <ix:nonNumeric name="ct-comp:StartOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">01/12/2024</ix:nonNumeric> -
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodStartSlash}}</ix:nonNumeric> -
                         <ix:nonNumeric name="ct-comp:EndOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">30/11/2025</ix:nonNumeric>
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodEndSlash}}</ix:nonNumeric>
                         <span style="display: none">
                             <ix:nonNumeric name="ct-comp:CompanyIsAPartnerInAFirm" contextRef="CY_Comps_Duration">false
                             </ix:nonNumeric>
@@ -4264,16 +4253,16 @@ $HELPER
 
                     <h2>
 
-                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">TALL STREET LIMITED
+                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">{{.CompanyName}}
                         </ix:nonNumeric>
                         <br />
-                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">3677620418
+                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">{{.UTR}}
                         </ix:nonNumeric>
                         | Accounting Period:
                         <ix:nonNumeric name="ct-comp:StartOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">01/12/2024</ix:nonNumeric> -
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodStartSlash}}</ix:nonNumeric> -
                         <ix:nonNumeric name="ct-comp:EndOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">30/11/2025</ix:nonNumeric>
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodEndSlash}}</ix:nonNumeric>
                         <span style="display: none">
                             <ix:nonNumeric name="ct-comp:CompanyIsAPartnerInAFirm" contextRef="CY_Comps_Duration">false
                             </ix:nonNumeric>
@@ -4301,16 +4290,16 @@ $HELPER
 
                     <h2>
 
-                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">TALL STREET LIMITED
+                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">{{.CompanyName}}
                         </ix:nonNumeric>
                         <br />
-                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">3677620418
+                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">{{.UTR}}
                         </ix:nonNumeric>
                         | Accounting Period:
                         <ix:nonNumeric name="ct-comp:StartOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">01/12/2024</ix:nonNumeric> -
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodStartSlash}}</ix:nonNumeric> -
                         <ix:nonNumeric name="ct-comp:EndOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">30/11/2025</ix:nonNumeric>
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodEndSlash}}</ix:nonNumeric>
                         <span style="display: none">
                             <ix:nonNumeric name="ct-comp:CompanyIsAPartnerInAFirm" contextRef="CY_Comps_Duration">false
                             </ix:nonNumeric>
@@ -4360,16 +4349,16 @@ $HELPER
 
                     <h2>
 
-                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">TALL STREET LIMITED
+                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">{{.CompanyName}}
                         </ix:nonNumeric>
                         <br />
-                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">3677620418
+                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">{{.UTR}}
                         </ix:nonNumeric>
                         | Accounting Period:
                         <ix:nonNumeric name="ct-comp:StartOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">01/12/2024</ix:nonNumeric> -
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodStartSlash}}</ix:nonNumeric> -
                         <ix:nonNumeric name="ct-comp:EndOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">30/11/2025</ix:nonNumeric>
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodEndSlash}}</ix:nonNumeric>
                         <span style="display: none">
                             <ix:nonNumeric name="ct-comp:CompanyIsAPartnerInAFirm" contextRef="CY_Comps_Duration">false
                             </ix:nonNumeric>
@@ -4392,7 +4381,7 @@ $HELPER
                         <td class="figure strong">
 
                             <ix:nonFraction name="ct-comp:ProfitLossPerAccounts" contextRef="CY_Trade_Duration"
-                                unitRef="GBP" decimals="0" format="ixt:numcommadot">106,329</ix:nonFraction>
+                                unitRef="GBP" decimals="0" format="ixt:numcommadot">{{commaNum .Comp.ProfitBeforeTax}}</ix:nonFraction>
 
 
                         </td>
@@ -4412,7 +4401,7 @@ $HELPER
                         <td colspan="2" class="figure">
 
                             <ix:nonFraction name="ct-comp:AdjustmentsLossOrProfitOnSale" contextRef="CY_Trade_Duration"
-                                unitRef="GBP" decimals="0" format="ixt:numcommadot">0</ix:nonFraction>
+                                unitRef="GBP" decimals="0" format="ixt:numcommadot">{{commaNum .Comp.LossOnSaleOfFixedAssets}}</ix:nonFraction>
 
 
                         </td>
@@ -4430,7 +4419,7 @@ $HELPER
                         <td colspan="2" class="figure">
 
                             <ix:nonFraction name="ct-comp:AdjustmentsNon-tradingLoanRelationshipCreditsPerAccounts"
-                                contextRef="CY_Trade_Duration" unitRef="GBP" decimals="0" format="ixt:numcommadot">3,254
+                                contextRef="CY_Trade_Duration" unitRef="GBP" decimals="0" format="ixt:numcommadot">{{commaNum .Comp.NonTradeInterestReceived}}
                             </ix:nonFraction>
 
 
@@ -4460,7 +4449,7 @@ $HELPER
                         <td class="figure strong">
 
                             <ix:nonFraction name="ct-comp:AdjustedProfitForThePeriod" contextRef="CY_Trade_Duration"
-                                unitRef="GBP" decimals="0" format="ixt:numcommadot">103,075</ix:nonFraction>
+                                unitRef="GBP" decimals="0" format="ixt:numcommadot">{{commaNum .Comp.AdjustedTradingProfit}}</ix:nonFraction>
 
 
                         </td>
@@ -4481,16 +4470,16 @@ $HELPER
 
                     <h2>
 
-                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">TALL STREET LIMITED
+                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">{{.CompanyName}}
                         </ix:nonNumeric>
                         <br />
-                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">3677620418
+                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">{{.UTR}}
                         </ix:nonNumeric>
                         | Accounting Period:
                         <ix:nonNumeric name="ct-comp:StartOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">01/12/2024</ix:nonNumeric> -
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodStartSlash}}</ix:nonNumeric> -
                         <ix:nonNumeric name="ct-comp:EndOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">30/11/2025</ix:nonNumeric>
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodEndSlash}}</ix:nonNumeric>
                         <span style="display: none">
                             <ix:nonNumeric name="ct-comp:CompanyIsAPartnerInAFirm" contextRef="CY_Comps_Duration">false
                             </ix:nonNumeric>
@@ -4538,16 +4527,16 @@ $HELPER
 
                     <h2>
 
-                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">TALL STREET LIMITED
+                        <ix:nonNumeric name="ct-comp:CompanyName" contextRef="CY_Comps_Instant">{{.CompanyName}}
                         </ix:nonNumeric>
                         <br />
-                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">3677620418
+                        Utr: <ix:nonNumeric name="ct-comp:TaxReference" contextRef="CY_Comps_Instant">{{.UTR}}
                         </ix:nonNumeric>
                         | Accounting Period:
                         <ix:nonNumeric name="ct-comp:StartOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">01/12/2024</ix:nonNumeric> -
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodStartSlash}}</ix:nonNumeric> -
                         <ix:nonNumeric name="ct-comp:EndOfPeriodCoveredByReturn" contextRef="CY_Comps_Instant"
-                            format="ixt2:datedaymonthyear">30/11/2025</ix:nonNumeric>
+                            format="ixt2:datedaymonthyear">{{.Dates.PeriodEndSlash}}</ix:nonNumeric>
                         <span style="display: none">
                             <ix:nonNumeric name="ct-comp:CompanyIsAPartnerInAFirm" contextRef="CY_Comps_Duration">false
                             </ix:nonNumeric>
@@ -4572,7 +4561,7 @@ $HELPER
 
                             <ix:nonFraction name="ct-comp:AdjustedTradingProfitOfThisPeriod"
                                 contextRef="CY_Comps_Duration" unitRef="GBP" decimals="0" format="ixt:numcommadot">
-                                103,075</ix:nonFraction>
+                                {{commaNum .Comp.AdjustedTradingProfit}}</ix:nonFraction>
 
 
                         </td>
@@ -4597,7 +4586,7 @@ $HELPER
                         <td class="figure">
 
                             <ix:nonFraction name="ct-comp:NetTradingProfits" contextRef="CY_Comps_Duration"
-                                unitRef="GBP" decimals="0" format="ixt:numcommadot">103,075</ix:nonFraction>
+                                unitRef="GBP" decimals="0" format="ixt:numcommadot">{{commaNum .Comp.NetTradingProfits}}</ix:nonFraction>
 
 
                         </td>
@@ -4609,7 +4598,7 @@ $HELPER
                         <td class="figure">
 
                             <ix:nonFraction name="ct-comp:ProfitsAndGainsFromNon-tradingLoanRelationships"
-                                contextRef="CY_Comps_Duration" unitRef="GBP" decimals="0" format="ixt:numcommadot">3,254
+                                contextRef="CY_Comps_Duration" unitRef="GBP" decimals="0" format="ixt:numcommadot">{{commaNum .Comp.ProfitsFromNonTradingLoan}}
                             </ix:nonFraction>
 
 
@@ -4629,7 +4618,7 @@ $HELPER
 
                             <ix:nonFraction name="ct-comp:ProfitsBeforeOtherDeductionsAndReliefs"
                                 contextRef="CY_Comps_Duration" unitRef="GBP" decimals="0" format="ixt:numcommadot">
-                                106,329</ix:nonFraction>
+                                {{commaNum .Comp.ProfitsBeforeOtherDeductions}}</ix:nonFraction>
 
 
                         </td>
@@ -4656,7 +4645,7 @@ $HELPER
 
                             <ix:nonFraction name="ct-comp:TotalProfitsChargeableToCorporationTax"
                                 contextRef="CY_Comps_Duration" unitRef="GBP" decimals="0" format="ixt:numcommadot">
-                                106,329</ix:nonFraction>
+                                {{commaNum .Comp.TotalProfitsChargeable}}</ix:nonFraction>
 
 
                         </td>
@@ -5731,7 +5720,7 @@ $HELPER
 
                             <div class="input-box-container input-box-container--inline  input-box--full-width ">
 
-                                <div class="input-box"><span id="CT600CompanyName">TALL STREET LIMITED</span></div>
+                                <div class="input-box"><span id="CT600CompanyName">{{.CompanyName}}</span></div>
                             </div>
 
                         </div>
@@ -5750,7 +5739,7 @@ $HELPER
 
 
                             <!-- Debug value -->
-                            <!-- "09892568" -->
+                            <!-- "{{.CompanyNumber}}" -->
                             <!-- Debug decimals -->
                             <!-- "" -->
 
@@ -5806,7 +5795,7 @@ $HELPER
 
 
                             <!-- Debug value -->
-                            <!-- "3677620418" -->
+                            <!-- "{{.UTR}}" -->
                             <!-- Debug decimals -->
                             <!-- "" -->
 
@@ -21273,7 +21262,7 @@ $HELPER
 
                             <div class="input-box-container input-box-container--inline  input-box--full-width ">
 
-                                <div class="input-box"><span id="B975">Gary Roberts</span></div>
+                                <div class="input-box"><span id="B975">{{.DirectorName}}</span></div>
                             </div>
 
                         </div>
