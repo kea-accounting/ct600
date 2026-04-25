@@ -180,6 +180,7 @@ type AccountsRequest struct {
 	AccountsType        string                `json:"accounts_type,omitempty"`
 	Financials          *Financials           `json:"financials,omitempty"`
 	Computations        *AccountsComputations `json:"computations,omitempty"`
+	CT600               *CT600Data            `json:"ct600,omitempty"`
 }
 
 type FilingStatusResponse struct {

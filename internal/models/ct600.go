@@ -287,4 +287,78 @@ type CT600Data struct {
 	LossesDeficitsAndExcessAmounts      *LossesDeficitsAndExcessAmounts      `json:"losses_deficits_and_excess_amounts,omitempty"`
 	OverpaymentsAndRepayments           *OverpaymentsAndRepayments           `json:"overpayments_and_repayments,omitempty"`
 	Declaration                         *Declaration                         `json:"declaration,omitempty"`
+	ExtraFields *ExtraFields `json:"extra_fields,omitempty"`
+}
+
+type ExtraFields struct {
+	PutAnXInBox655IfTheClaimIsMadeByALargeCompany *bool `json:"putanxinbox655iftheclaimismadebyalargecompany,omitempty"` // 655
+	NiEmployer *float64 `json:"niemployer,omitempty"` // 7
+	PutAnXInBox455IfBox450IncludesAnUnderlyingRateReliefClaim *bool `json:"putanxinbox455ifbox450includesanunderlyingratereliefclaim,omitempty"` // 455
+	NorthernIrelandForm *float64 `json:"northernirelandform,omitempty"` // 125
+	SelfAssessmentOfTaxPayable *float64 `json:"selfassessmentoftaxpayable,omitempty"` // 528
+	CreativesCoreExpenditure *float64 `json:"creativescoreexpenditure,omitempty"` // 663
+	NiTradingActivity *float64 `json:"nitradingactivity,omitempty"` // 5
+	TaxOverpaidIncludingSurplusOrPayableCredits *float64 `json:"taxoverpaidincludingsurplusorpayablecredits,omitempty"` // 605
+	ResidentialPropertyDeveloperTaxRpdtPayable *float64 `json:"residentialpropertydevelopertaxrpdtpayable,omitempty"` // 497
+	CorporationTaxChargeable *float64 `json:"corporationtaxchargeable,omitempty"` // 440
+	EnergyOilAndGasProfitsLevyEogplAmountsLiable *float64 `json:"energyoilandgasprofitslevyeogplamountsliable,omitempty"` // 986
+	TotalOfDeductionsAndReliefs *float64 `json:"totalofdeductionsandreliefs,omitempty"` // 295
+	UkPropertyBusinessLossesForThisOrPreviousAccountingPeriod *float64 `json:"ukpropertybusinesslossesforthisorpreviousaccountingperiod,omitempty"` // 250
+	NumberOfAssociatedCompaniesInThisPeriod *bool `json:"numberofassociatedcompaniesinthisperiod,omitempty"` // 326
+	FullExpensing *float64 `json:"fullexpensing,omitempty"` // 733
+	LoansAndArrangementsToParticipatorsByCloseCompanies *float64 `json:"loansandarrangementstoparticipatorsbyclosecompanies,omitempty"` // 95
+	EogplPayable *float64 `json:"eogplpayable,omitempty"` // 501
+	NumberOfAssociatedCompaniesInTheSecondFinancialYear *bool `json:"numberofassociatedcompaniesinthesecondfinancialyear,omitempty"` // 328
+	IncomeFromAPropertyBusiness *float64 `json:"incomefromapropertybusiness,omitempty"` // 190
+	EglPayable *float64 `json:"eglpayable,omitempty"` // 502
+	ThisReturnContainsEstimatedFigures *float64 `json:"thisreturncontainsestimatedfigures,omitempty"` // 55
+	NumberOfAssociatedCompaniesInTheFirstFinancialYear *bool `json:"numberofassociatedcompaniesinthefirstfinancialyear,omitempty"` // 327
+	WillFollow *float64 `json:"willfollow,omitempty"` // 910
+	Insurance *float64 `json:"insurance,omitempty"` // 110
+	CompensatingAdjustmentClaimed *float64 `json:"compensatingadjustmentclaimed,omitempty"` // 70
+	ResearchAndDevelopment *float64 `json:"researchanddevelopment,omitempty"` // 142
+	GroupAndConsortium *float64 `json:"groupandconsortium,omitempty"` // 106
+	SupplementaryChargeInRespectOfRingFenceTrades *float64 `json:"supplementarychargeinrespectofringfencetrades,omitempty"` // 135
+	ARepaymentIsDueForThisReturnPeriod *float64 `json:"arepaymentisdueforthisreturnperiod,omitempty"` // 40
+	RestitutionTax *float64 `json:"restitutiontax,omitempty"` // 141
+	TotalReliefsAndDeductionInTermsOfTax *float64 `json:"totalreliefsanddeductionintermsoftax,omitempty"` // 470
+	CreativeIndustries *float64 `json:"creativeindustries,omitempty"` // 96
+	IAttachAccountsAndComputationsForADifferentPeriod *float64 `json:"iattachaccountsandcomputationsforadifferentperiod,omitempty"` // 85
+	NotCurrentlyUsed *float64 `json:"notcurrentlyused,omitempty"` // 535
+	FullExpensing_734 *float64 `json:"fullexpensing_734,omitempty"` // 734
+	PayableAudioVisualExpenditureCreditAndVideoGamesExpenditureCredit *float64 `json:"payableaudiovisualexpenditurecreditandvideogamesexpenditurecredit,omitempty"` // 886
+	CharitiesAndCommunityAmateurSportsClubsCascs *float64 `json:"charitiesandcommunityamateursportsclubscascs,omitempty"` // 115
+	HasWrittenDownOrSoldIntangibleAssets *float64 `json:"haswrittendownorsoldintangibleassets,omitempty"` // 640
+	TaxOutstanding *float64 `json:"taxoutstanding,omitempty"` // 600
+	CorporationTax *float64 `json:"corporationtax,omitempty"` // 430
+	TotalTurnoverFromTrade *float64 `json:"totalturnoverfromtrade,omitempty"` // 145
+	TheJointNoticeIsAttached *float64 `json:"thejointnoticeisattached,omitempty"` // 905
+	ResidentialPropertyDeveloperTaxRpdt *float64 `json:"residentialpropertydevelopertaxrpdt,omitempty"` // 144
+	MakingMoreThanOneReturnForThisCompanyNow *float64 `json:"makingmorethanonereturnforthiscompanynow,omitempty"` // 50
+	HasMadeCrossBorderRoyaltyPayments *float64 `json:"hasmadecrossborderroyaltypayments,omitempty"` // 645
+	SpecialCircumstances *float64 `json:"specialcircumstances,omitempty"` // 8
+	CompanyPartOfAGroupThatIsNotSmall *float64 `json:"companypartofagroupthatisnotsmall,omitempty"` // 60
+	ProfitsBeforeQualifyingDonationsAndGroupRelief *float64 `json:"profitsbeforequalifyingdonationsandgrouprelief,omitempty"` // 300
+	FreeportsAndInvestmentZones *float64 `json:"freeportsandinvestmentzones,omitempty"` // 143
+	NoticeOfDisclosableAvoidanceSchemes *float64 `json:"noticeofdisclosableavoidanceschemes,omitempty"` // 65
+	YesGoods *float64 `json:"yesgoods,omitempty"` // 618
+	TradingLossesBroughtForwardSetAgainstTradingProfits *float64 `json:"tradinglossesbroughtforwardsetagainsttradingprofits,omitempty"` // 160
+	NetCorporationTaxLiability *float64 `json:"netcorporationtaxliability,omitempty"` // 475
+	TonnageTax *float64 `json:"tonnagetax,omitempty"` // 120
+	CompanyQualifiesForSmeExemption *float64 `json:"companyqualifiesforsmeexemption,omitempty"` // 75
+	ElectricityGeneratorLevyEglExceptionalGenerationReceipts *float64 `json:"electricitygeneratorlevyeglexceptionalgenerationreceipts,omitempty"` // 987
+	DisclosureOfTaxAvoidanceSchemes *float64 `json:"disclosureoftaxavoidanceschemes,omitempty"` // 140
+	ClaimOrReliefAffectingAnEarlierPeriod *float64 `json:"claimorreliefaffectinganearlierperiod,omitempty"` // 45
+	TaxChargeable *float64 `json:"taxchargeable,omitempty"` // 510
+	RdExpenditureQualifyingForSmeRdIntensiveSmeRelief *float64 `json:"rdexpenditurequalifyingforsmerdintensivesmerelief,omitempty"` // 659
+	PutAnXInBox653IfTheClaimIsMadeByAnRdIntensiveSme *bool `json:"putanxinbox653iftheclaimismadebyanrdintensivesme,omitempty"` // 653
+	RingFenceSupplementaryChargeIncluded *float64 `json:"ringfencesupplementarychargeincluded,omitempty"` // 590
+	YesGoods_616 *float64 `json:"yesgoods_616,omitempty"` // 616
+	YesGoods_617 *float64 `json:"yesgoods_617,omitempty"` // 617
+	IsWithinAGroupPaymentsArrangementForThePeriod *float64 `json:"iswithinagrouppaymentsarrangementfortheperiod,omitempty"` // 635
+	FullExpensing_688 *float64 `json:"fullexpensing_688,omitempty"` // 688
+	Sme *float64 `json:"sme,omitempty"` // 6
+	FullExpensing_689 *float64 `json:"fullexpensing_689,omitempty"` // 689
+	CrossBorderRoyalties *float64 `json:"crossborderroyalties,omitempty"` // 130
+	NumberOf51GroupCompanies *float64 `json:"numberof51groupcompanies,omitempty"` // 625
 }
