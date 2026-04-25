@@ -1,5 +1,10 @@
 package models
 
+import (
+	"fmt"
+	"time"
+)
+
 // Extended TrialBalance mapping for the service layer
 type TrialBalance struct {
 	Turnover               float64
@@ -16,6 +21,13 @@ func derefFloat(f *float64) float64 {
 	return *f
 }
 
+func derefInt(i *int) int {
+	if i == nil {
+		return 0
+	}
+	return *i
+}
+
 // Map helpers
 func MapToTrialBalance(p ProfitAndLoss) TrialBalance {
 	return TrialBalance{
@@ -26,3 +38,236 @@ func MapToTrialBalance(p ProfitAndLoss) TrialBalance {
 		Depreciation:           derefFloat(p.Depreciation),
 	}
 }
+
+// BuildAccountsView constructs the presentation model for the accounts
+// template from an AccountsRequest.  Date variants are derived from the
+// ISO-8601 period strings; financial totals are computed from the submitted
+// Financials and Computations fields.
+func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
+	// ----------------------------------------------------------------
+	// Parse period dates
+	// ----------------------------------------------------------------
+	periodEnd, err := time.Parse("2006-01-02", req.PeriodEnd)
+	if err != nil {
+		return AccountsView{}, fmt.Errorf("invalid period_end %q: %w", req.PeriodEnd, err)
+	}
+
+	var periodStart time.Time
+	if req.Period != nil && req.Period.Start != "" {
+		periodStart, err = time.Parse("2006-01-02", req.Period.Start)
+		if err != nil {
+			return AccountsView{}, fmt.Errorf("invalid period.start %q: %w", req.Period.Start, err)
+		}
+	} else {
+		// Default to exactly one year before the period end
+		periodStart = periodEnd.AddDate(-1, 0, 1)
+	}
+
+	priorEnd := periodEnd.AddDate(-1, 0, 0)
+	priorStart := periodStart.AddDate(-1, 0, 0)
+
+	dates := AccountsDateFields{
+		PeriodStart:    periodStart.Format("2006-01-02"),
+		PeriodEnd:      periodEnd.Format("2006-01-02"),
+		PriorYearStart: priorStart.Format("2006-01-02"),
+		PriorYearEnd:   priorEnd.Format("2006-01-02"),
+
+		PeriodStartShort: shortDate(periodStart),
+		PeriodEndShort:   shortDate(periodEnd),
+
+		PeriodStartLong: periodStart.Format("02 January 2006"),
+		PeriodEndLong:   periodEnd.Format("02 January 2006"),
+		PeriodEndEN:     longDateEN(periodEnd),
+
+		PeriodStartSlash: periodStart.Format("02/01/2006"),
+		PeriodEndSlash:   periodEnd.Format("02/01/2006"),
+
+		CurrentYear: fmt.Sprintf("%d", periodEnd.Year()),
+		PriorYear:   fmt.Sprintf("%d", priorEnd.Year()),
+	}
+
+	// ----------------------------------------------------------------
+	// Director / declarant
+	// ----------------------------------------------------------------
+	directorName := ""
+	directorStatus := ""
+	if req.Declarant != nil {
+		directorName = req.Declarant.Name
+		directorStatus = req.Declarant.Status
+	}
+
+	// ----------------------------------------------------------------
+	// Approval date
+	// ----------------------------------------------------------------
+	approvalDate := req.ApprovalDate
+	if approvalDate == "" {
+		// Default to the period-end date as a safe fallback
+		approvalDate = longDateEN(periodEnd)
+	} else {
+		// Try to parse and reformat to a human-readable form
+		if t, parseErr := time.Parse("2006-01-02", approvalDate); parseErr == nil {
+			approvalDate = longDateEN(t)
+		}
+	}
+
+	// ----------------------------------------------------------------
+	// P&L views
+	// ----------------------------------------------------------------
+	pl := PLView{}
+	plPrior := PLView{}
+
+	if req.Financials != nil && req.Financials.ProfitAndLoss != nil {
+		p := req.Financials.ProfitAndLoss
+		pl.Turnover = derefFloat(p.Turnover)
+		pl.OtherIncome = derefFloat(p.OtherIncome)
+		pl.StaffCosts = derefFloat(p.StaffCosts)
+		pl.OtherOperatingExpenses = derefFloat(p.OtherOperatingExpenses)
+		pl.TaxCharge = derefFloat(p.TaxCharge)
+		pl.ProfitForPeriod = pl.Turnover + pl.OtherIncome - pl.StaffCosts - pl.OtherOperatingExpenses - pl.TaxCharge
+	}
+
+	if req.Financials != nil && req.Financials.BalanceSheet != nil && req.Financials.BalanceSheet.PriorYear != nil {
+		py := req.Financials.BalanceSheet.PriorYear
+		plPrior.Turnover = derefFloat(py.Turnover)
+		plPrior.OtherIncome = derefFloat(py.OtherIncome)
+		plPrior.StaffCosts = derefFloat(py.StaffCosts)
+		plPrior.OtherOperatingExpenses = derefFloat(py.OtherOperatingExpenses)
+		plPrior.TaxCharge = derefFloat(py.TaxCharge)
+		if py.ProfitForPeriod != nil {
+			plPrior.ProfitForPeriod = derefFloat(py.ProfitForPeriod)
+		} else {
+			plPrior.ProfitForPeriod = plPrior.Turnover + plPrior.OtherIncome - plPrior.StaffCosts - plPrior.OtherOperatingExpenses - plPrior.TaxCharge
+		}
+	}
+
+	// ----------------------------------------------------------------
+	// Balance sheet views
+	// ----------------------------------------------------------------
+	bs := BSView{}
+	bsPrior := BSView{}
+
+	if req.Financials != nil && req.Financials.BalanceSheet != nil {
+		b := req.Financials.BalanceSheet
+		bs.FixedAssets = derefFloat(b.FixedAssets)
+		bs.CurrentAssets = derefFloat(b.CurrentAssets)
+		bs.CreditorsWithinOneYear = derefFloat(b.CreditorsWithinOneYear)
+		bs.NetCurrentAssets = bs.CurrentAssets - bs.CreditorsWithinOneYear
+		bs.TotalNetAssets = bs.FixedAssets + bs.NetCurrentAssets
+		bs.TotalEquity = bs.TotalNetAssets
+
+		if b.PriorYear != nil {
+			py := b.PriorYear
+			bsPrior.FixedAssets = derefFloat(py.FixedAssets)
+			bsPrior.CurrentAssets = derefFloat(py.CurrentAssets)
+			bsPrior.CreditorsWithinOneYear = derefFloat(py.CreditorsWithinOneYear)
+			bsPrior.NetCurrentAssets = bsPrior.CurrentAssets - bsPrior.CreditorsWithinOneYear
+			bsPrior.TotalNetAssets = bsPrior.FixedAssets + bsPrior.NetCurrentAssets
+			bsPrior.TotalEquity = bsPrior.TotalNetAssets
+		}
+	}
+
+	// ----------------------------------------------------------------
+	// Average employees
+	// ----------------------------------------------------------------
+	avgEmployees := 0
+	if req.Financials != nil && req.Financials.AverageEmployees != nil {
+		avgEmployees = derefInt(req.Financials.AverageEmployees)
+	}
+
+	// ----------------------------------------------------------------
+	// Computations view
+	// ----------------------------------------------------------------
+	comp := ComputationsView{}
+	if req.Computations != nil {
+		c := req.Computations
+		comp.GrossProfit = derefFloat(c.GrossProfit)
+		comp.InterestReceived = derefFloat(c.InterestReceived)
+
+		if c.Expenses != nil {
+			e := c.Expenses
+			comp.DirectorsPension = derefFloat(e.DirectorsPension)
+			comp.DirectorsRemuneration = derefFloat(e.DirectorsRemuneration)
+			comp.BankCharges = derefFloat(e.BankCharges)
+			comp.Insurance = derefFloat(e.Insurance)
+			comp.TravelSubsistence = derefFloat(e.TravelSubsistence)
+			comp.AdminExpenses = derefFloat(e.AdminExpenses)
+			comp.SundryExpenses = derefFloat(e.SundryExpenses)
+			comp.TotalExpenses = comp.DirectorsPension + comp.DirectorsRemuneration +
+				comp.BankCharges + comp.Insurance + comp.TravelSubsistence +
+				comp.AdminExpenses + comp.SundryExpenses
+		}
+
+		if c.Adjustments != nil {
+			a := c.Adjustments
+			comp.ProfitBeforeTax = derefFloat(a.ProfitBeforeTax)
+			comp.LossOnSaleOfFixedAssets = derefFloat(a.LossOnSaleOfFixedAssets)
+			comp.NonTradeInterestReceived = derefFloat(a.NonTradeInterestReceived)
+			comp.NetCapitalAllowances = derefFloat(a.NetCapitalAllowances)
+			comp.AdjustedTradingProfit = derefFloat(a.AdjustedTradingProfit)
+		}
+
+		if c.FiguresTransferred != nil {
+			ft := c.FiguresTransferred
+			comp.AdjustedTradingProfit = derefFloat(ft.AdjustedTradingProfit)
+			comp.NetTradingProfits = derefFloat(ft.NetTradingProfits)
+			comp.ProfitsFromNonTradingLoan = derefFloat(ft.ProfitsFromNonTradingLoan)
+			comp.ProfitsBeforeOtherDeductions = derefFloat(ft.ProfitsBeforeOtherDeductions)
+			comp.QualifyingDonations = derefFloat(ft.QualifyingDonations)
+			comp.TotalProfitsChargeable = derefFloat(ft.TotalProfitsChargeable)
+		}
+	}
+
+	// ----------------------------------------------------------------
+	// Principal activities default
+	// ----------------------------------------------------------------
+	principalActivities := req.PrincipalActivities
+	if principalActivities == "" {
+		principalActivities = "No description of principal activity"
+	}
+
+	// ----------------------------------------------------------------
+	// Off-balance-sheet disclosure default
+	// ----------------------------------------------------------------
+	offBS := "No"
+
+	return AccountsView{
+		CompanyName:   req.CompanyName,
+		CompanyNumber: req.CompanyNumber,
+		UTR:           req.UTR,
+
+		FiledAt:      req.FiledAt,
+		ApprovalDate: approvalDate,
+
+		Address: req.Address,
+
+		PrincipalActivities: principalActivities,
+		IsDormant:           false,
+
+		DirectorName:   directorName,
+		DirectorStatus: directorStatus,
+
+		Dates: dates,
+
+		PL:      pl,
+		PLPrior: plPrior,
+		BS:      bs,
+		BSPrior: bsPrior,
+
+		AverageEmployees: avgEmployees,
+
+		OffBalanceSheetDisclosure: offBS,
+
+		Comp: comp,
+	}, nil
+}
+
+// shortDate formats a time.Time as D.M.YY (ixt2:datedaymonthyear).
+func shortDate(t time.Time) string {
+	return fmt.Sprintf("%d.%d.%02d", t.Day(), int(t.Month()), t.Year()%100)
+}
+
+// longDateEN formats a time.Time as "D Month YYYY" (ixt2:datedaymonthyearen).
+func longDateEN(t time.Time) string {
+	return fmt.Sprintf("%d %s %d", t.Day(), t.Month(), t.Year())
+}
+

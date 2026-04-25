@@ -29,6 +29,15 @@ type Declarant struct {
 	Status string `json:"status,omitempty"`
 }
 
+// Address holds a UK registered office address.
+type Address struct {
+	Line1      string `json:"line1,omitempty"`
+	Line2      string `json:"line2,omitempty"`
+	Line3      string `json:"line3,omitempty"`
+	City       string `json:"city,omitempty"`
+	PostalCode string `json:"postal_code,omitempty"`
+}
+
 type ProfitAndLoss struct {
 	Turnover               *float64 `json:"turnover,omitempty"`
 	CostOfSales            *float64 `json:"cost_of_sales,omitempty"`
@@ -68,6 +77,12 @@ type PriorYear struct {
 	ProfitAndLossAccount      *float64 `json:"profit_and_loss_account,omitempty"`
 	Turnover                  *float64 `json:"turnover,omitempty"`
 	ProfitBeforeTax           *float64 `json:"profit_before_tax,omitempty"`
+	// P&L prior-year fields missing from the original struct
+	OtherIncome               *float64 `json:"other_income,omitempty"`
+	StaffCosts                *float64 `json:"staff_costs,omitempty"`
+	OtherOperatingExpenses    *float64 `json:"other_operating_expenses,omitempty"`
+	TaxCharge                 *float64 `json:"tax_charge,omitempty"`
+	ProfitForPeriod           *float64 `json:"profit_for_period,omitempty"`
 }
 
 type BalanceSheet struct {
@@ -93,6 +108,46 @@ type Financials struct {
 	AverageEmployees *int            `json:"average_employees,omitempty"`
 }
 
+// ComputationsExpenses holds the detailed expense breakdown shown in the
+// computations section of the combined accounts/computations document.
+type ComputationsExpenses struct {
+	DirectorsPension      *float64 `json:"directors_pension,omitempty"`
+	DirectorsRemuneration *float64 `json:"directors_remuneration,omitempty"`
+	BankCharges           *float64 `json:"bank_charges,omitempty"`
+	Insurance             *float64 `json:"insurance,omitempty"`
+	TravelSubsistence     *float64 `json:"travel_subsistence,omitempty"`
+	AdminExpenses         *float64 `json:"admin_expenses,omitempty"`
+	SundryExpenses        *float64 `json:"sundry_expenses,omitempty"`
+}
+
+// ComputationsAdjustments holds the tax adjustment figures in the computations.
+type ComputationsAdjustments struct {
+	ProfitBeforeTax          *float64 `json:"profit_before_tax,omitempty"`
+	LossOnSaleOfFixedAssets  *float64 `json:"loss_on_sale_of_fixed_assets,omitempty"`
+	NonTradeInterestReceived *float64 `json:"non_trade_interest_received,omitempty"`
+	NetCapitalAllowances     *float64 `json:"net_capital_allowances,omitempty"`
+	AdjustedTradingProfit    *float64 `json:"adjusted_trading_profit,omitempty"`
+}
+
+// FiguresTransferred holds the summary figures carried forward to the CT600.
+type FiguresTransferred struct {
+	AdjustedTradingProfit        *float64 `json:"adjusted_trading_profit,omitempty"`
+	NetTradingProfits            *float64 `json:"net_trading_profits,omitempty"`
+	ProfitsFromNonTradingLoan    *float64 `json:"profits_from_non_trading_loan,omitempty"`
+	ProfitsBeforeOtherDeductions *float64 `json:"profits_before_other_deductions,omitempty"`
+	QualifyingDonations          *float64 `json:"qualifying_donations,omitempty"`
+	TotalProfitsChargeable       *float64 `json:"total_profits_chargeable,omitempty"`
+}
+
+// AccountsComputations bundles all computation-section inputs.
+type AccountsComputations struct {
+	GrossProfit        *float64                  `json:"gross_profit,omitempty"`
+	InterestReceived   *float64                  `json:"interest_received,omitempty"`
+	Expenses           *ComputationsExpenses     `json:"expenses,omitempty"`
+	Adjustments        *ComputationsAdjustments  `json:"adjustments,omitempty"`
+	FiguresTransferred *FiguresTransferred        `json:"figures_transferred,omitempty"`
+}
+
 // Required for endpoints
 type CT600Request struct {
 	CompanyNumber string       `json:"company_number"`
@@ -109,15 +164,22 @@ type CT600Request struct {
 }
 
 type AccountsRequest struct {
-	CompanyNumber string       `json:"company_number"`
-	PeriodEnd     string       `json:"period_end"`
-	Credentials   Credentials  `json:"credentials"`
-	Period        *Period      `json:"period,omitempty"`
-	Declarant     *Declarant   `json:"declarant,omitempty"`
-	DryRun        bool         `json:"dry_run,omitempty"`
-	FirstYear     bool         `json:"first_year,omitempty"`
-	AccountsType  string       `json:"accounts_type,omitempty"`
-	Financials    *Financials  `json:"financials,omitempty"`
+	CompanyNumber       string                `json:"company_number"`
+	CompanyName         string                `json:"company_name,omitempty"`
+	UTR                 string                `json:"utr,omitempty"`
+	PeriodEnd           string                `json:"period_end"`
+	Credentials         Credentials           `json:"credentials"`
+	Period              *Period               `json:"period,omitempty"`
+	Declarant           *Declarant            `json:"declarant,omitempty"`
+	Address             *Address              `json:"address,omitempty"`
+	PrincipalActivities string                `json:"principal_activities,omitempty"`
+	ApprovalDate        string                `json:"approval_date,omitempty"`
+	FiledAt             string                `json:"filed_at,omitempty"`
+	DryRun              bool                  `json:"dry_run,omitempty"`
+	FirstYear           bool                  `json:"first_year,omitempty"`
+	AccountsType        string                `json:"accounts_type,omitempty"`
+	Financials          *Financials           `json:"financials,omitempty"`
+	Computations        *AccountsComputations `json:"computations,omitempty"`
 }
 
 type FilingStatusResponse struct {

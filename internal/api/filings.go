@@ -185,10 +185,30 @@ func (api *API) handleCreateAccounts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Build the presentation model and render the combined accounts document.
+	view, err := models.BuildAccountsView(payload)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "invalid_request", Message: err.Error()},
+		})
+		return
+	}
+
+	renderedHTML, err := api.Renderer.GenerateAccountsHTML(&view)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "render_error", Message: err.Error()},
+		})
+		return
+	}
+
 	writeJSON(w, http.StatusAccepted, models.ApiResponse{
 		Success: true,
 		Data: map[string]interface{}{
 			"filing_id": "fil_live_accounts_123",
+			"html":      renderedHTML,
 		},
 	})
 }
