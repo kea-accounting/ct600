@@ -5074,7 +5074,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-8   text-align--right  ">
         <div class="input-box-container  " id="CT600CompanyType">
-         {{ renderBoxes "" 2 }}
+         {{ renderBoxes .CT600.CompanyInfo.TypeOfCompany 2 }}
         </div>
        </div>
       </div>
@@ -5102,7 +5102,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B5">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.NiTradingActivity }}</span>
          </div>
         </div>
        </div>
@@ -5119,7 +5119,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B6">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.Sme }}</span>
          </div>
         </div>
        </div>
@@ -5136,7 +5136,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B7">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.NiEmployer }}</span>
          </div>
         </div>
        </div>
@@ -5153,7 +5153,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B8">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.SpecialCircumstances }}</span>
          </div>
         </div>
        </div>
@@ -5197,12 +5197,12 @@ $HELPER
       <div class="ct600--question-row " id="ct600-about-this-return-dates">
        <div class="ct600--question-cell cell-size-6   ">
         <div class="input-box-container" id="CT600StartDate">
-         {{ renderBoxes "" 8 }}
+         {{ renderBoxes .Dates.PeriodStartCT600 8 }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-6   ">
         <div class="input-box-container" id="CT600EndDate">
-         {{ renderBoxes "" 8 }}
+         {{ renderBoxes .Dates.PeriodEndCT600 8 }}
         </div>
        </div>
       </div>
@@ -5225,7 +5225,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B40">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.RepaymentsThisPeriod }}</span>
          </div>
         </div>
        </div>
@@ -5242,7 +5242,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B45">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.ClaimOrReliefAffectingAnEarlierPeriod }}</span>
          </div>
         </div>
        </div>
@@ -5259,7 +5259,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B50">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.MakingMoreThanOneReturnNow }}</span>
          </div>
         </div>
        </div>
@@ -5276,7 +5276,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B55">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.EstimatedFigures }}</span>
          </div>
         </div>
        </div>
@@ -5293,7 +5293,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B60">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.CompanyPartOfGroupNotSmall }}</span>
          </div>
         </div>
        </div>
@@ -5310,7 +5310,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B65">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.NoticeOfDisclosableAvoidanceSchemes }}</span>
          </div>
         </div>
        </div>
@@ -5334,7 +5334,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B70">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.CompensatingAdjustmentClaimed }}</span>
          </div>
         </div>
        </div>
@@ -5351,7 +5351,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B75">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.CompanyQualifiesForSMEExemption }}</span>
          </div>
         </div>
        </div>
@@ -5386,7 +5386,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B80">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.AttachedAccountsAndComputationsForThisPeriod }}</span>
          </div>
         </div>
        </div>
@@ -5403,7 +5403,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B85">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.AttachedAccountsAndComputationsForDifferentPeriod }}</span>
          </div>
         </div>
        </div>
@@ -5422,7 +5422,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-12   ">
         <div class="input-box-container input-box-container--inline  input-box--full-width ">
          <div class="input-box input-box--digit-width" id="CT600ReasonForLackOfCalculations">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderText .CT600.AboutThisReturn.ReasonForNotAttachingAccounts }}</span>
          </div>
         </div>
        </div>
@@ -5450,7 +5450,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B95">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.SupplementaryPages.CT600A }}</span>
          </div>
         </div>
        </div>
@@ -5471,7 +5471,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B100">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.SupplementaryPages.CT600B }}</span>
          </div>
         </div>
        </div>
@@ -5491,7 +5491,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B106">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.SupplementaryPages.CT600C }}</span>
          </div>
         </div>
        </div>
@@ -5511,7 +5511,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B110">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.SupplementaryPages.CT600D }}</span>
          </div>
         </div>
        </div>
@@ -5531,7 +5531,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B115">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.SupplementaryPages.CT600E }}</span>
          </div>
         </div>
        </div>
@@ -5551,7 +5551,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B120">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.SupplementaryPages.CT600F }}</span>
          </div>
         </div>
        </div>
@@ -5571,7 +5571,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B125">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.SupplementaryPages.CT600G }}</span>
          </div>
         </div>
        </div>
@@ -5591,7 +5591,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B130">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.SupplementaryPages.CT600H }}</span>
          </div>
         </div>
        </div>
@@ -5611,7 +5611,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B135">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.SupplementaryPages.CT600I }}</span>
          </div>
         </div>
        </div>
@@ -5631,7 +5631,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B140">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.SupplementaryPages.CT600J }}</span>
          </div>
         </div>
        </div>
@@ -5651,7 +5651,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B141">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.SupplementaryPages.CT600K }}</span>
          </div>
         </div>
        </div>
@@ -5671,7 +5671,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B142">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.SupplementaryPages.CT600L }}</span>
          </div>
         </div>
        </div>
@@ -5691,7 +5691,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B143">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.AboutThisReturn.SupplementaryPages.CT600M }}</span>
          </div>
         </div>
        </div>
@@ -5711,7 +5711,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B144">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.ResidentialPropertyDeveloperTaxRpdt }}</span>
          </div>
         </div>
        </div>
@@ -5731,7 +5731,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B96">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.CreativeIndustries }}</span>
          </div>
         </div>
        </div>
@@ -5777,7 +5777,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B150">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.Income.BanksAndOtherFinancialConcerns }}</span>
          </div>
         </div>
        </div>
@@ -5871,7 +5871,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B172">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.Income.NetOfCarryingBackDeficit }}</span>
          </div>
         </div>
        </div>
@@ -6240,7 +6240,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B280">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.DeductionsAndReliefs.AmountsCarriedBackFromLaterPeriodsIncluded }}</span>
          </div>
         </div>
        </div>
@@ -6482,7 +6482,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-4   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B329">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.ChargingAtSmallProfitRateOrMarginalRelief }}</span>
          </div>
         </div>
        </div>
@@ -6798,7 +6798,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B455">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.PutAnXInBox455IfBox450IncludesAnUnderlyingRateReliefClaim }}</span>
          </div>
         </div>
        </div>
@@ -6816,7 +6816,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B460">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ReliefsAndDeductions.AmountCarriedBackFromLaterPeriod }}</span>
          </div>
         </div>
        </div>
@@ -7008,7 +7008,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B485">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.TaxReconciliation.CompletedBoxA70 }}</span>
          </div>
         </div>
        </div>
@@ -7321,7 +7321,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-7   text-align--right  ">
         <div class="input-box-container  " id="B541">
-         {{ renderBoxes "" 14 }}
+         {{ renderBoxes .CT600.ExtraFields.AVECAndVGECCredit 14 }}
         </div>
        </div>
       </div>
@@ -7586,7 +7586,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B614">
-         {{ renderBoxes "" 14 }}
+         {{ renderBoxes .CT600.ExtraFields.AVECAndVGECSurrenderedToThisCompany 14 }}
         </div>
        </div>
       </div>
@@ -7631,7 +7631,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B616">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.Indicators.ExportYesGoods }}</span>
          </div>
         </div>
        </div>
@@ -7646,7 +7646,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B617">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.Indicators.ExportYesServices }}</span>
          </div>
         </div>
        </div>
@@ -7661,7 +7661,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B618">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.Indicators.ExportNoNeither }}</span>
          </div>
         </div>
        </div>
@@ -7725,7 +7725,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B630">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.Indicators.ShouldHaveMadeInstalmentPaymentsLarge }}</span>
          </div>
         </div>
        </div>
@@ -7743,7 +7743,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B631">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.Indicators.ShouldHaveMadeInstalmentPaymentsVeryLarge }}</span>
          </div>
         </div>
        </div>
@@ -7760,7 +7760,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B635">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.Indicators.WithinAGroupPaymentsArrangement }}</span>
          </div>
         </div>
        </div>
@@ -7777,7 +7777,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B640">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.Indicators.WrittenDownOrSoldIntangibleAssets }}</span>
          </div>
         </div>
        </div>
@@ -7794,7 +7794,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B645">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.Indicators.MadeCrossBorderRoyaltyPayments }}</span>
          </div>
         </div>
        </div>
@@ -7836,7 +7836,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B650">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.Indicators.ClaimMadeBySME }}</span>
          </div>
         </div>
        </div>
@@ -7853,7 +7853,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B653">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.PutAnXInBox653IfTheClaimIsMadeByAnRdIntensiveSme }}</span>
          </div>
         </div>
        </div>
@@ -7870,7 +7870,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B655">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.PutAnXInBox655IfTheClaimIsMadeByALargeCompany }}</span>
          </div>
         </div>
        </div>
@@ -7888,7 +7888,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B656">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.RDClaimNotificationFormSubmitted }}</span>
          </div>
         </div>
        </div>
@@ -7906,7 +7906,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B657">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.RDAdditionalInformationFormSubmitted }}</span>
          </div>
         </div>
        </div>
@@ -7924,7 +7924,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-2   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B658">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.CreativesAdditionalInformationFormSubmitted }}</span>
          </div>
         </div>
        </div>
@@ -9118,7 +9118,7 @@ $HELPER
           </span>
          </div>
          <div class="input-box input-box--digit-width" id="B905">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.OverpaymentsAndRepayments.JointNoticeAttached }}</span>
          </div>
         </div>
        </div>
@@ -9144,7 +9144,7 @@ $HELPER
           </span>
          </div>
          <div class="input-box input-box--digit-width" id="B910">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.OverpaymentsAndRepayments.JointNoticeWillFollow }}</span>
          </div>
         </div>
        </div>
@@ -9268,7 +9268,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-4   text-align--right  ">
         <div class="input-box-container">
          <div class="input-box input-box--digit-width" id="B943">
-          <span>{{ renderCheckbox nil }}</span>
+          <span>{{ renderCheckbox .CT600.ExtraFields.RDPayableCreditConditionApplicable }}</span>
          </div>
         </div>
        </div>

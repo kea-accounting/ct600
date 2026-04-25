@@ -418,4 +418,13 @@ type ExtraFields struct {
 	FullExpensing_689 *float64 `json:"fullexpensing_689,omitempty"` // 689
 	CrossBorderRoyalties *float64 `json:"crossborderroyalties,omitempty"` // 130
 	NumberOf51GroupCompanies *float64 `json:"numberof51groupcompanies,omitempty"` // 625
+
+	// Fields not captured elsewhere
+	ChargingAtSmallProfitRateOrMarginalRelief    *bool    `json:"charging_at_small_profit_rate_or_marginal_relief,omitempty"`    // 329
+	AVECAndVGECCredit                            *float64 `json:"avec_and_vgec_credit,omitempty"`                                // 541
+	AVECAndVGECSurrenderedToThisCompany          *float64 `json:"avec_and_vgec_surrendered_to_this_company,omitempty"`           // 614
+	RDClaimNotificationFormSubmitted             *bool    `json:"rd_claim_notification_form_submitted,omitempty"`                // 656
+	RDAdditionalInformationFormSubmitted         *bool    `json:"rd_additional_information_form_submitted,omitempty"`            // 657
+	CreativesAdditionalInformationFormSubmitted  *bool    `json:"creatives_additional_information_form_submitted,omitempty"`     // 658
+	RDPayableCreditConditionApplicable           *bool    `json:"rd_payable_credit_condition_applicable,omitempty"`              // 943
 }
