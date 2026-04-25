@@ -1,0 +1,74 @@
+package service
+
+import (
+	"context"
+	"log"
+	"time"
+
+	"kea-api/internal/hmrc"
+	"kea-api/internal/repository"
+)
+
+type WorkerState string
+
+const (
+	StatePending      WorkerState = "PENDING"
+	StateTransmitting WorkerState = "TRANSMITTING"
+	StatePolling      WorkerState = "POLLING"
+	StateAccepted     WorkerState = "ACCEPTED"
+	StateRejected     WorkerState = "REJECTED"
+)
+
+// RunPollingCycle starts the background async DSP state machine logic
+func RunPollingCycle(ctx context.Context, filingID string, payload []byte, client *hmrc.Client, ds *repository.FilingStore) error {
+	// 1. Enter Transmitting State
+	ds.UpdateState(ctx, filingID, string(StateTransmitting), "", "")
+
+	// Post the payload to test Gateway
+	resp, err := client.Submit(payload)
+	if err != nil {
+		ds.UpdateState(ctx, filingID, string(StateRejected), "", "")
+		return err
+	}
+
+	// Read initial properties
+	corrID := resp.Header.MessageDetails.CorrelationID
+	ds.UpdateState(ctx, filingID, string(StatePolling), "processing", corrID)
+
+	pollInterval := time.Duration(resp.Header.MessageDetails.PollInterval) * time.Second
+	if pollInterval == 0 {
+		pollInterval = 10 * time.Second
+	}
+
+	// 2. Polling Loop
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(pollInterval):
+			// Poll the HMRC endpoint again using Correlation ID
+			pollPayload := []byte("<poll>" + corrID + "</poll>") // Simplified placeholder
+			pollResp, pollErr := client.Submit(pollPayload)
+			
+			if pollErr != nil {
+				// Stop polling on terminal error
+				ds.UpdateState(ctx, filingID, string(StateRejected), "error", corrID)
+				return pollErr
+			}
+			
+			// Check if accepted or if we must keep polling
+			if pollResp.Header.MessageDetails.PollInterval == 0 {
+				ds.UpdateState(ctx, filingID, string(StateAccepted), "accepted", corrID)
+				log.Printf("Filing %s ACCEPTED\n", filingID)
+				
+				// Optional: Queue DELETE_REQUEST to clean up transaction engine queue
+				
+				return nil
+			}
+
+			// Keep waiting
+			log.Printf("Filing %s still polling... (%ds)\n", filingID, pollResp.Header.MessageDetails.PollInterval)
+			pollInterval = time.Duration(pollResp.Header.MessageDetails.PollInterval) * time.Second
+		}
+	}
+}

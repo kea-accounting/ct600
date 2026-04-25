@@ -1,0 +1,152 @@
+package models
+
+// JSON Wrapper response
+type ApiResponse struct {
+	Success   bool        `json:"success"`
+	Data      interface{} `json:"data,omitempty"`
+	Error     *ApiError   `json:"error,omitempty"`
+	RequestID string      `json:"request_id,omitempty"`
+}
+
+type ApiError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+// Common Structs
+type Credentials struct {
+	GovernmentGatewayID       string `json:"government_gateway_id,omitempty"`
+	GovernmentGatewayPassword string `json:"government_gateway_password,omitempty"`
+	CompanyAuthCode           string `json:"company_auth_code,omitempty"`
+}
+
+type Period struct {
+	Start string `json:"start,omitempty"`
+}
+
+type Declarant struct {
+	Name   string `json:"name,omitempty"`
+	Status string `json:"status,omitempty"`
+}
+
+type ProfitAndLoss struct {
+	Turnover               *float64 `json:"turnover,omitempty"`
+	CostOfSales            *float64 `json:"cost_of_sales,omitempty"`
+	StaffCosts             *float64 `json:"staff_costs,omitempty"`
+	Depreciation           *float64 `json:"depreciation,omitempty"`
+	OtherOperatingExpenses *float64 `json:"other_operating_expenses,omitempty"`
+	OtherIncome            *float64 `json:"other_income,omitempty"`
+	TaxCharge              *float64 `json:"tax_charge,omitempty"`
+}
+
+type PropertyIncome struct {
+	RentalIncome         *float64 `json:"rental_income,omitempty"`
+	PropertyExpenses     *float64 `json:"property_expenses,omitempty"`
+	PropertyFinanceCosts *float64 `json:"property_finance_costs,omitempty"`
+}
+
+type TaxAdjustments struct {
+	DepreciationAddback  *float64 `json:"depreciation_addback,omitempty"`
+	CapitalAllowances    *float64 `json:"capital_allowances,omitempty"`
+	DisallowableExpenses *float64 `json:"disallowable_expenses,omitempty"`
+	OtherAdditions       *float64 `json:"other_additions,omitempty"`
+	OtherDeductions      *float64 `json:"other_deductions,omitempty"`
+}
+
+type Losses struct {
+	BroughtForward               *float64 `json:"brought_forward,omitempty"`
+	PropertyLossesBroughtForward *float64 `json:"property_losses_brought_forward,omitempty"`
+}
+
+type PriorYear struct {
+	FixedAssets               *float64 `json:"fixed_assets,omitempty"`
+	CurrentAssets             *float64 `json:"current_assets,omitempty"`
+	CreditorsWithinOneYear    *float64 `json:"creditors_within_one_year,omitempty"`
+	CreditorsAfterOneYear     *float64 `json:"creditors_after_one_year,omitempty"`
+	ShareCapital              *float64 `json:"share_capital,omitempty"`
+	MembersCapital            *float64 `json:"members_capital,omitempty"`
+	ProfitAndLossAccount      *float64 `json:"profit_and_loss_account,omitempty"`
+	Turnover                  *float64 `json:"turnover,omitempty"`
+	ProfitBeforeTax           *float64 `json:"profit_before_tax,omitempty"`
+}
+
+type BalanceSheet struct {
+	FixedAssets                 *float64 `json:"fixed_assets,omitempty"`
+	CurrentAssets               *float64 `json:"current_assets,omitempty"`
+	CreditorsWithinOneYear      *float64 `json:"creditors_within_one_year,omitempty"`
+	ProfitAndLossAccount        *float64 `json:"profit_and_loss_account,omitempty"`
+	CreditorsAfterOneYear       *float64 `json:"creditors_after_one_year,omitempty"`
+	ShareCapital                *float64 `json:"share_capital,omitempty"`
+	MembersCapital              *float64 `json:"members_capital,omitempty"`
+	Provisions                  *float64 `json:"provisions,omitempty"`
+	AccrualsAndDeferredIncome   *float64 `json:"accruals_and_deferred_income,omitempty"`
+	CalledUpShareCapitalNotPaid *float64 `json:"called_up_share_capital_not_paid,omitempty"`
+	PriorYear                   *PriorYear `json:"prior_year,omitempty"`
+}
+
+type Financials struct {
+	ProfitAndLoss    *ProfitAndLoss  `json:"profit_and_loss,omitempty"`
+	PropertyIncome   *PropertyIncome `json:"property_income,omitempty"`
+	TaxAdjustments   *TaxAdjustments `json:"tax_adjustments,omitempty"`
+	Losses           *Losses         `json:"losses,omitempty"`
+	BalanceSheet     *BalanceSheet   `json:"balance_sheet,omitempty"`
+	AverageEmployees *int            `json:"average_employees,omitempty"`
+}
+
+// Required for endpoints
+type CT600Request struct {
+	CompanyNumber string       `json:"company_number"`
+	UTR           string       `json:"utr"`
+	PeriodEnd     string       `json:"period_end"`
+	Credentials   Credentials  `json:"credentials"`
+	Period        *Period      `json:"period,omitempty"`
+	Declarant     *Declarant   `json:"declarant,omitempty"`
+	DryRun        bool         `json:"dry_run,omitempty"`
+	FirstYear     bool         `json:"first_year,omitempty"`
+	AccountsType  string       `json:"accounts_type,omitempty"`
+	Financials    *Financials  `json:"financials,omitempty"`
+	CT600         *CT600Data   `json:"ct600,omitempty"`
+}
+
+type AccountsRequest struct {
+	CompanyNumber string       `json:"company_number"`
+	PeriodEnd     string       `json:"period_end"`
+	Credentials   Credentials  `json:"credentials"`
+	Period        *Period      `json:"period,omitempty"`
+	Declarant     *Declarant   `json:"declarant,omitempty"`
+	DryRun        bool         `json:"dry_run,omitempty"`
+	FirstYear     bool         `json:"first_year,omitempty"`
+	AccountsType  string       `json:"accounts_type,omitempty"`
+	Financials    *Financials  `json:"financials,omitempty"`
+}
+
+type FilingStatusResponse struct {
+	FilingID           string `json:"filing_id"`
+	FilingType         string `json:"filing_type"`
+	CompanyNumber      string `json:"company_number"`
+	CompanyName        string `json:"company_name"`
+	Status             string `json:"status"`
+	PeriodSplit        bool   `json:"period_split,omitempty"`
+	HMRCStatus         string `json:"hmrc_status,omitempty"`
+	HMRCCorrelationID  string `json:"hmrc_correlation_id,omitempty"`
+	CHStatus           string `json:"ch_status,omitempty"`
+	CHSubmissionNumber string `json:"ch_submission_number,omitempty"`
+	CreatedAt          string `json:"created_at"`
+	UpdatedAt          string `json:"updated_at"`
+}
+
+type FilingListResponse struct {
+	Filings    []FilingStatusResponse `json:"filings"`
+	Pagination map[string]interface{} `json:"pagination"`
+}
+
+type DocumentListResponse struct {
+	FilingID  string     `json:"filing_id"`
+	Documents []Document `json:"documents"`
+}
+
+type Document struct {
+	Type string `json:"type"`
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}

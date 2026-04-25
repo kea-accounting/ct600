@@ -1,0 +1,43 @@
+package main
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+
+	"kea-api/internal/api"
+	"kea-api/internal/hmrc"
+	"kea-api/internal/repository"
+	"kea-api/internal/service"
+)
+
+func main() {
+	// Initialize Dependencies
+	hmrcClient := hmrc.NewClient(
+		"https://transaction-engine.tax.service.gov.uk/submission",
+	)
+	store := repository.NewFilingStore()
+	renderer := service.NewRenderer("templates")
+
+	apiHandler := &api.API{
+		HMRCClient: hmrcClient,
+		Store:      store,
+		Renderer:   renderer,
+	}
+
+	mux := http.NewServeMux()
+	
+	// API routes
+	api.RegisterRoutes(mux, apiHandler)
+
+	// Apply Middlewares (Idempotency -> Auth)
+	// Health endpoint bypasses Auth inside ApiKeyMiddleware
+	handler := api.ApiKeyMiddleware(mux)
+	handler = api.IdempotencyMiddleware(handler)
+
+	port := ":8080"
+	fmt.Printf("Server listening on port %s\n", port)
+	if err := http.ListenAndServe(port, handler); err != nil {
+		log.Fatalf("failed to start server: %v", err)
+	}
+}
