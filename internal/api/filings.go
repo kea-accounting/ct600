@@ -29,6 +29,10 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 	mux.HandleFunc("GET /filings/{filing_id}", api.handleGetFilingStatus)
 	mux.HandleFunc("GET /filings/{filing_id}/documents", api.handleListDocuments)
 	mux.HandleFunc("GET /filings/{filing_id}/documents/{type}", api.handleDownloadDocument)
+
+	mux.HandleFunc("GET /openapi.yml", api.handleServeOpenAPI)
+	mux.HandleFunc("GET /docs", api.handleServeDocs)
+	mux.HandleFunc("GET /docs/", api.handleServeDocs)
 }
 
 func writeJSON(w http.ResponseWriter, status int, val interface{}) {
@@ -257,4 +261,35 @@ func (api *API) handleDownloadDocument(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 
 	_ = pdf.Output(w)
+}
+
+func (api *API) handleServeOpenAPI(w http.ResponseWriter, r *http.Request) {
+	http.ServeFile(w, r, "docs/openapi.yml")
+}
+
+func (api *API) handleServeDocs(w http.ResponseWriter, r *http.Request) {
+	html := `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kea API - Swagger UI</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui.css" />
+</head>
+<body>
+<div id="swagger-ui"></div>
+<script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-bundle.js" crossorigin></script>
+<script>
+  window.onload = () => {
+    window.ui = SwaggerUIBundle({
+      url: '/openapi.yml',
+      dom_id: '#swagger-ui',
+    });
+  };
+</script>
+</body>
+</html>`
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte(html))
 }

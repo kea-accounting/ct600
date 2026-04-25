@@ -1,0 +1,395 @@
+openapi: 3.1.1
+info:
+  title: Kea API
+  version: 2.0.0
+  description: API for filing CT600 and Accounts.
+servers:
+  - url: http://localhost:8080
+paths:
+  /health:
+    get:
+      summary: Health Check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  version:
+                    type: string
+                  timestamp:
+                    type: string
+
+  /filings:
+    get:
+      summary: List Filings
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse_FilingListResponse'
+
+  /filings/ct600:
+    post:
+      summary: Create CT600 Filing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CT600Request'
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /filings/accounts:
+    post:
+      summary: Create Accounts Filing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountsRequest'
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '500':
+          description: Internal Server Error
+
+  /filings/{filing_id}:
+    get:
+      summary: Get Filing Status
+      parameters:
+        - name: filing_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse_FilingStatusResponse'
+
+  /filings/{filing_id}/documents:
+    get:
+      summary: List Documents for a Filing
+      parameters:
+        - name: filing_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse_DocumentListResponse'
+
+  /filings/{filing_id}/documents/{type}:
+    get:
+      summary: Download Document
+      parameters:
+        - name: filing_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: type
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+
+components:
+  schemas:
+    ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+        error:
+          $ref: '#/components/schemas/ApiError'
+        request_id:
+          type: string
+      required:
+        - success
+
+    ApiResponse_FilingListResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/FilingListResponse'
+
+    ApiResponse_FilingStatusResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/FilingStatusResponse'
+
+    ApiResponse_DocumentListResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/DocumentListResponse'
+
+    ApiError:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+        - code
+        - message
+
+    Credentials:
+      type: object
+      properties:
+        government_gateway_id:
+          type: string
+        government_gateway_password:
+          type: string
+        company_auth_code:
+          type: string
+
+    Period:
+      type: object
+      properties:
+        start:
+          type: string
+
+    Declarant:
+      type: object
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+
+    Address:
+      type: object
+      properties:
+        line1:
+          type: string
+        line2:
+          type: string
+        line3:
+          type: string
+        city:
+          type: string
+        postal_code:
+          type: string
+
+    Financials:
+      type: object
+      properties:
+        profit_and_loss:
+          type: object
+        property_income:
+          type: object
+        tax_adjustments:
+          type: object
+        losses:
+          type: object
+        balance_sheet:
+          type: object
+        average_employees:
+          type: integer
+
+    AccountsComputations:
+      type: object
+      properties:
+        gross_profit:
+          type: number
+        interest_received:
+          type: number
+        expenses:
+          type: object
+        adjustments:
+          type: object
+        figures_transferred:
+          type: object
+
+    CT600Data:
+      type: object
+      description: Structure containing detailed CT600 specific boxes
+
+    CT600Request:
+      type: object
+      properties:
+        company_number:
+          type: string
+        utr:
+          type: string
+        period_end:
+          type: string
+        credentials:
+          $ref: '#/components/schemas/Credentials'
+        period:
+          $ref: '#/components/schemas/Period'
+        declarant:
+          $ref: '#/components/schemas/Declarant'
+        dry_run:
+          type: boolean
+        first_year:
+          type: boolean
+        accounts_type:
+          type: string
+        financials:
+          $ref: '#/components/schemas/Financials'
+        ct600:
+          $ref: '#/components/schemas/CT600Data'
+      required:
+        - company_number
+        - utr
+        - period_end
+        - credentials
+
+    AccountsRequest:
+      type: object
+      properties:
+        company_number:
+          type: string
+        company_name:
+          type: string
+        utr:
+          type: string
+        period_end:
+          type: string
+        credentials:
+          $ref: '#/components/schemas/Credentials'
+        period:
+          $ref: '#/components/schemas/Period'
+        declarant:
+          $ref: '#/components/schemas/Declarant'
+        address:
+          $ref: '#/components/schemas/Address'
+        principal_activities:
+          type: string
+        approval_date:
+          type: string
+        filed_at:
+          type: string
+        dry_run:
+          type: boolean
+        first_year:
+          type: boolean
+        accounts_type:
+          type: string
+        financials:
+          $ref: '#/components/schemas/Financials'
+        computations:
+          $ref: '#/components/schemas/AccountsComputations'
+      required:
+        - company_number
+        - period_end
+        - credentials
+
+    FilingStatusResponse:
+      type: object
+      properties:
+        filing_id:
+          type: string
+        filing_type:
+          type: string
+        company_number:
+          type: string
+        company_name:
+          type: string
+        status:
+          type: string
+        period_split:
+          type: boolean
+        hmrc_status:
+          type: string
+        hmrc_correlation_id:
+          type: string
+        ch_status:
+          type: string
+        ch_submission_number:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    FilingListResponse:
+      type: object
+      properties:
+        filings:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilingStatusResponse'
+        pagination:
+          type: object
+
+    Document:
+      type: object
+      properties:
+        type:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+
+    DocumentListResponse:
+      type: object
+      properties:
+        filing_id:
+          type: string
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
