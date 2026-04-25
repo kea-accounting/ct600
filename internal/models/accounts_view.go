@@ -74,6 +74,10 @@ type AccountsDateFields struct {
 	PeriodStartSlash string // e.g. "01/12/2024"
 	PeriodEndSlash   string // e.g. "30/11/2025"
 
+	// DDMMYYYY – 8-digit compact format used in the CT600 date boxes (30, 35)
+	PeriodStartCT600 string // e.g. "01122024"
+	PeriodEndCT600   string // e.g. "30112025"
+
 	// Four-digit year labels used in table column headings
 	CurrentYear string // e.g. "2025"
 	PriorYear   string // e.g. "2024"

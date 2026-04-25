@@ -82,6 +82,9 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 		PeriodStartSlash: periodStart.Format("02/01/2006"),
 		PeriodEndSlash:   periodEnd.Format("02/01/2006"),
 
+		PeriodStartCT600: periodStart.Format("02012006"),
+		PeriodEndCT600:   periodEnd.Format("02012006"),
+
 		CurrentYear: fmt.Sprintf("%d", periodEnd.Year()),
 		PriorYear:   fmt.Sprintf("%d", priorEnd.Year()),
 	}

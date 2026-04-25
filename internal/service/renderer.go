@@ -188,6 +188,14 @@ func accountsFuncMap() template.FuncMap {
 				if v {
 					return "X"
 				}
+			case *float64:
+				if v != nil && *v != 0 {
+					return "X"
+				}
+			case float64:
+				if v != 0 {
+					return "X"
+				}
 			}
 			return ""
 		},
