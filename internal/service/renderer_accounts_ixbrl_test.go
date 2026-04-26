@@ -50,6 +50,8 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		"DescriptionPrincipalActivities":     []string{"Software development"},
 		"NameEntityOfficer":                  []string{"Alice Test"},
 		"GeneralDescriptionAnyOff-balanceSheetArrangementsIncludingNaturePurposeFinancialImpactOnEntity": []string{"No"},
+		"EntityDormantTruefalse":             []bool{true},
+		"CompanyIsAPartnerInAFirm":           []bool{true, true, true, true, true, true, true, true, true, true, true},
 
 		// P&L
 		"TurnoverRevenue":                    []float64{135506, 120000},
@@ -124,6 +126,16 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 			tag:   `name="core:Equity"`,
 			value: "78,000",
 		},
+		{
+			desc:  "Dormant fact",
+			tag:   `name="uk-bus:EntityDormantTruefalse"`,
+			value: "true",
+		},
+		{
+			desc:  "Partner fact",
+			tag:   `name="ct-comp:CompanyIsAPartnerInAFirm"`,
+			value: "true",
+		},
 		// Added text field smoke check to ensure text rendering works
 		{
 			desc:  "EntityName fact",
@@ -180,7 +192,8 @@ func sentinelAccountsView() models.AccountsView {
 		},
 
 		PrincipalActivities: "Software development",
-		IsDormant:           false,
+		IsDormant:           true,
+		IsPartnerInFirm:     true,
 
 		DirectorName:   "Alice Test",
 		DirectorStatus: "Director",

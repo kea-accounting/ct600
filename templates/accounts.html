@@ -1273,8 +1273,8 @@ $HELPER
        <ix:nonNumeric contextRef="CY" name="uk-bus:DescriptionPrincipalActivities">
         {{.PrincipalActivities}}
        </ix:nonNumeric>
-       <ix:nonNumeric contextRef="CY" format="ixt2:booleanfalse" name="uk-bus:EntityDormantTruefalse">
-        false
+       <ix:nonNumeric contextRef="CY" format="{{if .IsDormant}}ixt2:booleantrue{{else}}ixt2:booleanfalse{{end}}" name="uk-bus:EntityDormantTruefalse">
+        {{if .IsDormant}}true{{else}}false{{end}}
        </ix:nonNumeric>
        <ix:nonNumeric contextRef="CY" format="ixt2:nocontent" name="uk-bus:EntityTradingStatus"/>
       </ix:hidden>
@@ -2938,7 +2938,7 @@ $HELPER
        </ix:nonNumeric>
        <span style="display: none">
         <ix:nonNumeric contextRef="CY_Comps_Duration" name="ct-comp:CompanyIsAPartnerInAFirm">
-         false
+         {{if .IsPartnerInFirm}}true{{else}}false{{end}}
         </ix:nonNumeric>
        </span>
       </h2>
@@ -2993,7 +2993,7 @@ $HELPER
        </ix:nonNumeric>
        <span style="display: none">
         <ix:nonNumeric contextRef="CY_Comps_Duration" name="ct-comp:CompanyIsAPartnerInAFirm">
-         false
+         {{if .IsPartnerInFirm}}true{{else}}false{{end}}
         </ix:nonNumeric>
        </span>
       </h2>
@@ -3150,7 +3150,7 @@ $HELPER
        </ix:nonNumeric>
        <span style="display: none">
         <ix:nonNumeric contextRef="CY_Comps_Duration" name="ct-comp:CompanyIsAPartnerInAFirm">
-         false
+         {{if .IsPartnerInFirm}}true{{else}}false{{end}}
         </ix:nonNumeric>
        </span>
       </h2>
@@ -3287,7 +3287,7 @@ $HELPER
        </ix:nonNumeric>
        <span style="display: none">
         <ix:nonNumeric contextRef="CY_Comps_Duration" name="ct-comp:CompanyIsAPartnerInAFirm">
-         false
+         {{if .IsPartnerInFirm}}true{{else}}false{{end}}
         </ix:nonNumeric>
        </span>
       </h2>
@@ -3377,7 +3377,7 @@ $HELPER
        </ix:nonNumeric>
        <span style="display: none">
         <ix:nonNumeric contextRef="CY_Comps_Duration" name="ct-comp:CompanyIsAPartnerInAFirm">
-         false
+         {{if .IsPartnerInFirm}}true{{else}}false{{end}}
         </ix:nonNumeric>
        </span>
       </h2>
@@ -3407,7 +3407,7 @@ $HELPER
        </ix:nonNumeric>
        <span style="display: none">
         <ix:nonNumeric contextRef="CY_Comps_Duration" name="ct-comp:CompanyIsAPartnerInAFirm">
-         false
+         {{if .IsPartnerInFirm}}true{{else}}false{{end}}
         </ix:nonNumeric>
        </span>
       </h2>
@@ -3660,7 +3660,7 @@ $HELPER
        </ix:nonNumeric>
        <span style="display: none">
         <ix:nonNumeric contextRef="CY_Comps_Duration" name="ct-comp:CompanyIsAPartnerInAFirm">
-         false
+         {{if .IsPartnerInFirm}}true{{else}}false{{end}}
         </ix:nonNumeric>
        </span>
       </h2>
@@ -3690,7 +3690,7 @@ $HELPER
        </ix:nonNumeric>
        <span style="display: none">
         <ix:nonNumeric contextRef="CY_Comps_Duration" name="ct-comp:CompanyIsAPartnerInAFirm">
-         false
+         {{if .IsPartnerInFirm}}true{{else}}false{{end}}
         </ix:nonNumeric>
        </span>
       </h2>
@@ -3747,7 +3747,7 @@ $HELPER
        </ix:nonNumeric>
        <span style="display: none">
         <ix:nonNumeric contextRef="CY_Comps_Duration" name="ct-comp:CompanyIsAPartnerInAFirm">
-         false
+         {{if .IsPartnerInFirm}}true{{else}}false{{end}}
         </ix:nonNumeric>
        </span>
       </h2>
@@ -3851,7 +3851,7 @@ $HELPER
        </ix:nonNumeric>
        <span style="display: none">
         <ix:nonNumeric contextRef="CY_Comps_Duration" name="ct-comp:CompanyIsAPartnerInAFirm">
-         false
+         {{if .IsPartnerInFirm}}true{{else}}false{{end}}
         </ix:nonNumeric>
        </span>
       </h2>
@@ -3904,7 +3904,7 @@ $HELPER
        </ix:nonNumeric>
        <span style="display: none">
         <ix:nonNumeric contextRef="CY_Comps_Duration" name="ct-comp:CompanyIsAPartnerInAFirm">
-         false
+         {{if .IsPartnerInFirm}}true{{else}}false{{end}}
         </ix:nonNumeric>
        </span>
       </h2>
