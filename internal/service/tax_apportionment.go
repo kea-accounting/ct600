@@ -41,13 +41,12 @@ func DaysInAccountingPeriod(start, end time.Time) int {
 	return int(end.Sub(start).Hours()/24) + 1
 }
 
-
 type FYApportionment struct {
-	Year        int
-	Days        int
-	Profit      float64
-	TaxRate     float64
-	Tax         float64
+	Year    int
+	Days    int
+	Profit  float64
+	TaxRate float64
+	Tax     float64
 }
 
 // CalculateCT600Tax computes the tax calculation and fills the relevant fields in CT600Data
@@ -148,7 +147,7 @@ func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *mode
 			}
 		}
 
-				// Populate CT600Data
+		// Populate CT600Data
 		if i == 0 {
 			y := apport.Year
 			ct600.TaxCalculation.FY1 = &y
@@ -182,7 +181,7 @@ func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *mode
 
 	ct600.ExtraFields.CorporationTax = &totalTax
 	ct600.TaxCalculation.MarginalReliefForRingFenceTrades = &totalMarginalRelief // Box 435
-	ct600.ExtraFields.CorporationTaxChargeable = &taxChargeable // Box 440
+	ct600.ExtraFields.CorporationTaxChargeable = &taxChargeable                  // Box 440
 
 	return nil
 }

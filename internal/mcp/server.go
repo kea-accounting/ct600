@@ -206,7 +206,7 @@ func addMoreTools(s *server.MCPServer, apiHandler *api.API) {
 		}
 
 		response := map[string]string{
-			"error_code": code,
+			"error_code":  code,
 			"explanation": explanation,
 		}
 		respBytes, _ := json.Marshal(response)

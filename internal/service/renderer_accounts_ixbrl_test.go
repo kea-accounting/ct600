@@ -17,14 +17,13 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 	r := NewRenderer("../../templates")
 
 	view := sentinelAccountsView()
-	view.CT600 = &models.CT600Data{}
+
 	if view.Comp.TotalProfitsChargeable > 0 {
 		err := CalculateCT600Tax(view.Dates.PeriodStart, view.Dates.PeriodEnd, view.Comp.TotalProfitsChargeable, view.CT600)
 		if err != nil {
 			t.Fatalf("CalculateCT600Tax: %v", err)
 		}
 	}
-
 
 	html, err := r.GenerateAccountsHTML(&view)
 	if err != nil {
@@ -36,38 +35,38 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		// Identity & Metadata
 		"EntityCurrentLegalOrRegisteredName": []string{"Test Sentinel Ltd"},
 
-		"UKCompaniesHouseRegisteredNumber":   []string{"99999999"},
-		"TaxReference":                       []string{"9999999999"},
+		"UKCompaniesHouseRegisteredNumber": []string{"99999999"},
+		"TaxReference":                     []string{"9999999999"},
 
 		// Dates
-		"StartDateForPeriodCoveredByReport":  []string{"1.1.24"},
-		"EndDateForPeriodCoveredByReport":    []string{"31.12.24"},
-		"BalanceSheetDate":                   []string{"31.12.24"},
-		"PeriodOfAccountStartDate":           []string{"01 January 2024"},
-		"PeriodOfAccountEndDate":             []string{"31 December 2024"},
-		"StartOfPeriodCoveredByReturn":       []string{"01/01/2024"},
-		"EndOfPeriodCoveredByReturn":         []string{"31/12/2024"},
+		"StartDateForPeriodCoveredByReport":            []string{"1.1.24"},
+		"EndDateForPeriodCoveredByReport":              []string{"31.12.24"},
+		"BalanceSheetDate":                             []string{"31.12.24"},
+		"PeriodOfAccountStartDate":                     []string{"01 January 2024"},
+		"PeriodOfAccountEndDate":                       []string{"31 December 2024"},
+		"StartOfPeriodCoveredByReturn":                 []string{"01/01/2024"},
+		"EndOfPeriodCoveredByReturn":                   []string{"31/12/2024"},
 		"DateAuthorisationFinancialStatementsForIssue": []string{"1 January 2025"},
 
 		// Address
-		"AddressLine1":                       []string{"1 Test Street"},
-		"PrincipalLocation-CityOrTown":       []string{"London"},
-		"PostalCodeZip":                      []string{"EC1A 1AA"},
+		"AddressLine1":                 []string{"1 Test Street"},
+		"PrincipalLocation-CityOrTown": []string{"London"},
+		"PostalCodeZip":                []string{"EC1A 1AA"},
 
 		// Other Text Fields
-		"DescriptionPrincipalActivities":     []string{"Software development"},
-		"NameEntityOfficer":                  []string{"Alice Test"},
+		"DescriptionPrincipalActivities": []string{"Software development"},
+		"NameEntityOfficer":              []string{"Alice Test"},
 		"GeneralDescriptionAnyOff-balanceSheetArrangementsIncludingNaturePurposeFinancialImpactOnEntity": []string{"No"},
-		"EntityDormantTruefalse":             []bool{true},
-		"CompanyIsAPartnerInAFirm":           []bool{true, true, true, true, true, true, true, true, true, true, true},
+		"EntityDormantTruefalse":   []bool{true},
+		"CompanyIsAPartnerInAFirm": []bool{true, true, true, true, true, true, true, true, true, true, true},
 
 		// P&L
-		"TurnoverRevenue":                    []float64{135506, 120000},
-		"OtherOperatingIncomeFormat2":        []float64{2000, 1500},
-		"StaffCostsEmployeeBenefitsExpense":  []float64{42000, 40000},
-		"OtherOperatingExpensesFormat2":      []float64{18000, 15000},
+		"TurnoverRevenue":                                []float64{135506, 120000},
+		"OtherOperatingIncomeFormat2":                    []float64{2000, 1500},
+		"StaffCostsEmployeeBenefitsExpense":              []float64{42000, 40000},
+		"OtherOperatingExpensesFormat2":                  []float64{18000, 15000},
 		"TaxTaxCreditOnProfitOrLossOnOrdinaryActivities": []float64{5000, 4000},
-		"ProfitLoss":                         []float64{72506, 62500},
+		"ProfitLoss": []float64{72506, 62500},
 
 		// Balance Sheet
 		"CurrentAssets":                      []float64{88000, 75000},
@@ -79,17 +78,17 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		"AverageNumberEmployeesDuringPeriod": []float64{3},
 
 		// Computations
-		"AdjustedProfitForThePeriod":                         []float64{70006},
-		"AdjustedTradingProfitOfThisPeriod":                  []float64{70006},
-		"AdjustmentsLossOrProfitOnSale":                      []float64{0},
+		"AdjustedProfitForThePeriod":                               []float64{70006},
+		"AdjustedTradingProfitOfThisPeriod":                        []float64{70006},
+		"AdjustmentsLossOrProfitOnSale":                            []float64{0},
 		"AdjustmentsNon-tradingLoanRelationshipCreditsPerAccounts": []float64{500},
-		"CapitalAllowancesBalancingCharges":                  []float64{0},
-		"NetTradingProfits":                                  []float64{70006},
-		"ProfitLossPerAccounts":                              []float64{72506},
-		"ProfitsAndGainsFromNon-tradingLoanRelationships":    []float64{500},
-		"ProfitsBeforeOtherDeductionsAndReliefs":             []float64{70506},
-		"QualifyingDonations":                                []float64{0},
-		"TotalProfitsChargeableToCorporationTax":             []float64{70506},
+		"CapitalAllowancesBalancingCharges":                        []float64{0},
+		"NetTradingProfits":                                        []float64{70006},
+		"ProfitLossPerAccounts":                                    []float64{72506},
+		"ProfitsAndGainsFromNon-tradingLoanRelationships":          []float64{500},
+		"ProfitsBeforeOtherDeductionsAndReliefs":                   []float64{70506},
+		"QualifyingDonations":                                      []float64{0},
+		"TotalProfitsChargeableToCorporationTax":                   []float64{70506},
 	}
 
 	expectedJSON, err := json.MarshalIndent(expectedFacts, "", "  ")
@@ -105,9 +104,9 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 	// ── In-process smoke checks ──────────────────────────────────────────────
 	// Verify that key sentinel values appear inside the correct iXBRL fact tags.
 	checks := []struct {
-		desc    string
-		tag     string
-		value   string
+		desc  string
+		tag   string
+		value string
 	}{
 		{
 			desc:  "Turnover fact",
@@ -187,7 +186,6 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		}
 	}
 
-
 	// ── Write output for Arelle ──────────────────────────────────────────────
 	outPath := "/tmp/ixbrl_output.xhtml"
 	if err := os.WriteFile(outPath, []byte(html), 0o644); err != nil {
@@ -242,10 +240,10 @@ func sentinelAccountsView() models.AccountsView {
 			PeriodEndLong:   "31 December 2024",
 			PeriodEndEN:     "31 December 2024",
 
-			PeriodStartSlash:  "01/01/2024",
-			PeriodEndSlash:    "31/12/2024",
-			PeriodStartCT600:  "01012024",
-			PeriodEndCT600:    "31122024",
+			PeriodStartSlash: "01/01/2024",
+			PeriodEndSlash:   "31/12/2024",
+			PeriodStartCT600: "01012024",
+			PeriodEndCT600:   "31122024",
 
 			CurrentYear: "2024",
 			PriorYear:   "2023",
@@ -318,6 +316,5 @@ func sentinelAccountsView() models.AccountsView {
 			QualifyingDonations:          0,
 			TotalProfitsChargeable:       70506,
 		},
-
 	}
 }
