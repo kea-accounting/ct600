@@ -175,7 +175,7 @@ func accountsFuncMap() template.FuncMap {
 				}
 
 				builder.WriteString("<div class=\"input-box input-box--digit-width\"><span>")
-				builder.WriteString(charVal)
+				builder.WriteString(template.HTMLEscapeString(charVal))
 				builder.WriteString("</span></div>\n")
 			}
 
@@ -262,7 +262,7 @@ func accountsFuncMap() template.FuncMap {
 					charVal = string(chars[i])
 				}
 				builder.WriteString("<div class=\"input-box input-box--digit-width\"><span>")
-				builder.WriteString(charVal)
+				builder.WriteString(template.HTMLEscapeString(charVal))
 				builder.WriteString("</span></div>\n")
 			}
 
@@ -387,6 +387,18 @@ func splitNumericParts(val interface{}) (string, string) {
 		s = strings.ReplaceAll(s, "&pound;", "")
 		s = strings.ReplaceAll(s, "&#163;", "")
 		s = strings.ReplaceAll(s, " ", "")
+		if s == "<nil>" || s == "nil" || s == "<no value>" {
+			return "", ""
+		}
+
+		// Keep only characters meaningful for numeric rendering.
+		var filtered strings.Builder
+		for i, ch := range s {
+			if (ch >= '0' && ch <= '9') || ch == '.' || (ch == '-' && i == 0) {
+				filtered.WriteRune(ch)
+			}
+		}
+		s = filtered.String()
 
 		if s == "" {
 			return "", ""
@@ -451,13 +463,13 @@ func renderAlignedDigitBoxes(value string, numBoxes int) string {
 	builder := strings.Builder{}
 
 	for i := 0; i < numBoxes; i++ {
-		charVal := "&#160;"
+		charVal := "\u00a0"
 		if i >= padding {
 			charVal = string(chars[i-padding])
 		}
 
 		builder.WriteString("<div class=\"input-box input-box--digit-width \"><span>")
-		builder.WriteString(charVal)
+		builder.WriteString(template.HTMLEscapeString(charVal))
 		builder.WriteString("</span></div>\n")
 	}
 
