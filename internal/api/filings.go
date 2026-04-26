@@ -7,8 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-pdf/fpdf"
-
 	"kea-api/internal/hmrc"
 	"kea-api/internal/models"
 	"kea-api/internal/repository"
@@ -28,7 +26,6 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 	mux.HandleFunc("POST /filings/accounts", api.HandleCreateAccounts)
 	mux.HandleFunc("GET /filings/{filing_id}", api.HandleGetFilingStatus)
 	mux.HandleFunc("GET /filings/{filing_id}/documents", api.HandleListDocuments)
-	mux.HandleFunc("GET /filings/{filing_id}/documents/{type}", api.HandleDownloadDocument)
 
 	mux.HandleFunc("GET /preview/accounts", api.HandlePreviewAccounts)
 
@@ -138,17 +135,14 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 	// 2. Build Governor XML Payload
 	xmlPayload, _ := service.BuildGovTalkMessage(payload, payload.CT600, ixbrlBase64)
 
-	// 3. Generate PDF presentation optionally (ignoring error in this prototype)
-	_, _ = service.GenerateCT600PDF(&payload, "assets/ct600_template.pdf")
-
-	// 4. Persistence
+	// 3. Persistence
 	filingID := fmt.Sprintf("fil_live_%d", time.Now().UnixNano())
 	if api.Store != nil {
 		// Suppress DB errors for unconfigured prototype local servers
 		_ = api.Store.CreateFiling(r.Context(), filingID, "ct600", payload.CompanyNumber, payload.UTR, payload.PeriodEnd, string(service.StatePending))
 	}
 
-	// 5. Fire async dispatcher
+	// 4. Fire async dispatcher
 	if api.HMRCClient != nil && api.Store != nil {
 		go service.RunPollingCycle(context.Background(), filingID, xmlPayload, api.HMRCClient, api.Store)
 	}
@@ -245,24 +239,6 @@ func (api *API) HandleListDocuments(w http.ResponseWriter, r *http.Request) {
 		},
 	}
 	writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: resp})
-}
-
-func (api *API) HandleDownloadDocument(w http.ResponseWriter, r *http.Request) {
-	docType := r.PathValue("type")
-
-	pdf := fpdf.New("P", "mm", "A4", "")
-	pdf.AddPage()
-	pdf.SetFont("Arial", "B", 16)
-	pdf.Cell(40, 10, fmt.Sprintf("TinyTax Generated Document: %s", docType))
-	pdf.Ln(12)
-	pdf.SetFont("Arial", "", 12)
-	pdf.Cell(40, 10, fmt.Sprintf("Filing ID: %s", r.PathValue("filing_id")))
-
-	w.Header().Set("Content-Type", "application/pdf")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.pdf"`, docType))
-	w.WriteHeader(http.StatusOK)
-
-	_ = pdf.Output(w)
 }
 
 func (api *API) HandleServeOpenAPI(w http.ResponseWriter, r *http.Request) {

@@ -92,18 +92,3 @@ func Test_DryRun_CT600(t *testing.T) {
 	assert.Contains(t, rec.Body.String(), `"dry_run":true`)
 	assert.Contains(t, rec.Body.String(), `"validation":"passed"`)
 }
-
-func Test_DownloadDocumentMock(t *testing.T) {
-	mux := http.NewServeMux()
-	apiHandler := &API{}
-	RegisterRoutes(mux, apiHandler)
-
-	req := httptest.NewRequest(http.MethodGet, "/filings/fil_123/documents/ct600_pdf", nil)
-	rec := httptest.NewRecorder()
-
-	mux.ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusOK, rec.Code)
-	assert.Equal(t, "application/pdf", rec.Header().Get("Content-Type"))
-	assert.Contains(t, string(rec.Body.Bytes()), "%PDF-1.")
-}
