@@ -1,0 +1,188 @@
+package service
+
+import (
+	"math"
+	"time"
+
+	"kea-api/internal/models"
+)
+
+// FYRate defines the tax rules for a specific financial year.
+type FYRate struct {
+	Year                   int
+	MainRate               float64
+	SmallProfitsRate       float64
+	LowerLimit             float64
+	UpperLimit             float64
+	MarginalReliefFraction float64
+}
+
+// FinancialYears maps a year to its tax rules.
+var FinancialYears = map[int]FYRate{
+	2020: {Year: 2020, MainRate: 0.19, SmallProfitsRate: 0.19, LowerLimit: 0, UpperLimit: 0, MarginalReliefFraction: 0},
+	2021: {Year: 2021, MainRate: 0.19, SmallProfitsRate: 0.19, LowerLimit: 0, UpperLimit: 0, MarginalReliefFraction: 0},
+	2022: {Year: 2022, MainRate: 0.19, SmallProfitsRate: 0.19, LowerLimit: 0, UpperLimit: 0, MarginalReliefFraction: 0},
+	2023: {Year: 2023, MainRate: 0.25, SmallProfitsRate: 0.19, LowerLimit: 50000, UpperLimit: 250000, MarginalReliefFraction: 3.0 / 200.0},
+	2024: {Year: 2024, MainRate: 0.25, SmallProfitsRate: 0.19, LowerLimit: 50000, UpperLimit: 250000, MarginalReliefFraction: 3.0 / 200.0},
+	2025: {Year: 2025, MainRate: 0.25, SmallProfitsRate: 0.19, LowerLimit: 50000, UpperLimit: 250000, MarginalReliefFraction: 3.0 / 200.0},
+}
+
+// GetFinancialYear returns the financial year that a given date falls into.
+// The UK financial year runs from 1 April to 31 March and is named after the calendar year in which it starts.
+func GetFinancialYear(d time.Time) int {
+	if d.Month() >= time.April {
+		return d.Year()
+	}
+	return d.Year() - 1
+}
+
+// DaysInAccountingPeriod calculates the number of days between start and end inclusive.
+func DaysInAccountingPeriod(start, end time.Time) int {
+	return int(end.Sub(start).Hours()/24) + 1
+}
+
+
+type FYApportionment struct {
+	Year        int
+	Days        int
+	Profit      float64
+	TaxRate     float64
+	Tax         float64
+}
+
+// CalculateCT600Tax computes the tax calculation and fills the relevant fields in CT600Data
+func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *models.CT600Data) error {
+	start, err := time.Parse("2006-01-02", startStr)
+	if err != nil {
+		return err
+	}
+	end, err := time.Parse("2006-01-02", endStr)
+	if err != nil {
+		return err
+	}
+
+	totalDays := DaysInAccountingPeriod(start, end)
+	if totalDays <= 0 {
+		return nil
+	}
+
+	if ct600.TaxCalculation == nil {
+		ct600.TaxCalculation = &models.TaxCalculation{}
+	}
+	if ct600.ExtraFields == nil {
+		ct600.ExtraFields = &models.ExtraFields{}
+	}
+
+	// Do not compute if the user already provided the tax values
+	if ct600.TaxCalculation.FY1 != nil && *ct600.TaxCalculation.FY1 > 0 {
+		return nil
+	}
+
+	fyStart := GetFinancialYear(start)
+	fyEnd := GetFinancialYear(end)
+
+	var fyApportions []FYApportionment
+
+	currentStart := start
+	for fy := fyStart; fy <= fyEnd; fy++ {
+		// End of this financial year is March 31 of the next calendar year
+		fyEndDate := time.Date(fy+1, time.March, 31, 0, 0, 0, 0, time.UTC)
+
+		periodEnd := end
+		if fyEndDate.Before(end) {
+			periodEnd = fyEndDate
+		}
+
+		daysInPeriod := DaysInAccountingPeriod(currentStart, periodEnd)
+		if daysInPeriod > 0 {
+			profitForFY := (float64(daysInPeriod) / float64(totalDays)) * totalProfit
+
+			// Get rules for this FY
+			rules, ok := FinancialYears[fy]
+			if !ok {
+				// Default to 25% main rate if rules not found (for future years)
+				rules = FinancialYears[2024]
+				rules.Year = fy
+			}
+
+			// Apportion limits
+			apportionedLower := rules.LowerLimit * (float64(totalDays) / 365.0)
+
+			taxRate := rules.MainRate
+			if rules.LowerLimit > 0 && totalProfit <= apportionedLower {
+				taxRate = rules.SmallProfitsRate
+			}
+
+			// Base tax before marginal relief
+			tax := profitForFY * taxRate
+
+			fyApportions = append(fyApportions, FYApportionment{
+				Year:    fy,
+				Days:    daysInPeriod,
+				Profit:  profitForFY,
+				TaxRate: taxRate,
+				Tax:     tax,
+			})
+		}
+
+		currentStart = fyEndDate.AddDate(0, 0, 1)
+	}
+
+	// Calculate overall marginal relief if applicable
+	var totalMarginalRelief float64 = 0
+
+	// Calculate marginal relief per FY based on the apportioned limits.
+	for i, apport := range fyApportions {
+		rules, ok := FinancialYears[apport.Year]
+		if !ok {
+			rules = FinancialYears[2024]
+			rules.Year = apport.Year
+		}
+		if rules.MarginalReliefFraction > 0 {
+			apportionedLower := rules.LowerLimit * (float64(totalDays) / 365.0)
+			apportionedUpper := rules.UpperLimit * (float64(totalDays) / 365.0)
+
+			if totalProfit > apportionedLower && totalProfit <= apportionedUpper {
+				fyMR := (apportionedUpper - totalProfit) * rules.MarginalReliefFraction * (float64(apport.Days) / float64(totalDays))
+				totalMarginalRelief += fyMR
+			}
+		}
+
+				// Populate CT600Data
+		if i == 0 {
+			y := apport.Year
+			ct600.TaxCalculation.FY1 = &y
+			p := math.Round(apport.Profit*100) / 100
+			ct600.TaxCalculation.FY1Profit1 = &p
+			r := apport.TaxRate
+			ct600.TaxCalculation.FY1RateOfTax1 = &r
+			t := math.Round(apport.Tax*100) / 100
+			ct600.TaxCalculation.FY1Tax1 = &t
+		} else if i == 1 {
+			y := apport.Year
+			ct600.TaxCalculation.FY2 = &y
+			p := math.Round(apport.Profit*100) / 100
+			ct600.TaxCalculation.FY2Profit1 = &p
+			r := apport.TaxRate
+			ct600.TaxCalculation.FY2RateOfTax1 = &r
+			t := math.Round(apport.Tax*100) / 100
+			ct600.TaxCalculation.FY2Tax1 = &t
+		}
+	}
+
+	// Calculate sums
+	var totalTax float64
+	for _, apport := range fyApportions {
+		totalTax += apport.Tax
+	}
+
+	totalTax = math.Round(totalTax*100) / 100
+	totalMarginalRelief = math.Round(totalMarginalRelief*100) / 100
+	taxChargeable := totalTax - totalMarginalRelief
+
+	ct600.ExtraFields.CorporationTax = &totalTax
+	ct600.TaxCalculation.MarginalReliefForRingFenceTrades = &totalMarginalRelief // Box 435
+	ct600.ExtraFields.CorporationTaxChargeable = &taxChargeable // Box 440
+
+	return nil
+}

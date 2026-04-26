@@ -201,6 +201,21 @@ func (api *API) HandleCreateAccounts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if view.CT600 == nil {
+		view.CT600 = &models.CT600Data{}
+	}
+	if view.Comp.TotalProfitsChargeable > 0 {
+		err := service.CalculateCT600Tax(view.Dates.PeriodStart, view.Dates.PeriodEnd, view.Comp.TotalProfitsChargeable, view.CT600)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
+				Success: false,
+				Error:   &models.ApiError{Code: "tax_calculation_error", Message: err.Error()},
+			})
+			return
+		}
+	}
+
+
 	renderedHTML, err := api.Renderer.GenerateAccountsHTML(&view)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, models.ApiResponse{

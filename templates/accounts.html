@@ -6523,7 +6523,7 @@ $HELPER
         </td>
         <td id="ct600-tax-calculation-b330">
          <span>
-          2024
+          {{ if .CT600.TaxCalculation.FY1 }}{{ .CT600.TaxCalculation.FY1 }}{{ end }}
          </span>
         </td>
         <td class="tax-table--box-number">
@@ -6532,7 +6532,7 @@ $HELPER
         <td class="tax-table--with-labels" id="ct600-tax-calculation-b335">
          <span class="tax-table--label-left"/>
          <span>
-          35249
+          {{ if .CT600.TaxCalculation.FY1Profit1 }}{{ .CT600.TaxCalculation.FY1Profit1 }}{{ end }}
          </span>
         </td>
         <td class="tax-table--box-number">
@@ -6540,7 +6540,7 @@ $HELPER
         </td>
         <td id="ct600-tax-calculation-b340">
          <span>
-          0.25
+          {{ if .CT600.TaxCalculation.FY1RateOfTax1 }}{{ .CT600.TaxCalculation.FY1RateOfTax1 }}{{ end }}
          </span>
         </td>
         <td class="tax-table--box-number">
@@ -6549,7 +6549,7 @@ $HELPER
         <td class="tax-table--with-labels" id="ct600-tax-calculation-b345">
          <span class="tax-table--label-left"/>
          <span>
-          8812.25
+          {{ if .CT600.TaxCalculation.FY1Tax1 }}{{ renderAmount .CT600.TaxCalculation.FY1Tax1 }}{{ end }}
          </span>
          <span class="tax-table--label-right">
           p
@@ -6616,7 +6616,7 @@ $HELPER
         </td>
         <td id="ct600-tax-calculation-b380">
          <span>
-          2025
+          {{ if .CT600.TaxCalculation.FY2 }}{{ .CT600.TaxCalculation.FY2 }}{{ end }}
          </span>
         </td>
         <td class="tax-table--box-number">
@@ -6625,7 +6625,7 @@ $HELPER
         <td class="tax-table--with-labels" id="ct600-tax-calculation-b385">
          <span class="tax-table--label-left"/>
          <span>
-          71080
+          {{ if .CT600.TaxCalculation.FY2Profit1 }}{{ .CT600.TaxCalculation.FY2Profit1 }}{{ end }}
          </span>
         </td>
         <td class="tax-table--box-number">
@@ -6633,7 +6633,7 @@ $HELPER
         </td>
         <td id="ct600-tax-calculation-b390">
          <span>
-          0.25
+          {{ if .CT600.TaxCalculation.FY2RateOfTax1 }}{{ .CT600.TaxCalculation.FY2RateOfTax1 }}{{ end }}
          </span>
         </td>
         <td class="tax-table--box-number">
@@ -6642,7 +6642,7 @@ $HELPER
         <td class="tax-table--with-labels" id="ct600-tax-calculation-b395">
          <span class="tax-table--label-left"/>
          <span>
-          17770.00
+          {{ if .CT600.TaxCalculation.FY2Tax1 }}{{ renderAmount .CT600.TaxCalculation.FY2Tax1 }}{{ end }}
          </span>
          <span class="tax-table--label-right">
           p

@@ -76,18 +76,24 @@ type TaxCalculation struct {
 	NorthernIrelandProfitsIncluded   *bool    `json:"northern_ireland_profits_included,omitempty"` // 325
 	FY1                              *int     `json:"fy1,omitempty"` // 330
 	FY1Profit1                       *float64 `json:"fy1_profit_1,omitempty"` // 335
-	FY1RateOfTax1                    *float64 `json:"fy1_rate_of_tax_1,omitempty"` // 340
+		FY1RateOfTax1                    *float64 `json:"fy1_rate_of_tax_1,omitempty"` // 340
+	FY1Tax1                          *float64 `json:"fy1_tax_1,omitempty"` // 345
 	FY1Profit2                       *float64 `json:"fy1_profit_2,omitempty"` // 350
 	FY1RateOfTax2                    *float64 `json:"fy1_rate_of_tax_2,omitempty"` // 355
+	FY1Tax2                          *float64 `json:"fy1_tax_2,omitempty"` // 360
 	FY1Profit3                       *float64 `json:"fy1_profit_3,omitempty"` // 365
 	FY1RateOfTax3                    *float64 `json:"fy1_rate_of_tax_3,omitempty"` // 370
+	FY1Tax3                          *float64 `json:"fy1_tax_3,omitempty"` // 375
 	FY2                              *int     `json:"fy2,omitempty"` // 380
 	FY2Profit1                       *float64 `json:"fy2_profit_1,omitempty"` // 385
 	FY2RateOfTax1                    *float64 `json:"fy2_rate_of_tax_1,omitempty"` // 390
+	FY2Tax1                          *float64 `json:"fy2_tax_1,omitempty"` // 395
 	FY2Profit2                       *float64 `json:"fy2_profit_2,omitempty"` // 400
 	FY2RateOfTax2                    *float64 `json:"fy2_rate_of_tax_2,omitempty"` // 405
+	FY2Tax2                          *float64 `json:"fy2_tax_2,omitempty"` // 410
 	FY2Profit3                       *float64 `json:"fy2_profit_3,omitempty"` // 415
 	FY2RateOfTax3                    *float64 `json:"fy2_rate_of_tax_3,omitempty"` // 420
+	FY2Tax3                          *float64 `json:"fy2_tax_3,omitempty"` // 425
 	MarginalReliefForRingFenceTrades *float64 `json:"marginal_relief_for_ring_fence_trades,omitempty"` // 435
 }
 
