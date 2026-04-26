@@ -305,7 +305,7 @@ func accountsFuncMap() template.FuncMap {
 			}
 			return ""
 		},
-"commaNum": func(n float64) string {
+		"commaNum": func(n float64) string {
 			negative := n < 0
 			abs := int64(math.Round(math.Abs(n)))
 			s := fmt.Sprintf("%d", abs)
@@ -324,7 +324,6 @@ func accountsFuncMap() template.FuncMap {
 		},
 	}
 }
-
 
 func emptyBoxes(numBoxes int) string {
 	var builder strings.Builder

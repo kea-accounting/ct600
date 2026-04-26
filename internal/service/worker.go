@@ -49,20 +49,20 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 			// Poll the HMRC endpoint again using Correlation ID
 			pollPayload := []byte("<poll>" + corrID + "</poll>") // Simplified placeholder
 			pollResp, pollErr := client.Submit(pollPayload)
-			
+
 			if pollErr != nil {
 				// Stop polling on terminal error
 				ds.UpdateState(ctx, filingID, string(StateRejected), "error", corrID)
 				return pollErr
 			}
-			
+
 			// Check if accepted or if we must keep polling
 			if pollResp.Header.MessageDetails.PollInterval == 0 {
 				ds.UpdateState(ctx, filingID, string(StateAccepted), "accepted", corrID)
 				log.Printf("Filing %s ACCEPTED\n", filingID)
-				
+
 				// Optional: Queue DELETE_REQUEST to clean up transaction engine queue
-				
+
 				return nil
 			}
 

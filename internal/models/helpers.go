@@ -261,8 +261,8 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 
 		OffBalanceSheetDisclosure: offBS,
 
-		Comp: comp,
-		CT600:      req.CT600,
+		Comp:  comp,
+		CT600: req.CT600,
 	}, nil
 }
 
@@ -275,4 +275,3 @@ func shortDate(t time.Time) string {
 func longDateEN(t time.Time) string {
 	return fmt.Sprintf("%d %s %d", t.Day(), t.Month(), t.Year())
 }
-
