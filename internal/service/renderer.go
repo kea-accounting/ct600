@@ -323,6 +323,22 @@ func accountsFuncMap() template.FuncMap {
 
 			return template.HTML(builder.String())
 		},
+		"renderCurrencyBoxesNoDecimals": func(val interface{}, numBoxes int, fieldNum string) template.HTML {
+			if numBoxes < 1 {
+				return template.HTML("")
+			}
+
+			intPart, _ := splitNumericParts(val)
+
+			builder := strings.Builder{}
+			if fieldNum != "" {
+				builder.WriteString(fmt.Sprintf("<div class=\"input-box-number input-box-number--default\"><span>%s</span></div>\n", fieldNum))
+			}
+			builder.WriteString("<div class=\"input-box input-box--digit-width input-box--disabled\"><span>&#163;</span></div>\n")
+			builder.WriteString(renderAlignedDigitBoxes(intPart, numBoxes))
+
+			return template.HTML(builder.String())
+		},
 		"renderCurrencyBoxesWithDecimals": func(val interface{}, numBoxes int) template.HTML {
 			if numBoxes < 4 {
 				return template.HTML(emptyBoxes(numBoxes))
