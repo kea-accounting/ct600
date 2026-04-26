@@ -107,6 +107,21 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 			value: "135,506",
 		},
 		{
+			desc:  "B945 Authorising Person Status",
+			tag:   `id="B945"`,
+			value: "Director",
+		},
+		{
+			desc:  "B970 Authorised Person Name",
+			tag:   `id="B970"`,
+			value: "Test Nominee",
+		},
+		{
+			desc:  "B985 Declarer Status",
+			tag:   `id="B985"`,
+			value: "Director",
+		},
+		{
 			desc:  "StaffCosts fact",
 			tag:   `name="core:StaffCostsEmployeeBenefitsExpense"`,
 			value: "42,000",
@@ -198,6 +213,14 @@ func sentinelAccountsView() models.AccountsView {
 		DirectorName:   "Alice Test",
 		DirectorStatus: "Director",
 
+		CT600: &models.CT600Data{
+			Declaration: &models.Declaration{
+				NominatedPersonName: func() *string {
+					s := "Test Nominee"
+					return &s
+				}(),
+			},
+		},
 		Dates: models.AccountsDateFields{
 			PeriodStart:    "2024-01-01",
 			PeriodEnd:      "2024-12-31",
@@ -288,6 +311,5 @@ func sentinelAccountsView() models.AccountsView {
 			TotalProfitsChargeable:       70506,
 		},
 
-		CT600: nil,
 	}
 }
