@@ -114,7 +114,7 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		{
 			desc:  "B970 Authorised Person Name",
 			tag:   `id="B970"`,
-			value: "Test Nominee",
+			value: "Test Nominee Name",
 		},
 		{
 			desc:  "B985 Declarer Status",
@@ -216,7 +216,7 @@ func sentinelAccountsView() models.AccountsView {
 		CT600: &models.CT600Data{
 			Declaration: &models.Declaration{
 				NominatedPersonName: func() *string {
-					s := "Test Nominee"
+					s := "Test Nominee Name"
 					return &s
 				}(),
 			},
