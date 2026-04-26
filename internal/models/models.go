@@ -68,34 +68,34 @@ type Losses struct {
 }
 
 type PriorYear struct {
-	FixedAssets               *float64 `json:"fixed_assets,omitempty"`
-	CurrentAssets             *float64 `json:"current_assets,omitempty"`
-	CreditorsWithinOneYear    *float64 `json:"creditors_within_one_year,omitempty"`
-	CreditorsAfterOneYear     *float64 `json:"creditors_after_one_year,omitempty"`
-	ShareCapital              *float64 `json:"share_capital,omitempty"`
-	MembersCapital            *float64 `json:"members_capital,omitempty"`
-	ProfitAndLossAccount      *float64 `json:"profit_and_loss_account,omitempty"`
-	Turnover                  *float64 `json:"turnover,omitempty"`
-	ProfitBeforeTax           *float64 `json:"profit_before_tax,omitempty"`
+	FixedAssets            *float64 `json:"fixed_assets,omitempty"`
+	CurrentAssets          *float64 `json:"current_assets,omitempty"`
+	CreditorsWithinOneYear *float64 `json:"creditors_within_one_year,omitempty"`
+	CreditorsAfterOneYear  *float64 `json:"creditors_after_one_year,omitempty"`
+	ShareCapital           *float64 `json:"share_capital,omitempty"`
+	MembersCapital         *float64 `json:"members_capital,omitempty"`
+	ProfitAndLossAccount   *float64 `json:"profit_and_loss_account,omitempty"`
+	Turnover               *float64 `json:"turnover,omitempty"`
+	ProfitBeforeTax        *float64 `json:"profit_before_tax,omitempty"`
 	// P&L prior-year fields missing from the original struct
-	OtherIncome               *float64 `json:"other_income,omitempty"`
-	StaffCosts                *float64 `json:"staff_costs,omitempty"`
-	OtherOperatingExpenses    *float64 `json:"other_operating_expenses,omitempty"`
-	TaxCharge                 *float64 `json:"tax_charge,omitempty"`
-	ProfitForPeriod           *float64 `json:"profit_for_period,omitempty"`
+	OtherIncome            *float64 `json:"other_income,omitempty"`
+	StaffCosts             *float64 `json:"staff_costs,omitempty"`
+	OtherOperatingExpenses *float64 `json:"other_operating_expenses,omitempty"`
+	TaxCharge              *float64 `json:"tax_charge,omitempty"`
+	ProfitForPeriod        *float64 `json:"profit_for_period,omitempty"`
 }
 
 type BalanceSheet struct {
-	FixedAssets                 *float64 `json:"fixed_assets,omitempty"`
-	CurrentAssets               *float64 `json:"current_assets,omitempty"`
-	CreditorsWithinOneYear      *float64 `json:"creditors_within_one_year,omitempty"`
-	ProfitAndLossAccount        *float64 `json:"profit_and_loss_account,omitempty"`
-	CreditorsAfterOneYear       *float64 `json:"creditors_after_one_year,omitempty"`
-	ShareCapital                *float64 `json:"share_capital,omitempty"`
-	MembersCapital              *float64 `json:"members_capital,omitempty"`
-	Provisions                  *float64 `json:"provisions,omitempty"`
-	AccrualsAndDeferredIncome   *float64 `json:"accruals_and_deferred_income,omitempty"`
-	CalledUpShareCapitalNotPaid *float64 `json:"called_up_share_capital_not_paid,omitempty"`
+	FixedAssets                 *float64   `json:"fixed_assets,omitempty"`
+	CurrentAssets               *float64   `json:"current_assets,omitempty"`
+	CreditorsWithinOneYear      *float64   `json:"creditors_within_one_year,omitempty"`
+	ProfitAndLossAccount        *float64   `json:"profit_and_loss_account,omitempty"`
+	CreditorsAfterOneYear       *float64   `json:"creditors_after_one_year,omitempty"`
+	ShareCapital                *float64   `json:"share_capital,omitempty"`
+	MembersCapital              *float64   `json:"members_capital,omitempty"`
+	Provisions                  *float64   `json:"provisions,omitempty"`
+	AccrualsAndDeferredIncome   *float64   `json:"accruals_and_deferred_income,omitempty"`
+	CalledUpShareCapitalNotPaid *float64   `json:"called_up_share_capital_not_paid,omitempty"`
 	PriorYear                   *PriorYear `json:"prior_year,omitempty"`
 }
 
@@ -141,26 +141,26 @@ type FiguresTransferred struct {
 
 // AccountsComputations bundles all computation-section inputs.
 type AccountsComputations struct {
-	GrossProfit        *float64                  `json:"gross_profit,omitempty"`
-	InterestReceived   *float64                  `json:"interest_received,omitempty"`
-	Expenses           *ComputationsExpenses     `json:"expenses,omitempty"`
-	Adjustments        *ComputationsAdjustments  `json:"adjustments,omitempty"`
-	FiguresTransferred *FiguresTransferred        `json:"figures_transferred,omitempty"`
+	GrossProfit        *float64                 `json:"gross_profit,omitempty"`
+	InterestReceived   *float64                 `json:"interest_received,omitempty"`
+	Expenses           *ComputationsExpenses    `json:"expenses,omitempty"`
+	Adjustments        *ComputationsAdjustments `json:"adjustments,omitempty"`
+	FiguresTransferred *FiguresTransferred      `json:"figures_transferred,omitempty"`
 }
 
 // Required for endpoints
 type CT600Request struct {
-	CompanyNumber string       `json:"company_number"`
-	UTR           string       `json:"utr"`
-	PeriodEnd     string       `json:"period_end"`
-	Credentials   Credentials  `json:"credentials"`
-	Period        *Period      `json:"period,omitempty"`
-	Declarant     *Declarant   `json:"declarant,omitempty"`
-	DryRun        bool         `json:"dry_run,omitempty"`
-	FirstYear     bool         `json:"first_year,omitempty"`
-	AccountsType  string       `json:"accounts_type,omitempty"`
-	Financials    *Financials  `json:"financials,omitempty"`
-	CT600         *CT600Data   `json:"ct600,omitempty"`
+	CompanyNumber string      `json:"company_number"`
+	UTR           string      `json:"utr"`
+	PeriodEnd     string      `json:"period_end"`
+	Credentials   Credentials `json:"credentials"`
+	Period        *Period     `json:"period,omitempty"`
+	Declarant     *Declarant  `json:"declarant,omitempty"`
+	DryRun        bool        `json:"dry_run,omitempty"`
+	FirstYear     bool        `json:"first_year,omitempty"`
+	AccountsType  string      `json:"accounts_type,omitempty"`
+	Financials    *Financials `json:"financials,omitempty"`
+	CT600         *CT600Data  `json:"ct600,omitempty"`
 }
 
 type AccountsRequest struct {

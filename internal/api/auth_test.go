@@ -1,0 +1,202 @@
+package api
+
+import (
+	"bytes"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestApiKeyMiddleware(t *testing.T) {
+	// Setup test keys
+	testLiveKey := "test_live_key_123"
+	testSandboxKey := "test_sandbox_key_456"
+
+	os.Setenv("KEA_LIVE_KEY", testLiveKey)
+	os.Setenv("KEA_TEST_KEY", testSandboxKey)
+	defer os.Unsetenv("KEA_LIVE_KEY")
+	defer os.Unsetenv("KEA_TEST_KEY")
+
+	// Create a dummy handler to pass to the middleware
+	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		isSandbox, ok := r.Context().Value(SandboxContextKey).(bool)
+		if ok && isSandbox {
+			w.WriteHeader(http.StatusAccepted) // Use 202 to signify sandbox for testing
+		} else {
+			w.WriteHeader(http.StatusOK) // Use 200 to signify live
+		}
+	})
+
+	middleware := ApiKeyMiddleware(nextHandler)
+
+	tests := []struct {
+		name           string
+		path           string
+		apiKey         string
+		expectedStatus int
+		expectedBody   string
+	}{
+		{
+			name:           "allow /health without key",
+			path:           "/health",
+			apiKey:         "",
+			expectedStatus: http.StatusOK,
+		},
+		{
+			name:           "allow /docs without key",
+			path:           "/docs",
+			apiKey:         "",
+			expectedStatus: http.StatusOK,
+		},
+		{
+			name:           "allow /preview/accounts without key",
+			path:           "/preview/accounts",
+			apiKey:         "",
+			expectedStatus: http.StatusOK,
+		},
+		{
+			name:           "missing key returns 401",
+			path:           "/some/protected/path",
+			apiKey:         "",
+			expectedStatus: http.StatusUnauthorized,
+			expectedBody:   `{"success":false,"error":{"code":"unauthorized","message":"Missing X-API-Key header"}}`,
+		},
+		{
+			name:           "invalid key returns 401",
+			path:           "/some/protected/path",
+			apiKey:         "invalid_key",
+			expectedStatus: http.StatusUnauthorized,
+			expectedBody:   `{"success":false,"error":{"code":"unauthorized","message":"Invalid API Key"}}`,
+		},
+		{
+			name:           "valid live key returns 200 (live context)",
+			path:           "/some/protected/path",
+			apiKey:         testLiveKey,
+			expectedStatus: http.StatusOK,
+		},
+		{
+			name:           "valid sandbox key returns 202 (sandbox context)",
+			path:           "/some/protected/path",
+			apiKey:         testSandboxKey,
+			expectedStatus: http.StatusAccepted,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req, err := http.NewRequest(http.MethodGet, tt.path, nil)
+			require.NoError(t, err)
+
+			if tt.apiKey != "" {
+				req.Header.Set("X-API-Key", tt.apiKey)
+			}
+
+			rr := httptest.NewRecorder()
+			middleware.ServeHTTP(rr, req)
+
+			assert.Equal(t, tt.expectedStatus, rr.Code)
+
+			if tt.expectedBody != "" {
+				assert.Equal(t, tt.expectedBody, rr.Body.String())
+				assert.Equal(t, "application/json", rr.Header().Get("Content-Type"))
+			}
+		})
+	}
+}
+
+func TestIdempotencyMiddleware(t *testing.T) {
+	// Create a dummy handler to pass to the middleware
+	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Test-Header", "test-value")
+		w.WriteHeader(http.StatusCreated)
+		w.Write([]byte(`{"success":true}`))
+	})
+
+	middleware := IdempotencyMiddleware(nextHandler)
+
+	t.Run("ignore non-POST requests", func(t *testing.T) {
+		req, err := http.NewRequest(http.MethodGet, "/some/path", nil)
+		require.NoError(t, err)
+
+		rr := httptest.NewRecorder()
+		middleware.ServeHTTP(rr, req)
+
+		assert.Equal(t, http.StatusCreated, rr.Code)
+	})
+
+	t.Run("ignore dry_run requests", func(t *testing.T) {
+		req, err := http.NewRequest(http.MethodPost, "/some/path", bytes.NewBufferString(`{"dry_run": true}`))
+		require.NoError(t, err)
+
+		rr := httptest.NewRecorder()
+		middleware.ServeHTTP(rr, req)
+
+		assert.Equal(t, http.StatusCreated, rr.Code)
+	})
+
+	t.Run("missing idempotency key header", func(t *testing.T) {
+		req, err := http.NewRequest(http.MethodPost, "/some/path", bytes.NewBufferString(`{"data": "value"}`))
+		require.NoError(t, err)
+
+		rr := httptest.NewRecorder()
+		middleware.ServeHTTP(rr, req)
+
+		assert.Equal(t, http.StatusBadRequest, rr.Code)
+		assert.Contains(t, rr.Body.String(), "Missing Idempotency-Key header")
+	})
+
+	t.Run("idempotency key too long", func(t *testing.T) {
+		longKey := string(make([]byte, 65))
+		for i := range longKey {
+			longKey = longKey[:i] + "a" + longKey[i+1:]
+		}
+
+		req, err := http.NewRequest(http.MethodPost, "/some/path", bytes.NewBufferString(`{"data": "value"}`))
+		require.NoError(t, err)
+		req.Header.Set("Idempotency-Key", longKey)
+
+		rr := httptest.NewRecorder()
+		middleware.ServeHTTP(rr, req)
+
+		assert.Equal(t, http.StatusBadRequest, rr.Code)
+		assert.Contains(t, rr.Body.String(), "exceeds max 64 characters")
+	})
+
+	t.Run("successful request caches response", func(t *testing.T) {
+		bodyStr := `{"data": "value"}`
+		key := "test_key_123"
+
+		// First request - should be processed
+		req1, err := http.NewRequest(http.MethodPost, "/some/path", bytes.NewBufferString(bodyStr))
+		require.NoError(t, err)
+		req1.Header.Set("Idempotency-Key", key)
+
+		rr1 := httptest.NewRecorder()
+		middleware.ServeHTTP(rr1, req1)
+
+		assert.Equal(t, http.StatusCreated, rr1.Code)
+		assert.Equal(t, "test-value", rr1.Header().Get("X-Test-Header"))
+		assert.Equal(t, `{"success":true}`, rr1.Body.String())
+
+		// Second request with same key and body - should return cached response
+		req2, err := http.NewRequest(http.MethodPost, "/some/path", bytes.NewBufferString(bodyStr))
+		require.NoError(t, err)
+		req2.Header.Set("Idempotency-Key", key)
+
+		rr2 := httptest.NewRecorder()
+		// Wrap with a new handler that fails, to prove it was cached and didn't hit nextHandler
+		failingMiddleware := IdempotencyMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			t.Error("Next handler should not have been called on cached request")
+			w.WriteHeader(http.StatusInternalServerError)
+		}))
+		failingMiddleware.ServeHTTP(rr2, req2)
+
+		assert.Equal(t, http.StatusCreated, rr2.Code)
+		assert.Equal(t, "test-value", rr2.Header().Get("X-Test-Header"))
+		assert.Equal(t, `{"success":true}`, rr2.Body.String())
+	})
+}

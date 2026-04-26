@@ -27,7 +27,7 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	
+
 	// API routes
 	api.RegisterRoutes(mux, apiHandler)
 

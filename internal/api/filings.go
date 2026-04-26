@@ -209,7 +209,6 @@ func (api *API) HandleCreateAccounts(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-
 	renderedHTML, err := api.Renderer.GenerateAccountsHTML(&view)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
