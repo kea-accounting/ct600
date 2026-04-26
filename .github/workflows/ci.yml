@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+jobs:
+  # ── Go unit tests ──────────────────────────────────────────────────────────
+  test:
+    name: Go Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run Go tests
+        run: go test ./...
+
+  # ── iXBRL render + Arelle validation ──────────────────────────────────────
+  validate-ixbrl:
+    name: iXBRL Validation (Arelle)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Render iXBRL output
+        # TestGenerateAccountsIXBRL renders accounts.html with sentinel data
+        # and writes the result to /tmp/ixbrl_output.xhtml.
+        run: go test ./internal/service/... -run TestGenerateAccountsIXBRL -v
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Arelle
+        run: pip install arelle-release
+
+      - name: Validate iXBRL with Arelle
+        run: python scripts/validate_ixbrl.py /tmp/ixbrl_output.xhtml
