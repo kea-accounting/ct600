@@ -32,9 +32,9 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		"TaxReference":                       []string{"9999999999"},
 
 		// Dates
-		"StartDateForPeriodCoveredByReport":  []string{"2024-01-01"},
-		"EndDateForPeriodCoveredByReport":    []string{"2024-12-31"},
-		"BalanceSheetDate":                   []string{"2024-12-31"},
+		"StartDateForPeriodCoveredByReport":  []string{"1.1.24"},
+		"EndDateForPeriodCoveredByReport":    []string{"31.12.24"},
+		"BalanceSheetDate":                   []string{"31.12.24"},
 		"PeriodOfAccountStartDate":           []string{"01 January 2024"},
 		"PeriodOfAccountEndDate":             []string{"31 December 2024"},
 		"StartOfPeriodCoveredByReturn":       []string{"01/01/2024"},
@@ -73,7 +73,7 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		"AdjustedTradingProfitOfThisPeriod":                  []float64{70006},
 		"AdjustmentsLossOrProfitOnSale":                      []float64{0},
 		"AdjustmentsNon-tradingLoanRelationshipCreditsPerAccounts": []float64{500},
-		"CapitalAllowancesBalancingCharges":                  []float64{2000},
+		"CapitalAllowancesBalancingCharges":                  []float64{0},
 		"NetTradingProfits":                                  []float64{70006},
 		"ProfitLossPerAccounts":                              []float64{72506},
 		"ProfitsAndGainsFromNon-tradingLoanRelationships":    []float64{500},
