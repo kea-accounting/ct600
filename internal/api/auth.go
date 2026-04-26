@@ -137,7 +137,7 @@ func IdempotencyMiddleware(next http.Handler) http.Handler {
 
 		// Or, if idempotency key exists but body changed -> 409 Conflict
 		// Real implementation handles just key collision without matching body, mapped simply for now
-		
+
 		rec := &responseRecorder{
 			ResponseWriter: w,
 			statusCode:     0,

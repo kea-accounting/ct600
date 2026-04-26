@@ -23,8 +23,14 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Run Go tests
-        run: go test ./...
+      - name: Run Go tests with coverage
+        run: go test -coverprofile=coverage.out ./...
+
+      - name: Check coverage threshold (Phase 1)
+        # Using a very basic threshold check (you can make it more strict later)
+        # We start by just showing the coverage.
+        run: |
+          go tool cover -func=coverage.out
 
   # ── iXBRL render + Arelle validation ──────────────────────────────────────
   validate-ixbrl:

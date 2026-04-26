@@ -8,9 +8,9 @@ import (
 )
 
 type GovTalkMessage struct {
-	XMLName xml.Name `xml:"GovTalkMessage"`
-	EnvelopeVersion string `xml:"xmlns,attr"`
-	
+	XMLName         xml.Name `xml:"GovTalkMessage"`
+	EnvelopeVersion string   `xml:"xmlns,attr"`
+
 	Header struct {
 		MessageDetails struct {
 			Class         string `xml:"Class"`
@@ -25,7 +25,7 @@ type GovTalkMessage struct {
 			} `xml:"IDAuthentication"`
 		} `xml:"SenderDetails"`
 	} `xml:"Header"`
-	
+
 	GovTalkDetails struct {
 		Keys struct {
 			TaxReference []struct {
@@ -37,9 +37,9 @@ type GovTalkMessage struct {
 
 	Body struct {
 		IRenvelope struct {
-			XMLName xml.Name `xml:"IRenvelope"`
-			Namespace string `xml:"xmlns,attr"`
-			IRheader struct {
+			XMLName   xml.Name `xml:"IRenvelope"`
+			Namespace string   `xml:"xmlns,attr"`
+			IRheader  struct {
 				IRmark struct {
 					Type  string `xml:"Type,attr"`
 					Value string `xml:",chardata"`
@@ -67,13 +67,13 @@ func BuildGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, 
 	msg.Header.MessageDetails.Class = "HMRC-CT-CT600"
 	msg.Header.MessageDetails.Qualifier = "request"
 	msg.Header.MessageDetails.Function = "submit"
-	
+
 	// Example payload mapping
 	msg.Body.IRenvelope.Namespace = "http://www.govtalk.gov.uk/taxation/CT/5"
 	if payload.Financials != nil && payload.Financials.ProfitAndLoss != nil && payload.Financials.ProfitAndLoss.Turnover != nil {
 		msg.Body.IRenvelope.CT600.Turnover = *payload.Financials.ProfitAndLoss.Turnover
 	}
-	
+
 	// Inject the Base64 ixbrl
 	msg.Body.IRenvelope.InlineXBRLDocumentSet.EncodedInlineXBRLDocument.Content = ixbrlBase64
 
@@ -103,6 +103,6 @@ func BuildGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, 
 	if err := finalEnc.Encode(msg); err != nil {
 		return nil, err
 	}
-	
+
 	return finalBuf.Bytes(), nil
 }
