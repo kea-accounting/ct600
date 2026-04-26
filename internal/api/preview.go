@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"kea-api/internal/models"
+	"kea-api/internal/service"
 )
 
 // HandlePreviewAccounts renders accounts.html with comprehensive mock data so
@@ -13,6 +14,17 @@ import (
 // GET /preview/accounts
 func (api *API) HandlePreviewAccounts(w http.ResponseWriter, r *http.Request) {
 	view := mockAccountsView()
+
+	if view.CT600 == nil {
+		view.CT600 = &models.CT600Data{}
+	}
+	if view.Comp.TotalProfitsChargeable > 0 {
+		err := service.CalculateCT600Tax(view.Dates.PeriodStart, view.Dates.PeriodEnd, view.Comp.TotalProfitsChargeable, view.CT600)
+		if err != nil {
+			http.Error(w, "tax calculation error: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
 
 	html, err := api.Renderer.GenerateAccountsHTML(&view)
 	if err != nil {

@@ -70,6 +70,43 @@ func (r *Renderer) GenerateAccountsHTML(view *models.AccountsView) (string, erro
 // accountsFuncMap returns the template.FuncMap used when rendering accounts.html.
 func accountsFuncMap() template.FuncMap {
 	return template.FuncMap{
+		"multiply": func(a, b *float64) float64 {
+			if a == nil || b == nil {
+				return 0
+			}
+			return (*a) * (*b)
+		},
+		"add": func(a, b float64) float64 {
+			return a + b
+		},
+		"subtract": func(a float64, b interface{}) float64 {
+			switch v := b.(type) {
+			case float64:
+				return a - v
+			case *float64:
+				if v == nil {
+					return a
+				}
+				return a - *v
+			default:
+				return a
+			}
+		},
+		"formatAmount": func(val float64) string {
+			return fmt.Sprintf("%.2f", val)
+		},
+		"renderAmount": func(val *float64) string {
+			if val == nil {
+				return ""
+			}
+			return fmt.Sprintf("%.2f", *val)
+		},
+		"renderNumber": func(val *int) string {
+			if val == nil {
+				return ""
+			}
+			return fmt.Sprintf("%d", *val)
+		},
 		// commaNum formats a float64 as a comma-separated integer string,
 		// e.g. 135506.0 → "135,506".  Negative values are prefixed with "-".
 
