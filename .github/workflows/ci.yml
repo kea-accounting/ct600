@@ -53,4 +53,4 @@ jobs:
         run: pip install arelle-release
 
       - name: Validate iXBRL with Arelle
-        run: python scripts/validate_ixbrl.py /tmp/ixbrl_output.xhtml
+        run: python scripts/validate_ixbrl.py /tmp/ixbrl_output.xhtml /tmp/expected_facts.json

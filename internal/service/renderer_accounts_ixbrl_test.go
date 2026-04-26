@@ -1,6 +1,7 @@
 package service
 
 import (
+	"encoding/json"
 	"os"
 	"strings"
 	"testing"
@@ -20,6 +21,75 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 	html, err := r.GenerateAccountsHTML(&view)
 	if err != nil {
 		t.Fatalf("GenerateAccountsHTML: %v", err)
+	}
+
+	// ── Export Expected Facts for Arelle Validation ──────────────────────────
+	expectedFacts := map[string]interface{}{
+		// Identity & Metadata
+		"EntityCurrentLegalOrRegisteredName": []string{"Test Sentinel Ltd"},
+
+		"UKCompaniesHouseRegisteredNumber":   []string{"99999999"},
+		"TaxReference":                       []string{"9999999999"},
+
+		// Dates
+		"StartDateForPeriodCoveredByReport":  []string{"1.1.24"},
+		"EndDateForPeriodCoveredByReport":    []string{"31.12.24"},
+		"BalanceSheetDate":                   []string{"31.12.24"},
+		"PeriodOfAccountStartDate":           []string{"01 January 2024"},
+		"PeriodOfAccountEndDate":             []string{"31 December 2024"},
+		"StartOfPeriodCoveredByReturn":       []string{"01/01/2024"},
+		"EndOfPeriodCoveredByReturn":         []string{"31/12/2024"},
+		"DateAuthorisationFinancialStatementsForIssue": []string{"1 January 2025"},
+
+		// Address
+		"AddressLine1":                       []string{"1 Test Street"},
+		"PrincipalLocation-CityOrTown":       []string{"London"},
+		"PostalCodeZip":                      []string{"EC1A 1AA"},
+
+		// Other Text Fields
+		"DescriptionPrincipalActivities":     []string{"Software development"},
+		"NameEntityOfficer":                  []string{"Alice Test"},
+		"GeneralDescriptionAnyOff-balanceSheetArrangementsIncludingNaturePurposeFinancialImpactOnEntity": []string{"No"},
+
+		// P&L
+		"TurnoverRevenue":                    []float64{135506, 120000},
+		"OtherOperatingIncomeFormat2":        []float64{2000, 1500},
+		"StaffCostsEmployeeBenefitsExpense":  []float64{42000, 40000},
+		"OtherOperatingExpensesFormat2":      []float64{18000, 15000},
+		"TaxTaxCreditOnProfitOrLossOnOrdinaryActivities": []float64{5000, 4000},
+		"ProfitLoss":                         []float64{72506, 62500},
+
+		// Balance Sheet
+		"CurrentAssets":                      []float64{88000, 75000},
+		"Creditors":                          []float64{20000, 18000},
+		"NetCurrentAssetsLiabilities":        []float64{68000, 57000},
+		"NetAssetsLiabilities":               []float64{78000, 69000},
+		"TotalAssetsLessCurrentLiabilities":  []float64{78000, 69000},
+		"Equity":                             []float64{78000, 69000},
+		"AverageNumberEmployeesDuringPeriod": []float64{3},
+
+		// Computations
+		"AdjustedProfitForThePeriod":                         []float64{70006},
+		"AdjustedTradingProfitOfThisPeriod":                  []float64{70006},
+		"AdjustmentsLossOrProfitOnSale":                      []float64{0},
+		"AdjustmentsNon-tradingLoanRelationshipCreditsPerAccounts": []float64{500},
+		"CapitalAllowancesBalancingCharges":                  []float64{0},
+		"NetTradingProfits":                                  []float64{70006},
+		"ProfitLossPerAccounts":                              []float64{72506},
+		"ProfitsAndGainsFromNon-tradingLoanRelationships":    []float64{500},
+		"ProfitsBeforeOtherDeductionsAndReliefs":             []float64{70506},
+		"QualifyingDonations":                                []float64{0},
+		"TotalProfitsChargeableToCorporationTax":             []float64{70506},
+	}
+
+	expectedJSON, err := json.MarshalIndent(expectedFacts, "", "  ")
+	if err != nil {
+		t.Fatalf("failed to marshal expected facts: %v", err)
+	}
+
+	jsonPath := "/tmp/expected_facts.json"
+	if err := os.WriteFile(jsonPath, expectedJSON, 0o644); err != nil {
+		t.Fatalf("write expected JSON output: %v", err)
 	}
 
 	// ── In-process smoke checks ──────────────────────────────────────────────
@@ -54,11 +124,20 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 			tag:   `name="core:Equity"`,
 			value: "78,000",
 		},
+		// Added text field smoke check to ensure text rendering works
+		{
+			desc:  "EntityName fact",
+			tag:   `name="uk-bus:EntityCurrentLegalOrRegisteredName"`,
+			value: "Test Sentinel Ltd",
+		},
+		{
+			desc:  "UTR fact",
+			tag:   `name="ct-comp:TaxReference"`,
+			value: "9999999999",
+		},
 	}
 
 	for _, c := range checks {
-		// Both the tag and value must appear in the document; find the tag
-		// position and check the value is close by (within 500 bytes).
 		idx := strings.Index(html, c.tag)
 		if idx == -1 {
 			t.Errorf("%s: iXBRL tag %q not found in rendered output", c.desc, c.tag)
@@ -72,6 +151,7 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 			t.Errorf("%s: expected value %q near tag %q (not found in next 500 chars)", c.desc, c.value, c.tag)
 		}
 	}
+
 
 	// ── Write output for Arelle ──────────────────────────────────────────────
 	outPath := "/tmp/ixbrl_output.xhtml"
