@@ -17,7 +17,9 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 	r := NewRenderer("../../templates")
 
 	view := sentinelAccountsView()
-	view.CT600 = &models.CT600Data{}
+	if view.CT600 == nil {
+		view.CT600 = &models.CT600Data{}
+	}
 	if view.Comp.TotalProfitsChargeable > 0 {
 		err := CalculateCT600Tax(view.Dates.PeriodStart, view.Dates.PeriodEnd, view.Comp.TotalProfitsChargeable, view.CT600)
 		if err != nil {
