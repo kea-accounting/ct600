@@ -6068,7 +6068,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B230">
-         {{ renderBoxes .CT600.DeductionsAndReliefs.NonTradeDeficitsBroughtForward 14 }}
+         {{ renderCurrencyBoxes .CT600.DeductionsAndReliefs.NonTradeDeficitsBroughtForward 14 }}
         </div>
        </div>
       </div>
@@ -6832,7 +6832,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B465">
-         {{ renderBoxes .CT600.ReliefsAndDeductions.AdvanceCorporationTax 14 }}
+         {{ renderCurrencyBoxesWithDecimals .CT600.ReliefsAndDeductions.AdvanceCorporationTax 14 }}
         </div>
        </div>
       </div>
