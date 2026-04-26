@@ -315,7 +315,7 @@ func accountsFuncMap() template.FuncMap {
 			intPart, _ := splitNumericParts(val)
 
 			builder := strings.Builder{}
-			builder.WriteString("<div class=\"input-box input-box--digit-width input-box--disabled\"><span>&pound;</span></div>\n")
+			builder.WriteString("<div class=\"input-box input-box--digit-width input-box--disabled\"><span>&#163;</span></div>\n")
 			builder.WriteString(renderAlignedDigitBoxes(intPart, integerBoxes))
 			builder.WriteString("<strong class=\"input-box-dot \">.</strong>\n")
 			builder.WriteString("<div class=\"input-box input-box--digit-width input-box--disabled \"><span>0</span></div>\n")
@@ -339,13 +339,13 @@ func accountsFuncMap() template.FuncMap {
 			}
 
 			builder := strings.Builder{}
-			builder.WriteString("<div class=\"input-box input-box--digit-width input-box--disabled\"><span>&pound;</span></div>\n")
+			builder.WriteString("<div class=\"input-box input-box--digit-width input-box--disabled\"><span>&#163;</span></div>\n")
 			builder.WriteString(renderAlignedDigitBoxes(intPart, integerBoxes))
 			builder.WriteString("<strong class=\"input-box-dot no-decimals\">.</strong>\n")
 
 			for _, ch := range decPart {
 				if ch == ' ' {
-					builder.WriteString("<div class=\"input-box input-box--digit-width \"><span>&nbsp;</span></div>\n")
+					builder.WriteString("<div class=\"input-box input-box--digit-width \"><span>&#160;</span></div>\n")
 					continue
 				}
 				builder.WriteString("<div class=\"input-box input-box--digit-width \"><span>")
@@ -385,6 +385,7 @@ func splitNumericParts(val interface{}) (string, string) {
 		s = strings.ReplaceAll(s, ",", "")
 		s = strings.ReplaceAll(s, "£", "")
 		s = strings.ReplaceAll(s, "&pound;", "")
+		s = strings.ReplaceAll(s, "&#163;", "")
 		s = strings.ReplaceAll(s, " ", "")
 
 		if s == "" {
@@ -450,7 +451,7 @@ func renderAlignedDigitBoxes(value string, numBoxes int) string {
 	builder := strings.Builder{}
 
 	for i := 0; i < numBoxes; i++ {
-		charVal := "&nbsp;"
+		charVal := "&#160;"
 		if i >= padding {
 			charVal = string(chars[i-padding])
 		}
