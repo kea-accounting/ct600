@@ -90,7 +90,7 @@ def validate(ixbrl_file: str, expected: dict) -> bool:
     # Build a map of localName -> list of numeric values for quick lookup.
     facts_by_local: dict[str, list] = {}
     for fact in model_xbrl.facts:
-        if fact.concept is None:
+        if fact.concept is None or not getattr(fact.concept, "name", None):
             continue
         local = fact.concept.name  # e.g. "TurnoverRevenue"
         try:
