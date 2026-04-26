@@ -7,7 +7,6 @@ import (
 	"html/template"
 	"math"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 
@@ -306,55 +305,6 @@ func accountsFuncMap() template.FuncMap {
 			}
 			return ""
 		},
-		"renderCurrencyBoxes": func(val interface{}, numBoxes int) template.HTML {
-			if numBoxes < 4 {
-				return template.HTML(emptyBoxes(numBoxes))
-			}
-
-			integerBoxes := numBoxes - 3 // one pound box + dot + two decimals
-			intPart, _ := splitNumericParts(val)
-
-			builder := strings.Builder{}
-			builder.WriteString("<div class=\"input-box input-box--digit-width input-box--disabled\"><span>&pound;</span></div>\n")
-			builder.WriteString(renderAlignedDigitBoxes(intPart, integerBoxes))
-			builder.WriteString("<strong class=\"input-box-dot \">.</strong>\n")
-			builder.WriteString("<div class=\"input-box input-box--digit-width input-box--disabled \"><span>0</span></div>\n")
-			builder.WriteString("<div class=\"input-box input-box--digit-width input-box--disabled \"><span>0</span></div>\n")
-
-			return template.HTML(builder.String())
-		},
-		"renderCurrencyBoxesWithDecimals": func(val interface{}, numBoxes int) template.HTML {
-			if numBoxes < 4 {
-				return template.HTML(emptyBoxes(numBoxes))
-			}
-
-			integerBoxes := numBoxes - 3 // one pound box + dot + two decimals
-			intPart, decPart := splitNumericParts(val)
-
-			if len(decPart) > 2 {
-				decPart = decPart[:2]
-			}
-			for len(decPart) < 2 {
-				decPart += " "
-			}
-
-			builder := strings.Builder{}
-			builder.WriteString("<div class=\"input-box input-box--digit-width input-box--disabled\"><span>&pound;</span></div>\n")
-			builder.WriteString(renderAlignedDigitBoxes(intPart, integerBoxes))
-			builder.WriteString("<strong class=\"input-box-dot no-decimals\">.</strong>\n")
-
-			for _, ch := range decPart {
-				if ch == ' ' {
-					builder.WriteString("<div class=\"input-box input-box--digit-width \"><span>&nbsp;</span></div>\n")
-					continue
-				}
-				builder.WriteString("<div class=\"input-box input-box--digit-width \"><span>")
-				builder.WriteRune(ch)
-				builder.WriteString("</span></div>\n")
-			}
-
-			return template.HTML(builder.String())
-		},
 		"commaNum": func(n float64) string {
 			negative := n < 0
 			abs := int64(math.Round(math.Abs(n)))
@@ -373,94 +323,6 @@ func accountsFuncMap() template.FuncMap {
 			return b.String()
 		},
 	}
-}
-
-func splitNumericParts(val interface{}) (string, string) {
-	if val == nil {
-		return "", ""
-	}
-
-	format := func(s string) (string, string) {
-		s = strings.TrimSpace(s)
-		s = strings.ReplaceAll(s, ",", "")
-		s = strings.ReplaceAll(s, "£", "")
-		s = strings.ReplaceAll(s, "&pound;", "")
-		s = strings.ReplaceAll(s, " ", "")
-
-		if s == "" {
-			return "", ""
-		}
-
-		negative := strings.HasPrefix(s, "-")
-		s = strings.TrimPrefix(s, "-")
-
-		parts := strings.SplitN(s, ".", 2)
-		intPart := parts[0]
-		decPart := ""
-		if len(parts) == 2 {
-			decPart = parts[1]
-		}
-
-		intPart = strings.TrimLeft(intPart, "0")
-		if intPart == "" {
-			intPart = "0"
-		}
-
-		if negative {
-			intPart = "-" + intPart
-		}
-
-		return intPart, decPart
-	}
-
-	switch v := val.(type) {
-	case *float64:
-		if v == nil {
-			return "", ""
-		}
-		return format(strconv.FormatFloat(*v, 'f', 2, 64))
-	case float64:
-		return format(strconv.FormatFloat(v, 'f', 2, 64))
-	case *int:
-		if v == nil {
-			return "", ""
-		}
-		return format(strconv.Itoa(*v))
-	case int:
-		return format(strconv.Itoa(v))
-	case *string:
-		if v == nil {
-			return "", ""
-		}
-		return format(*v)
-	case string:
-		return format(v)
-	default:
-		return format(fmt.Sprintf("%v", val))
-	}
-}
-
-func renderAlignedDigitBoxes(value string, numBoxes int) string {
-	chars := []rune(value)
-	if len(chars) > numBoxes {
-		chars = chars[len(chars)-numBoxes:]
-	}
-
-	padding := numBoxes - len(chars)
-	builder := strings.Builder{}
-
-	for i := 0; i < numBoxes; i++ {
-		charVal := "&nbsp;"
-		if i >= padding {
-			charVal = string(chars[i-padding])
-		}
-
-		builder.WriteString("<div class=\"input-box input-box--digit-width \"><span>")
-		builder.WriteString(charVal)
-		builder.WriteString("</span></div>\n")
-	}
-
-	return builder.String()
 }
 
 func emptyBoxes(numBoxes int) string {
