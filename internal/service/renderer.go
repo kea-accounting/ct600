@@ -8,6 +8,7 @@ import (
 	"math"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"kea-api/internal/models"
 )
@@ -138,6 +139,60 @@ func accountsFuncMap() template.FuncMap {
 				builder.WriteString("<div class=\"input-box input-box--digit-width\"><span>")
 				builder.WriteString(charVal)
 				builder.WriteString("</span></div>\n")
+			}
+
+			return template.HTML(builder.String())
+		},
+
+		// renderDateBoxes parses an ISO date (or fallback) and renders exactly DDMMYYYY
+		"renderDateBoxes": func(val interface{}, numBoxes int) template.HTML {
+			if val == nil {
+				return template.HTML(emptyBoxes(numBoxes))
+			}
+
+			var s string
+			switch v := val.(type) {
+			case *string:
+				if v == nil {
+					return template.HTML(emptyBoxes(numBoxes))
+				}
+				s = *v
+			case string:
+				s = v
+			default:
+				s = fmt.Sprintf("%v", val)
+			}
+
+			// Try to parse the date as ISO format first (YYYY-MM-DD)
+			t, err := time.Parse("2006-01-02", s)
+			var formatted string
+			if err == nil {
+				formatted = t.Format("02012006") // DDMMYYYY
+			} else {
+				// Fallback: Just strip all non-numeric characters
+				var sb strings.Builder
+				for _, ch := range s {
+					if ch >= '0' && ch <= '9' {
+						sb.WriteRune(ch)
+					}
+				}
+				formatted = sb.String()
+			}
+
+			chars := []rune(formatted)
+			if len(chars) > numBoxes {
+				chars = chars[len(chars)-numBoxes:]
+			}
+
+			padding := numBoxes - len(chars)
+			var builder strings.Builder
+
+			for i := 0; i < numBoxes; i++ {
+				charVal := ""
+				if i >= padding {
+					charVal = string(chars[i-padding])
+				}
+				builder.WriteString(fmt.Sprintf("<div class=\"input-box\">%s</div>", charVal))
 			}
 
 			return template.HTML(builder.String())
