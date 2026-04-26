@@ -166,6 +166,8 @@ type CT600Request struct {
 type AccountsRequest struct {
 	CompanyNumber       string                `json:"company_number"`
 	CompanyName         string                `json:"company_name,omitempty"`
+	IsDormant           bool                  `json:"is_dormant,omitempty"`
+	IsPartnerInFirm     bool                  `json:"is_partner_in_firm,omitempty"`
 	UTR                 string                `json:"utr,omitempty"`
 	PeriodEnd           string                `json:"period_end"`
 	Credentials         Credentials           `json:"credentials"`

@@ -19,6 +19,7 @@ type AccountsView struct {
 	// Principal activities and dormancy
 	PrincipalActivities string
 	IsDormant           bool
+	IsPartnerInFirm     bool
 
 	// Director who signed the accounts
 	DirectorName   string

@@ -82,7 +82,7 @@ def validate(ixbrl_file: str, expected: dict) -> bool:
         if local not in facts_by_local or parsed_val not in facts_by_local[local]:
             facts_by_local.setdefault(local, []).append(parsed_val)
 
-    text_pattern = re.compile(r'<ix:nonNumeric[^>]*name="[^:]*:([^"]+)"[^>]*>\s*(.*?)\s*</ix:nonNumeric>', re.DOTALL)
+    text_pattern = re.compile(r'<ix:nonNumeric(?:(?!\/>).)*?name="[^:]*:([^"]+)"(?:(?!\/>).)*?>\s*(.*?)\s*</ix:nonNumeric>', re.DOTALL | re.IGNORECASE)
     for local, val in text_pattern.findall(html):
         val_clean = val.strip()
         if local not in facts_by_local or val_clean not in facts_by_local[local]:
@@ -109,6 +109,14 @@ def validate(ixbrl_file: str, expected: dict) -> bool:
                 exp_str = str(exp_val).strip()
                 if any(isinstance(v, str) and v == exp_str for v in vals):
                     found = True
+
+            if isinstance(exp_val, bool):
+                if any(isinstance(v, str) and v.strip().lower() == str(exp_val).lower() for v in vals):
+                    found = True
+                elif any(isinstance(v, bool) and v == exp_val for v in vals):
+                    found = True
+                if found:
+                    continue
 
             if not found:
                 print(f"FAIL [{local_name}]: expected {exp_val!r}, found {vals!r} for '{local_name}'", file=sys.stderr)

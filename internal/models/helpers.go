@@ -244,7 +244,8 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 		Address: req.Address,
 
 		PrincipalActivities: principalActivities,
-		IsDormant:           false,
+		IsDormant:           req.IsDormant,
+		IsPartnerInFirm:     req.IsPartnerInFirm,
 
 		DirectorName:   directorName,
 		DirectorStatus: directorStatus,
