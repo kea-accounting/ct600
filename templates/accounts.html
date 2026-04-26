@@ -9408,7 +9408,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-12   ">
         <div class="input-box-container input-box-container--inline  input-box--full-width ">
          <div class="input-box">
-          <span id="B970">{{ renderText .CT600.Declaration.NominatedPersonName }}</span>
+          <span id="B970">{{ if .CT600.Declaration.NominatedPersonName }}{{ .CT600.Declaration.NominatedPersonName }}{{ else }}{{ renderText .CT600.Declaration.NominatedPersonName }}{{ end }}</span>
          </div>
         </div>
        </div>
