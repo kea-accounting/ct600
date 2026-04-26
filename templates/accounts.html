@@ -6976,7 +6976,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B475">
-         {{ renderCurrencyBoxes .CT600.ExtraFields.NetCorporationTaxLiability 14 }}
+         {{ renderCurrencyBoxesWithDecimals .CT600.ExtraFields.NetCorporationTaxLiability 14 }}
         </div>
        </div>
       </div>
@@ -6991,7 +6991,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B480">
-         {{ renderCurrencyBoxes .CT600.TaxReconciliation.TaxPayableOnLoansToParticipators 14 }}
+         {{ renderCurrencyBoxesWithDecimals .CT600.TaxReconciliation.TaxPayableOnLoansToParticipators 14 }}
         </div>
        </div>
       </div>
@@ -7151,7 +7151,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B510">
-         {{ renderCurrencyBoxes .CT600.ExtraFields.TaxChargeable 14 }}
+         {{ renderCurrencyBoxesWithDecimals .CT600.ExtraFields.TaxChargeable 14 }}
         </div>
        </div>
       </div>
@@ -7201,7 +7201,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B525">
-         {{ renderCurrencyBoxes .CT600.TaxReconciliation.SelfAssessmentBeforeRestitutionAndCoronavirus 14 }}
+         {{ renderCurrencyBoxesWithDecimals .CT600.TaxReconciliation.SelfAssessmentBeforeRestitutionAndCoronavirus 14 }}
         </div>
        </div>
       </div>
@@ -7220,7 +7220,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B526">
-         {{ renderCurrencyBoxes .CT600.TaxReconciliation.CoronavirusSupportSchemesOverpaymentNowDue 14 }}
+         {{ renderCurrencyBoxesWithDecimals .CT600.TaxReconciliation.CoronavirusSupportSchemesOverpaymentNowDue 14 }}
         </div>
        </div>
       </div>
@@ -7253,7 +7253,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B528">
-         {{ renderCurrencyBoxes .CT600.ExtraFields.SelfAssessmentOfTaxPayable 14 }}
+         {{ renderCurrencyBoxesWithDecimals .CT600.ExtraFields.SelfAssessmentOfTaxPayable 14 }}
         </div>
        </div>
       </div>
@@ -7684,7 +7684,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B620">
-         {{ renderBoxes .CT600.Indicators.FrankedInvestmentIncome 14 }}
+         {{ renderCurrencyBoxes .CT600.Indicators.FrankedInvestmentIncome 14 }}
         </div>
        </div>
       </div>
@@ -8592,7 +8592,6 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B760">
-         <div class="input-box-number input-box-number--default"><span>760</span></div>
 
          {{ renderCurrencyBoxes .CT600.CapitalAllowances.MachineryAndPlantFirstYearAllowanceClaimed 14 }}
         </div>
