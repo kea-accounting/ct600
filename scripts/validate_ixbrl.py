@@ -3,13 +3,14 @@
 validate_ixbrl.py – Arelle-based iXBRL round-trip validation.
 
 Usage:
-    python scripts/validate_ixbrl.py <ixbrl_file> [--turnover <int>] [--current-assets <int>]
+    python scripts/validate_ixbrl.py <ixbrl_file> <expected_json>
 
 The script:
   1. Loads the iXBRL document with Arelle.
   2. Reports any XBRL validation errors/warnings.
-  3. Extracts selected facts and asserts they match the sentinel values that
-     were injected by the Go renderer in TestGenerateAccountsIXBRL.
+  3. Loads the expected facts from the provided JSON file.
+  4. Extracts facts from the iXBRL and asserts that all expected values
+     are present for each specified concept.
 
 Exit codes:
   0 – all checks passed
@@ -17,43 +18,13 @@ Exit codes:
 """
 
 import argparse
+import json
 import sys
-
-# Sentinel defaults must match sentinelAccountsView() in
-# internal/service/renderer_accounts_ixbrl_test.go
-SENTINEL_TURNOVER = 135506
-SENTINEL_CURRENT_ASSETS = 88000
-SENTINEL_NET_CURRENT_ASSETS = 68000
-SENTINEL_EQUITY = 78000
-
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Validate an iXBRL document with Arelle")
     parser.add_argument("ixbrl_file", help="Path to the iXBRL (.xhtml) file to validate")
-    parser.add_argument(
-        "--turnover",
-        type=int,
-        default=SENTINEL_TURNOVER,
-        help="Expected Turnover value (default: %(default)s)",
-    )
-    parser.add_argument(
-        "--current-assets",
-        type=int,
-        default=SENTINEL_CURRENT_ASSETS,
-        help="Expected CurrentAssets value (default: %(default)s)",
-    )
-    parser.add_argument(
-        "--net-current-assets",
-        type=int,
-        default=SENTINEL_NET_CURRENT_ASSETS,
-        help="Expected NetCurrentAssets value (default: %(default)s)",
-    )
-    parser.add_argument(
-        "--equity",
-        type=int,
-        default=SENTINEL_EQUITY,
-        help="Expected Equity value (default: %(default)s)",
-    )
+    parser.add_argument("expected_json", help="Path to the JSON file containing expected facts")
     return parser.parse_args()
 
 
@@ -87,41 +58,55 @@ def validate(ixbrl_file: str, expected: dict) -> bool:
         return False
 
     # ── Fact extraction ──────────────────────────────────────────────────────
-    # Build a map of localName -> list of numeric values for quick lookup.
+    # Build a map of localName -> list of values for quick lookup.
     facts_by_local: dict[str, list] = {}
     for fact in model_xbrl.facts:
         if fact.concept is None or not getattr(fact.concept, "name", None):
             continue
         local = fact.concept.name  # e.g. "TurnoverRevenue"
+        val = fact.value
+
+        # Try to cast numeric, otherwise keep as string
         try:
-            val = float(fact.value)
+            val = float(val)
         except (TypeError, ValueError):
-            continue
+            if isinstance(val, str):
+                val = val.strip()
+
         facts_by_local.setdefault(local, []).append(val)
 
     ok = True
-    checks = [
-        ("TurnoverRevenue",          expected["turnover"],          "Turnover"),
-        ("CurrentAssets",            expected["current_assets"],     "CurrentAssets"),
-        ("NetCurrentAssetsLiabilities", expected["net_current_assets"], "NetCurrentAssets"),
-        ("Equity",                   expected["equity"],             "Equity"),
-    ]
 
-    for local_name, exp_val, label in checks:
+    for local_name, exp_vals in expected.items():
         vals = facts_by_local.get(local_name, [])
         if not vals:
-            print(f"FAIL [{label}]: fact '{local_name}' not found in XBRL instance", file=sys.stderr)
+            print(f"FAIL [{local_name}]: fact '{local_name}' not found in XBRL instance", file=sys.stderr)
             ok = False
             continue
-        # Accept a match in any context (CY / PY)
-        if not any(abs(v - exp_val) < 0.5 for v in vals):
-            print(
-                f"FAIL [{label}]: expected {exp_val}, found {vals} for '{local_name}'",
-                file=sys.stderr,
-            )
-            ok = False
-        else:
-            print(f"OK   [{label}]: {local_name} = {exp_val}")
+
+        if not isinstance(exp_vals, list):
+            exp_vals = [exp_vals]
+
+        for exp_val in exp_vals:
+            found = False
+            if isinstance(exp_val, (int, float)):
+                # Check for numeric match with tolerance
+                if any(isinstance(v, (int, float)) and abs(v - exp_val) < 0.5 for v in vals):
+                    found = True
+            else:
+                # Check for string match (exact match after stripping whitespace)
+                exp_str = str(exp_val).strip()
+                if any(isinstance(v, str) and v == exp_str for v in vals):
+                    found = True
+
+            if not found:
+                print(
+                    f"FAIL [{local_name}]: expected {exp_val!r}, found {vals!r} for '{local_name}'",
+                    file=sys.stderr,
+                )
+                ok = False
+            else:
+                print(f"OK   [{local_name}]: found expected value {exp_val!r}")
 
     return ok
 
@@ -130,12 +115,12 @@ def main():
     args = parse_args()
     load_arelle()
 
-    expected = {
-        "turnover":          args.turnover,
-        "current_assets":    args.current_assets,
-        "net_current_assets": args.net_current_assets,
-        "equity":            args.equity,
-    }
+    try:
+        with open(args.expected_json, "r") as f:
+            expected = json.load(f)
+    except Exception as e:
+        print(f"ERROR: Could not load expected JSON: {e}", file=sys.stderr)
+        sys.exit(1)
 
     print(f"Validating: {args.ixbrl_file}")
     success = validate(args.ixbrl_file, expected)
