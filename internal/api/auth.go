@@ -20,7 +20,7 @@ const (
 func ApiKeyMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// allow /health path to pass through unauthenticated
-		if r.URL.Path == "/health" || r.URL.Path == "/openapi.yml" || r.URL.Path == "/docs" || r.URL.Path == "/docs/" || r.URL.Path == "/preview/accounts" {
+		if r.URL.Path == "/health" || r.URL.Path == "/openapi.yml" || r.URL.Path == "/swagger.yaml" || r.URL.Path == "/swagger.yml" || r.URL.Path == "/docs" || r.URL.Path == "/docs/" || r.URL.Path == "/preview/accounts" {
 			next.ServeHTTP(w, r)
 			return
 		}

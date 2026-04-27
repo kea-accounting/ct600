@@ -53,6 +53,18 @@ func TestApiKeyMiddleware(t *testing.T) {
 			expectedStatus: http.StatusOK,
 		},
 		{
+			name:           "allow /swagger.yaml without key",
+			path:           "/swagger.yaml",
+			apiKey:         "",
+			expectedStatus: http.StatusOK,
+		},
+		{
+			name:           "allow /swagger.yml without key",
+			path:           "/swagger.yml",
+			apiKey:         "",
+			expectedStatus: http.StatusOK,
+		},
+		{
 			name:           "allow /preview/accounts without key",
 			path:           "/preview/accounts",
 			apiKey:         "",
