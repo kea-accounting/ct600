@@ -279,11 +279,11 @@ type Declaration struct {
 
 // CT600Data wraps all the separate parts of the CT600 return.
 type CT600Data struct {
-	CompanyInfo                         *CompanyInfo                         `json:"company_info,omitempty"`
-	AboutThisReturn                     *AboutThisReturn                     `json:"about_this_return,omitempty"`
-	Income                              *Income                              `json:"income,omitempty"`
-	ChargeableGains                     *ChargeableGains                     `json:"chargeable_gains,omitempty"`
-	DeductionsAndReliefs                *DeductionsAndReliefs                `json:"deductions_and_reliefs,omitempty"`
+	CompanyInfo          *CompanyInfo          `json:"company_info,omitempty"`
+	AboutThisReturn      *AboutThisReturn      `json:"about_this_return,omitempty"`
+	Income               *Income               `json:"income,omitempty"`
+	ChargeableGains      *ChargeableGains      `json:"chargeable_gains,omitempty"`
+	DeductionsAndReliefs *DeductionsAndReliefs `json:"deductions_and_reliefs,omitempty"`
 	// TaxCalculation is derived server-side and excluded from request JSON.
 	TaxCalculation                      *TaxCalculation                      `json:"-"`
 	ReliefsAndDeductions                *ReliefsAndDeductions                `json:"reliefs_and_deductions,omitempty"`

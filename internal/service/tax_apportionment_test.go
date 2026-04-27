@@ -3,9 +3,10 @@ package service
 import (
 	"testing"
 
+	"kea-api/internal/models"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"kea-api/internal/models"
 )
 
 func TestCalculateCT600Tax(t *testing.T) {

@@ -164,26 +164,26 @@ type CT600Request struct {
 }
 
 type AccountsRequest struct {
-	CompanyNumber       string                `json:"company_number"`
-	CompanyName         string                `json:"company_name,omitempty"`
-	IsDormant           bool                  `json:"is_dormant,omitempty"`
-	IsPartnerInFirm     bool                  `json:"is_partner_in_firm,omitempty"`
-	UTR                 string                `json:"utr,omitempty"`
-	PeriodEnd           string                `json:"period_end"`
-	Credentials         Credentials           `json:"credentials"`
-	Period              *Period               `json:"period,omitempty"`
-	Declarant           *Declarant            `json:"declarant,omitempty"`
-	Address             *Address              `json:"address,omitempty"`
-	PrincipalActivities string                `json:"principal_activities,omitempty"`
-	ApprovalDate        string                `json:"approval_date,omitempty"`
-	FiledAt             string                `json:"filed_at,omitempty"`
-	DryRun              bool                  `json:"dry_run,omitempty"`
-	FirstYear           bool                  `json:"first_year,omitempty"`
-	AccountsType        string                `json:"accounts_type,omitempty"`
-	Financials          *Financials           `json:"financials,omitempty"`
+	CompanyNumber       string      `json:"company_number"`
+	CompanyName         string      `json:"company_name,omitempty"`
+	IsDormant           bool        `json:"is_dormant,omitempty"`
+	IsPartnerInFirm     bool        `json:"is_partner_in_firm,omitempty"`
+	UTR                 string      `json:"utr,omitempty"`
+	PeriodEnd           string      `json:"period_end"`
+	Credentials         Credentials `json:"credentials"`
+	Period              *Period     `json:"period,omitempty"`
+	Declarant           *Declarant  `json:"declarant,omitempty"`
+	Address             *Address    `json:"address,omitempty"`
+	PrincipalActivities string      `json:"principal_activities,omitempty"`
+	ApprovalDate        string      `json:"approval_date,omitempty"`
+	FiledAt             string      `json:"filed_at,omitempty"`
+	DryRun              bool        `json:"dry_run,omitempty"`
+	FirstYear           bool        `json:"first_year,omitempty"`
+	AccountsType        string      `json:"accounts_type,omitempty"`
+	Financials          *Financials `json:"financials,omitempty"`
 	// Computations are derived from Financials and are not accepted in input JSON.
-	Computations        *AccountsComputations `json:"-"`
-	CT600               *CT600Data            `json:"ct600,omitempty"`
+	Computations *AccountsComputations `json:"-"`
+	CT600        *CT600Data            `json:"ct600,omitempty"`
 }
 
 type FilingStatusResponse struct {
