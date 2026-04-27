@@ -12,6 +12,11 @@ import (
 	"kea-api/internal/service"
 )
 
+// @title Kea API
+// @version 2.0.0
+// @description API for filing CT600 and Accounts.
+// @host localhost:8080
+// @BasePath /
 func main() {
 	// Initialize Dependencies
 	hmrcClient := hmrc.NewClient(

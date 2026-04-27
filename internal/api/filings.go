@@ -29,7 +29,7 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 
 	mux.HandleFunc("GET /preview/accounts", api.HandlePreviewAccounts)
 
-	mux.HandleFunc("GET /openapi.yml", api.HandleServeOpenAPI)
+	mux.HandleFunc("GET /swagger.yaml", api.HandleServeOpenAPI)
 	mux.HandleFunc("GET /docs", api.HandleServeDocs)
 	mux.HandleFunc("GET /docs/", api.HandleServeDocs)
 }
@@ -40,6 +40,13 @@ func writeJSON(w http.ResponseWriter, status int, val interface{}) {
 	json.NewEncoder(w).Encode(val)
 }
 
+// HandleHealth godoc
+// @Summary Health Check
+// @Description Returns the health status and version of the API.
+// @Tags System
+// @Produce json
+// @Success 200 {object} map[string]string
+// @Router /health [get]
 func (api *API) HandleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{
 		"status":    "ok",
@@ -48,6 +55,13 @@ func (api *API) HandleHealth(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// HandleListFilings godoc
+// @Summary List Filings
+// @Description Returns a list of filings
+// @Tags Filings
+// @Produce json
+// @Success 200 {object} models.ApiResponse{data=models.FilingListResponse}
+// @Router /filings [get]
 func (api *API) HandleListFilings(w http.ResponseWriter, r *http.Request) {
 	// Simple stub
 	resp := models.FilingListResponse{
@@ -90,6 +104,16 @@ func processSandbox(companyNumber string) (models.ApiResponse, int, string) {
 	}
 }
 
+// HandleCreateCT600 godoc
+// @Summary Create CT600 Filing
+// @Description Create a new CT600 tax return filing.
+// @Tags Filings
+// @Accept json
+// @Produce json
+// @Param request body models.CT600Request true "CT600 Filing Request"
+// @Success 202 {object} models.ApiResponse
+// @Failure 400 {object} models.ApiResponse
+// @Router /filings/ct600 [post]
 func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 	var payload models.CT600Request
 	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
@@ -155,6 +179,17 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// HandleCreateAccounts godoc
+// @Summary Create Accounts Filing
+// @Description Create a new Accounts filing.
+// @Tags Filings
+// @Accept json
+// @Produce json
+// @Param request body models.AccountsRequest true "Accounts Filing Request"
+// @Success 202 {object} models.ApiResponse
+// @Failure 400 {object} models.ApiResponse
+// @Failure 500 {object} models.ApiResponse
+// @Router /filings/accounts [post]
 func (api *API) HandleCreateAccounts(w http.ResponseWriter, r *http.Request) {
 	var payload models.AccountsRequest
 	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
@@ -227,6 +262,14 @@ func (api *API) HandleCreateAccounts(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// HandleGetFilingStatus godoc
+// @Summary Get Filing Status
+// @Description Retrieve the current status of a filing.
+// @Tags Filings
+// @Produce json
+// @Param filing_id path string true "Filing ID"
+// @Success 200 {object} models.ApiResponse{data=models.FilingStatusResponse}
+// @Router /filings/{filing_id} [get]
 func (api *API) HandleGetFilingStatus(w http.ResponseWriter, r *http.Request) {
 	filingID := r.PathValue("filing_id")
 
@@ -242,6 +285,14 @@ func (api *API) HandleGetFilingStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: resp})
 }
 
+// HandleListDocuments godoc
+// @Summary List Documents for a Filing
+// @Description Retrieve a list of documents associated with a specific filing.
+// @Tags Filings
+// @Produce json
+// @Param filing_id path string true "Filing ID"
+// @Success 200 {object} models.ApiResponse{data=models.DocumentListResponse}
+// @Router /filings/{filing_id}/documents [get]
 func (api *API) HandleListDocuments(w http.ResponseWriter, r *http.Request) {
 	filingID := r.PathValue("filing_id")
 
@@ -256,9 +307,12 @@ func (api *API) HandleListDocuments(w http.ResponseWriter, r *http.Request) {
 }
 
 func (api *API) HandleServeOpenAPI(w http.ResponseWriter, r *http.Request) {
-	http.ServeFile(w, r, "docs/openapi.yml")
+	if r.URL.Path == "/swagger.json" {
+		http.ServeFile(w, r, "docs/swagger.json")
+		return
+	}
+	http.ServeFile(w, r, "docs/swagger.yaml")
 }
-
 func (api *API) HandleServeDocs(w http.ResponseWriter, r *http.Request) {
 	html := `<!DOCTYPE html>
 <html lang="en">
@@ -274,7 +328,7 @@ func (api *API) HandleServeDocs(w http.ResponseWriter, r *http.Request) {
 <script>
   window.onload = () => {
     window.ui = SwaggerUIBundle({
-      url: '/openapi.yml',
+      url: '/swagger.yaml',
       dom_id: '#swagger-ui',
     });
   };
