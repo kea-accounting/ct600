@@ -1,4 +1,4 @@
-.PHONY: test test-cover html-cover deps
+.PHONY: test test-cover html-cover deps docs docs-install
 
 test:
 	go test ./...
@@ -13,3 +13,9 @@ html-cover: test-cover
 deps:
 	go mod tidy
 	go mod download
+
+docs-install:
+	go install github.com/swaggo/swag/cmd/swag@latest
+
+docs: docs-install
+	swag init -g cmd/server/main.go -o docs --parseDependency --parseInternal
