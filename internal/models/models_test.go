@@ -70,3 +70,27 @@ func TestAccountsRequest_JSON(t *testing.T) {
 	require.NotNil(t, req.Financials.AverageEmployees)
 	assert.Equal(t, 5, *req.Financials.AverageEmployees)
 }
+
+func TestAccountsRequest_JSON_IgnoresComputedFields(t *testing.T) {
+	payload := []byte(`{
+		"company_number": "12345678",
+		"period_end": "2025-03-31",
+		"computations": {
+			"gross_profit": 9999
+		},
+		"ct600": {
+			"tax_calculation": {
+				"fy1": 2099,
+				"fy1_profit_1": 12345
+			}
+		}
+	}`)
+
+	var req AccountsRequest
+	err := json.Unmarshal(payload, &req)
+	require.NoError(t, err)
+
+	assert.Nil(t, req.Computations)
+	require.NotNil(t, req.CT600)
+	assert.Nil(t, req.CT600.TaxCalculation)
+}

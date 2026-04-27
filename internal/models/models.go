@@ -139,7 +139,7 @@ type FiguresTransferred struct {
 	TotalProfitsChargeable       *float64 `json:"total_profits_chargeable,omitempty"`
 }
 
-// AccountsComputations bundles all computation-section inputs.
+// AccountsComputations holds computation-section values derived by the server.
 type AccountsComputations struct {
 	GrossProfit        *float64                 `json:"gross_profit,omitempty"`
 	InterestReceived   *float64                 `json:"interest_received,omitempty"`
@@ -181,7 +181,8 @@ type AccountsRequest struct {
 	FirstYear           bool                  `json:"first_year,omitempty"`
 	AccountsType        string                `json:"accounts_type,omitempty"`
 	Financials          *Financials           `json:"financials,omitempty"`
-	Computations        *AccountsComputations `json:"computations,omitempty"`
+	// Computations are derived from Financials and are not accepted in input JSON.
+	Computations        *AccountsComputations `json:"-"`
 	CT600               *CT600Data            `json:"ct600,omitempty"`
 }
 

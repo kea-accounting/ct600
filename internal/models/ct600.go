@@ -284,7 +284,8 @@ type CT600Data struct {
 	Income                              *Income                              `json:"income,omitempty"`
 	ChargeableGains                     *ChargeableGains                     `json:"chargeable_gains,omitempty"`
 	DeductionsAndReliefs                *DeductionsAndReliefs                `json:"deductions_and_reliefs,omitempty"`
-	TaxCalculation                      *TaxCalculation                      `json:"tax_calculation,omitempty"`
+	// TaxCalculation is derived server-side and excluded from request JSON.
+	TaxCalculation                      *TaxCalculation                      `json:"-"`
 	ReliefsAndDeductions                *ReliefsAndDeductions                `json:"reliefs_and_deductions,omitempty"`
 	TaxReconciliation                   *TaxReconciliation                   `json:"tax_reconciliation,omitempty"`
 	Indicators                          *Indicators                          `json:"indicators,omitempty"`

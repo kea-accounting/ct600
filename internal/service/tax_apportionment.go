@@ -72,10 +72,16 @@ func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *mode
 		ct600.ExtraFields = &models.ExtraFields{}
 	}
 
-	// Do not compute if the user already provided the tax values
-	if ct600.TaxCalculation.FY1 != nil && *ct600.TaxCalculation.FY1 > 0 {
-		return nil
-	}
+	// Always recompute these values server-side.
+	ct600.TaxCalculation.FY1 = nil
+	ct600.TaxCalculation.FY1Profit1 = nil
+	ct600.TaxCalculation.FY1RateOfTax1 = nil
+	ct600.TaxCalculation.FY1Tax1 = nil
+	ct600.TaxCalculation.FY2 = nil
+	ct600.TaxCalculation.FY2Profit1 = nil
+	ct600.TaxCalculation.FY2RateOfTax1 = nil
+	ct600.TaxCalculation.FY2Tax1 = nil
+	ct600.TaxCalculation.MarginalReliefForRingFenceTrades = nil
 
 	fyStart := GetFinancialYear(start)
 	fyEnd := GetFinancialYear(end)

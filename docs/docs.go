@@ -288,26 +288,6 @@ const docTemplate = `{
                 }
             }
         },
-        "kea-api_internal_models.AccountsComputations": {
-            "type": "object",
-            "properties": {
-                "adjustments": {
-                    "$ref": "#/definitions/kea-api_internal_models.ComputationsAdjustments"
-                },
-                "expenses": {
-                    "$ref": "#/definitions/kea-api_internal_models.ComputationsExpenses"
-                },
-                "figures_transferred": {
-                    "$ref": "#/definitions/kea-api_internal_models.FiguresTransferred"
-                },
-                "gross_profit": {
-                    "type": "number"
-                },
-                "interest_received": {
-                    "type": "number"
-                }
-            }
-        },
         "kea-api_internal_models.AccountsRequest": {
             "type": "object",
             "properties": {
@@ -325,9 +305,6 @@ const docTemplate = `{
                 },
                 "company_number": {
                     "type": "string"
-                },
-                "computations": {
-                    "$ref": "#/definitions/kea-api_internal_models.AccountsComputations"
                 },
                 "credentials": {
                     "$ref": "#/definitions/kea-api_internal_models.Credentials"
@@ -520,9 +497,6 @@ const docTemplate = `{
                 },
                 "reliefs_and_deductions": {
                     "$ref": "#/definitions/kea-api_internal_models.ReliefsAndDeductions"
-                },
-                "tax_calculation": {
-                    "$ref": "#/definitions/kea-api_internal_models.TaxCalculation"
                 },
                 "tax_reconciliation": {
                     "$ref": "#/definitions/kea-api_internal_models.TaxReconciliation"
@@ -787,52 +761,6 @@ const docTemplate = `{
                 "type_of_company": {
                     "description": "4",
                     "type": "string"
-                }
-            }
-        },
-        "kea-api_internal_models.ComputationsAdjustments": {
-            "type": "object",
-            "properties": {
-                "adjusted_trading_profit": {
-                    "type": "number"
-                },
-                "loss_on_sale_of_fixed_assets": {
-                    "type": "number"
-                },
-                "net_capital_allowances": {
-                    "type": "number"
-                },
-                "non_trade_interest_received": {
-                    "type": "number"
-                },
-                "profit_before_tax": {
-                    "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.ComputationsExpenses": {
-            "type": "object",
-            "properties": {
-                "admin_expenses": {
-                    "type": "number"
-                },
-                "bank_charges": {
-                    "type": "number"
-                },
-                "directors_pension": {
-                    "type": "number"
-                },
-                "directors_remuneration": {
-                    "type": "number"
-                },
-                "insurance": {
-                    "type": "number"
-                },
-                "sundry_expenses": {
-                    "type": "number"
-                },
-                "travel_subsistence": {
-                    "type": "number"
                 }
             }
         },
@@ -1288,29 +1216,6 @@ const docTemplate = `{
                 },
                 "yesgoods_617": {
                     "description": "617",
-                    "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.FiguresTransferred": {
-            "type": "object",
-            "properties": {
-                "adjusted_trading_profit": {
-                    "type": "number"
-                },
-                "net_trading_profits": {
-                    "type": "number"
-                },
-                "profits_before_other_deductions": {
-                    "type": "number"
-                },
-                "profits_from_non_trading_loan": {
-                    "type": "number"
-                },
-                "qualifying_donations": {
-                    "type": "number"
-                },
-                "total_profits_chargeable": {
                     "type": "number"
                 }
             }
@@ -1880,103 +1785,6 @@ const docTemplate = `{
                 },
                 "other_deductions": {
                     "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.TaxCalculation": {
-            "type": "object",
-            "properties": {
-                "fy1": {
-                    "description": "330",
-                    "type": "integer"
-                },
-                "fy1_profit_1": {
-                    "description": "335",
-                    "type": "number"
-                },
-                "fy1_profit_2": {
-                    "description": "350",
-                    "type": "number"
-                },
-                "fy1_profit_3": {
-                    "description": "365",
-                    "type": "number"
-                },
-                "fy1_rate_of_tax_1": {
-                    "description": "340",
-                    "type": "number"
-                },
-                "fy1_rate_of_tax_2": {
-                    "description": "355",
-                    "type": "number"
-                },
-                "fy1_rate_of_tax_3": {
-                    "description": "370",
-                    "type": "number"
-                },
-                "fy1_tax_1": {
-                    "description": "345",
-                    "type": "number"
-                },
-                "fy1_tax_2": {
-                    "description": "360",
-                    "type": "number"
-                },
-                "fy1_tax_3": {
-                    "description": "375",
-                    "type": "number"
-                },
-                "fy2": {
-                    "description": "380",
-                    "type": "integer"
-                },
-                "fy2_profit_1": {
-                    "description": "385",
-                    "type": "number"
-                },
-                "fy2_profit_2": {
-                    "description": "400",
-                    "type": "number"
-                },
-                "fy2_profit_3": {
-                    "description": "415",
-                    "type": "number"
-                },
-                "fy2_rate_of_tax_1": {
-                    "description": "390",
-                    "type": "number"
-                },
-                "fy2_rate_of_tax_2": {
-                    "description": "405",
-                    "type": "number"
-                },
-                "fy2_rate_of_tax_3": {
-                    "description": "420",
-                    "type": "number"
-                },
-                "fy2_tax_1": {
-                    "description": "395",
-                    "type": "number"
-                },
-                "fy2_tax_2": {
-                    "description": "410",
-                    "type": "number"
-                },
-                "fy2_tax_3": {
-                    "description": "425",
-                    "type": "number"
-                },
-                "marginal_relief_for_ring_fence_trades": {
-                    "description": "435",
-                    "type": "number"
-                },
-                "northern_ireland_profits_included": {
-                    "description": "325",
-                    "type": "boolean"
-                },
-                "ring_fence_profits_included": {
-                    "description": "320",
-                    "type": "boolean"
                 }
             }
         },

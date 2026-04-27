@@ -178,47 +178,9 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 	}
 
 	// ----------------------------------------------------------------
-	// Computations view
+	// Computations view (always derived from Financials)
 	// ----------------------------------------------------------------
-	comp := ComputationsView{}
-	if req.Computations != nil {
-		c := req.Computations
-		comp.GrossProfit = derefFloat(c.GrossProfit)
-		comp.InterestReceived = derefFloat(c.InterestReceived)
-
-		if c.Expenses != nil {
-			e := c.Expenses
-			comp.DirectorsPension = derefFloat(e.DirectorsPension)
-			comp.DirectorsRemuneration = derefFloat(e.DirectorsRemuneration)
-			comp.BankCharges = derefFloat(e.BankCharges)
-			comp.Insurance = derefFloat(e.Insurance)
-			comp.TravelSubsistence = derefFloat(e.TravelSubsistence)
-			comp.AdminExpenses = derefFloat(e.AdminExpenses)
-			comp.SundryExpenses = derefFloat(e.SundryExpenses)
-			comp.TotalExpenses = comp.DirectorsPension + comp.DirectorsRemuneration +
-				comp.BankCharges + comp.Insurance + comp.TravelSubsistence +
-				comp.AdminExpenses + comp.SundryExpenses
-		}
-
-		if c.Adjustments != nil {
-			a := c.Adjustments
-			comp.ProfitBeforeTax = derefFloat(a.ProfitBeforeTax)
-			comp.LossOnSaleOfFixedAssets = derefFloat(a.LossOnSaleOfFixedAssets)
-			comp.NonTradeInterestReceived = derefFloat(a.NonTradeInterestReceived)
-			comp.NetCapitalAllowances = derefFloat(a.NetCapitalAllowances)
-			comp.AdjustedTradingProfit = derefFloat(a.AdjustedTradingProfit)
-		}
-
-		if c.FiguresTransferred != nil {
-			ft := c.FiguresTransferred
-			comp.AdjustedTradingProfit = derefFloat(ft.AdjustedTradingProfit)
-			comp.NetTradingProfits = derefFloat(ft.NetTradingProfits)
-			comp.ProfitsFromNonTradingLoan = derefFloat(ft.ProfitsFromNonTradingLoan)
-			comp.ProfitsBeforeOtherDeductions = derefFloat(ft.ProfitsBeforeOtherDeductions)
-			comp.QualifyingDonations = derefFloat(ft.QualifyingDonations)
-			comp.TotalProfitsChargeable = derefFloat(ft.TotalProfitsChargeable)
-		}
-	}
+	comp := calculateComputationsView(req.Financials)
 
 	// ----------------------------------------------------------------
 	// Principal activities default
@@ -264,6 +226,75 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 		Comp:  comp,
 		CT600: req.CT600,
 	}, nil
+}
+
+func calculateComputationsView(fin *Financials) ComputationsView {
+	comp := ComputationsView{}
+	if fin == nil {
+		return comp
+	}
+
+	if fin.ProfitAndLoss != nil {
+		pl := fin.ProfitAndLoss
+		turnover := derefFloat(pl.Turnover)
+		costOfSales := derefFloat(pl.CostOfSales)
+		otherIncome := derefFloat(pl.OtherIncome)
+		staffCosts := derefFloat(pl.StaffCosts)
+		otherOperatingExpenses := derefFloat(pl.OtherOperatingExpenses)
+		taxCharge := derefFloat(pl.TaxCharge)
+
+		comp.GrossProfit = turnover - costOfSales
+		comp.InterestReceived = otherIncome
+		comp.ProfitBeforeTax = turnover + otherIncome - costOfSales - staffCosts - otherOperatingExpenses - taxCharge
+
+		// Expense rows are derived from the available P&L categories.
+		comp.DirectorsRemuneration = staffCosts
+		comp.AdminExpenses = otherOperatingExpenses
+	}
+
+	if fin.PropertyIncome != nil {
+		pi := fin.PropertyIncome
+		comp.BankCharges += derefFloat(pi.PropertyFinanceCosts)
+		comp.SundryExpenses += derefFloat(pi.PropertyExpenses)
+	}
+
+	if fin.TaxAdjustments != nil {
+		ta := fin.TaxAdjustments
+		comp.LossOnSaleOfFixedAssets = derefFloat(ta.OtherAdditions)
+		comp.NetCapitalAllowances = derefFloat(ta.CapitalAllowances)
+		comp.NonTradeInterestReceived = comp.InterestReceived
+
+		comp.AdjustedTradingProfit = comp.ProfitBeforeTax +
+			derefFloat(ta.DepreciationAddback) +
+			derefFloat(ta.DisallowableExpenses) +
+			derefFloat(ta.OtherAdditions) -
+			derefFloat(ta.OtherDeductions) -
+			comp.NonTradeInterestReceived -
+			comp.NetCapitalAllowances
+	} else {
+		comp.NonTradeInterestReceived = comp.InterestReceived
+		comp.AdjustedTradingProfit = comp.ProfitBeforeTax - comp.NonTradeInterestReceived
+	}
+
+	comp.TotalExpenses = comp.DirectorsPension + comp.DirectorsRemuneration +
+		comp.BankCharges + comp.Insurance + comp.TravelSubsistence +
+		comp.AdminExpenses + comp.SundryExpenses
+
+	comp.NetTradingProfits = comp.AdjustedTradingProfit
+	comp.ProfitsFromNonTradingLoan = comp.InterestReceived
+	comp.ProfitsBeforeOtherDeductions = comp.NetTradingProfits + comp.ProfitsFromNonTradingLoan
+
+	lossesBF := 0.0
+	if fin.Losses != nil {
+		lossesBF = derefFloat(fin.Losses.BroughtForward) + derefFloat(fin.Losses.PropertyLossesBroughtForward)
+	}
+
+	comp.TotalProfitsChargeable = comp.ProfitsBeforeOtherDeductions - comp.QualifyingDonations - lossesBF
+	if comp.TotalProfitsChargeable < 0 {
+		comp.TotalProfitsChargeable = 0
+	}
+
+	return comp
 }
 
 // shortDate formats a time.Time as D.M.YY (ixt2:datedaymonthyear).

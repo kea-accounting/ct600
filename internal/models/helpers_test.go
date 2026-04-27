@@ -261,32 +261,28 @@ func TestBuildAccountsView(t *testing.T) {
 	t.Run("computes computations view correctly", func(t *testing.T) {
 		req := AccountsRequest{
 			PeriodEnd: "2023-12-31",
-			Computations: &AccountsComputations{
-				GrossProfit:      ptrFloat64(5000.0),
-				InterestReceived: ptrFloat64(100.0),
-				Expenses: &ComputationsExpenses{
-					DirectorsPension:      ptrFloat64(100.0),
-					DirectorsRemuneration: ptrFloat64(200.0),
-					BankCharges:           ptrFloat64(50.0),
-					Insurance:             ptrFloat64(150.0),
-					TravelSubsistence:     ptrFloat64(75.0),
-					AdminExpenses:         ptrFloat64(500.0),
-					SundryExpenses:        ptrFloat64(25.0),
+			Financials: &Financials{
+				ProfitAndLoss: &ProfitAndLoss{
+					Turnover:               ptrFloat64(5000.0),
+					CostOfSales:            ptrFloat64(1000.0),
+					OtherIncome:            ptrFloat64(100.0),
+					StaffCosts:             ptrFloat64(200.0),
+					OtherOperatingExpenses: ptrFloat64(500.0),
+					TaxCharge:              ptrFloat64(100.0),
 				},
-				Adjustments: &ComputationsAdjustments{
-					ProfitBeforeTax:          ptrFloat64(4000.0),
-					LossOnSaleOfFixedAssets:  ptrFloat64(200.0),
-					NonTradeInterestReceived: ptrFloat64(50.0),
-					NetCapitalAllowances:     ptrFloat64(300.0),
-					AdjustedTradingProfit:    ptrFloat64(3850.0),
+				PropertyIncome: &PropertyIncome{
+					PropertyExpenses:     ptrFloat64(25.0),
+					PropertyFinanceCosts: ptrFloat64(50.0),
 				},
-				FiguresTransferred: &FiguresTransferred{
-					AdjustedTradingProfit:        ptrFloat64(3850.0), // Can be overridden by FiguresTransferred
-					NetTradingProfits:            ptrFloat64(3850.0),
-					ProfitsFromNonTradingLoan:    ptrFloat64(50.0),
-					ProfitsBeforeOtherDeductions: ptrFloat64(3900.0),
-					QualifyingDonations:          ptrFloat64(100.0),
-					TotalProfitsChargeable:       ptrFloat64(3800.0),
+				TaxAdjustments: &TaxAdjustments{
+					DepreciationAddback:  ptrFloat64(150.0),
+					CapitalAllowances:    ptrFloat64(300.0),
+					DisallowableExpenses: ptrFloat64(20.0),
+					OtherAdditions:       ptrFloat64(200.0),
+					OtherDeductions:      ptrFloat64(30.0),
+				},
+				Losses: &Losses{
+					BroughtForward: ptrFloat64(100.0),
 				},
 			},
 		}
@@ -295,18 +291,21 @@ func TestBuildAccountsView(t *testing.T) {
 		require.NoError(t, err)
 
 		// Base Checks
-		assert.Equal(t, 5000.0, view.Comp.GrossProfit)
+		assert.Equal(t, 4000.0, view.Comp.GrossProfit)
 		assert.Equal(t, 100.0, view.Comp.InterestReceived)
 
 		// ComputationsExpenses Total Check
-		assert.Equal(t, 1100.0, view.Comp.TotalExpenses) // 100+200+50+150+75+500+25 = 1100
+		assert.Equal(t, 775.0, view.Comp.TotalExpenses) // 0+200+50+0+0+500+25 = 775
 
 		// Adjustments Checks
 		assert.Equal(t, 4000.0, view.Comp.ProfitBeforeTax)
-		assert.Equal(t, 3850.0, view.Comp.AdjustedTradingProfit)
+		assert.Equal(t, 3940.0, view.Comp.AdjustedTradingProfit)
 
 		// Figures Transferred Checks
-		assert.Equal(t, 3800.0, view.Comp.TotalProfitsChargeable)
+		assert.Equal(t, 3940.0, view.Comp.NetTradingProfits)
+		assert.Equal(t, 100.0, view.Comp.ProfitsFromNonTradingLoan)
+		assert.Equal(t, 4040.0, view.Comp.ProfitsBeforeOtherDeductions)
+		assert.Equal(t, 3940.0, view.Comp.TotalProfitsChargeable)
 	})
 
 	t.Run("handles defaults for activities and off-balance sheet", func(t *testing.T) {

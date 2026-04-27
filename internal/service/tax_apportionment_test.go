@@ -1,9 +1,11 @@
 package service
 
 import (
-	"github.com/stretchr/testify/assert"
-	"kea-api/internal/models"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"kea-api/internal/models"
 )
 
 func TestCalculateCT600Tax(t *testing.T) {
@@ -24,4 +26,17 @@ func TestCalculateCT600Tax(t *testing.T) {
 
 	assert.InDelta(t, 26436.99, profit1, 1.0)
 	assert.InDelta(t, 79892.01, profit2, 1.0)
+}
+
+func TestCalculateCT600Tax_OverwritesExistingValues(t *testing.T) {
+	fy := 2099
+	ct600 := &models.CT600Data{
+		TaxCalculation: &models.TaxCalculation{FY1: &fy},
+	}
+
+	err := CalculateCT600Tax("2024-01-01", "2024-12-31", 106329.0, ct600)
+	assert.NoError(t, err)
+	require.NotNil(t, ct600.TaxCalculation)
+	require.NotNil(t, ct600.TaxCalculation.FY1)
+	assert.Equal(t, 2023, *ct600.TaxCalculation.FY1)
 }
