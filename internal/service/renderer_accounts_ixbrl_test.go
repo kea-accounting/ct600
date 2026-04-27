@@ -123,7 +123,7 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		{
 			desc:  "B970 Authorised Person Name",
 			tag:   `id="B970"`,
-			value: "Test Nominee",
+			value: "Alice Test",
 		},
 		{
 			desc:  "B985 Declarer Status",

@@ -6976,7 +6976,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B475">
-         {{ renderBoxes .CT600.ExtraFields.NetCorporationTaxLiability 14 }}
+         {{ renderCurrencyBoxesWithDecimals .CT600.ExtraFields.NetCorporationTaxLiability 14 }}
         </div>
        </div>
       </div>
@@ -6991,7 +6991,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B480">
-         {{ renderBoxes .CT600.TaxReconciliation.TaxPayableOnLoansToParticipators 14 }}
+         {{ renderCurrencyBoxesWithDecimals .CT600.TaxReconciliation.TaxPayableOnLoansToParticipators 14 }}
         </div>
        </div>
       </div>
@@ -7151,7 +7151,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B510">
-         {{ renderBoxes .CT600.ExtraFields.TaxChargeable 14 }}
+         {{ renderCurrencyBoxesWithDecimals .CT600.ExtraFields.TaxChargeable 14 }}
         </div>
        </div>
       </div>
@@ -7201,7 +7201,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B525">
-         {{ renderBoxes .CT600.TaxReconciliation.SelfAssessmentBeforeRestitutionAndCoronavirus 14 }}
+         {{ renderCurrencyBoxesWithDecimals .CT600.TaxReconciliation.SelfAssessmentBeforeRestitutionAndCoronavirus 14 }}
         </div>
        </div>
       </div>
@@ -7220,7 +7220,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B526">
-         {{ renderBoxes .CT600.TaxReconciliation.CoronavirusSupportSchemesOverpaymentNowDue 14 }}
+         {{ renderCurrencyBoxesWithDecimals .CT600.TaxReconciliation.CoronavirusSupportSchemesOverpaymentNowDue 14 }}
         </div>
        </div>
       </div>
@@ -7253,7 +7253,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B528">
-         {{ renderBoxes .CT600.ExtraFields.SelfAssessmentOfTaxPayable 14 }}
+         {{ renderCurrencyBoxesWithDecimals .CT600.ExtraFields.SelfAssessmentOfTaxPayable 14 }}
         </div>
        </div>
       </div>
@@ -7684,7 +7684,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B620">
-         {{ renderBoxes .CT600.Indicators.FrankedInvestmentIncome 14 }}
+         {{ renderCurrencyBoxes .CT600.Indicators.FrankedInvestmentIncome 14 }}
         </div>
        </div>
       </div>
@@ -8092,7 +8092,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B690">
-         {{ renderBoxes .CT600.CapitalAllowances.AnnualInvestmentAllowance 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.AnnualInvestmentAllowance 13 "690" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
@@ -8106,12 +8106,12 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B688">
-         {{ renderBoxes .CT600.ExtraFields.FullExpensing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.ExtraFields.FullExpensing 13 "688" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B689">
-         {{ renderBoxes .CT600.ExtraFields.FullExpensing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.ExtraFields.FullExpensing 13 "689" }}
         </div>
        </div>
       </div>
@@ -8123,12 +8123,12 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B691">
-         {{ renderBoxes .CT600.CapitalAllowances.MachineryAndPlantSuperDeduction 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.MachineryAndPlantSuperDeduction 13 "691" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B692">
-         {{ renderBoxes .CT600.CapitalAllowances.MachineryAndPlantSuperDeductionBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.MachineryAndPlantSuperDeductionBalancing 13 "692" }}
         </div>
        </div>
       </div>
@@ -8140,12 +8140,12 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B693">
-         {{ renderBoxes .CT600.CapitalAllowances.MachineryAndPlantSpecialRateAllowance 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.MachineryAndPlantSpecialRateAllowance 13 "693" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B694">
-         {{ renderBoxes .CT600.CapitalAllowances.MachineryAndPlantSpecialRateAllowanceBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.MachineryAndPlantSpecialRateAllowanceBalancing 13 "694" }}
         </div>
        </div>
       </div>
@@ -8157,12 +8157,12 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B695">
-         {{ renderBoxes .CT600.CapitalAllowances.MachineryAndPlantSpecialRatePool 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.MachineryAndPlantSpecialRatePool 13 "695" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B700">
-         {{ renderBoxes .CT600.CapitalAllowances.MachineryAndPlantSpecialRatePoolBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.MachineryAndPlantSpecialRatePoolBalancing 13 "700" }}
         </div>
        </div>
       </div>
@@ -8174,12 +8174,12 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B705">
-         {{ renderBoxes .CT600.CapitalAllowances.MachineryAndPlantMainPool 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.MachineryAndPlantMainPool 13 "705" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B710">
-         {{ renderBoxes .CT600.CapitalAllowances.MachineryAndPlantMainPoolBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.MachineryAndPlantMainPoolBalancing 13 "710" }}
         </div>
        </div>
       </div>
@@ -8191,7 +8191,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B711">
-         {{ renderBoxes .CT600.CapitalAllowances.StructuresAndBuildings 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.StructuresAndBuildings 13 "711" }}
         </div>
        </div>
       </div>
@@ -8203,12 +8203,12 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B715">
-         {{ renderBoxes .CT600.CapitalAllowances.BusinessPremisesRenovation 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.BusinessPremisesRenovation 13 "715" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B720">
-         {{ renderBoxes .CT600.CapitalAllowances.BusinessPremisesRenovationBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.BusinessPremisesRenovationBalancing 13 "720" }}
         </div>
        </div>
       </div>
@@ -8220,12 +8220,15 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B725">
-         {{ renderBoxes .CT600.CapitalAllowances.OtherAllowancesAndCharges 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.OtherAllowancesAndCharges 13 "725" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B730">
-         {{ renderBoxes .CT600.CapitalAllowances.OtherAllowancesAndChargesBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.OtherAllowancesAndChargesBalancing 13 "730" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.OtherAllowancesAndChargesBalancing 13 }}
         </div>
        </div>
       </div>
@@ -8251,12 +8254,12 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B713">
-         {{ renderBoxes .CT600.CapitalAllowances.ElectricChargePoints 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.ElectricChargePoints 13 "713" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B714">
-         {{ renderBoxes .CT600.CapitalAllowances.ElectricChargePointsBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.ElectricChargePointsBalancing 13 "714" }}
         </div>
        </div>
       </div>
@@ -8268,12 +8271,12 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B721">
-         {{ renderBoxes .CT600.CapitalAllowances.EnterpriseZones 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.EnterpriseZones 13 "721" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B722">
-         {{ renderBoxes .CT600.CapitalAllowances.EnterpriseZonesBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.EnterpriseZonesBalancing 13 "722" }}
         </div>
        </div>
       </div>
@@ -8285,12 +8288,12 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B723">
-         {{ renderBoxes .CT600.CapitalAllowances.ZeroEmissionsGoodsVehicles 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.ZeroEmissionsGoodsVehicles 13 "723" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B724">
-         {{ renderBoxes .CT600.CapitalAllowances.ZeroEmissionsGoodsVehiclesBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.ZeroEmissionsGoodsVehiclesBalancing 13 "724" }}
         </div>
        </div>
       </div>
@@ -8302,12 +8305,15 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B726">
-         {{ renderBoxes .CT600.CapitalAllowances.ZeroEmissionsCars 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.ZeroEmissionsCars 13 "726" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B727">
-         {{ renderBoxes .CT600.CapitalAllowances.ZeroEmissionsCarsBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.ZeroEmissionsCarsBalancing 13 "727" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.ZeroEmissionsCarsBalancing 13 }}
         </div>
        </div>
       </div>
@@ -8338,7 +8344,10 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B735">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingAnnualInvestmentAllowance 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingAnnualInvestmentAllowance 13 "735" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingAnnualInvestmentAllowance 13 }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
@@ -8352,7 +8361,10 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B736">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingStructuresAndBuildings 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingStructuresAndBuildings 13 "736" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingStructuresAndBuildings 13 }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
@@ -8366,12 +8378,18 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B733">
-         {{ renderBoxes .CT600.ExtraFields.FullExpensing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.ExtraFields.FullExpensing 13 "733" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.ExtraFields.FullExpensing 13 }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B734">
-         {{ renderBoxes .CT600.ExtraFields.FullExpensing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.ExtraFields.FullExpensing 13 "734" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.ExtraFields.FullExpensing 13 }}
         </div>
        </div>
       </div>
@@ -8383,12 +8401,18 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B740">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingBusinessPremisesRenovation 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingBusinessPremisesRenovation 13 "740" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingBusinessPremisesRenovation 13 }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B745">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingBusinessPremisesRenovationBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingBusinessPremisesRenovationBalancing 13 "745" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingBusinessPremisesRenovationBalancing 13 }}
         </div>
        </div>
       </div>
@@ -8400,12 +8424,18 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B741">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingMachineryAndPlantSuperDeduction 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingMachineryAndPlantSuperDeduction 13 "741" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingMachineryAndPlantSuperDeduction 13 }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B742">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingMachineryAndPlantSuperDeductionBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingMachineryAndPlantSuperDeductionBalancing 13 "742" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingMachineryAndPlantSuperDeductionBalancing 13 }}
         </div>
        </div>
       </div>
@@ -8417,12 +8447,18 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B743">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingMachineryAndPlantSpecialRateAllowance 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingMachineryAndPlantSpecialRateAllowance 13 "743" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingMachineryAndPlantSpecialRateAllowance 13 }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B744">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingMachineryAndPlantSpecialRateAllowanceBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingMachineryAndPlantSpecialRateAllowanceBalancing 13 "744" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingMachineryAndPlantSpecialRateAllowanceBalancing 13 }}
         </div>
        </div>
       </div>
@@ -8434,12 +8470,18 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B750">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingOtherAllowancesAndCharges 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingOtherAllowancesAndCharges 13 "750" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingOtherAllowancesAndCharges 13 }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B755">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingOtherAllowancesAndChargesBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingOtherAllowancesAndChargesBalancing 13 "755" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingOtherAllowancesAndChargesBalancing 13 }}
         </div>
        </div>
       </div>
@@ -8472,12 +8514,18 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B737">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingElectricChargePoints 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingElectricChargePoints 13 "737" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingElectricChargePoints 13 }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B738">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingElectricChargePointsBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingElectricChargePointsBalancing 13 "738" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingElectricChargePointsBalancing 13 }}
         </div>
        </div>
       </div>
@@ -8489,12 +8537,18 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B746">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingEnterpriseZones 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingEnterpriseZones 13 "746" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingEnterpriseZones 13 }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B747">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingEnterpriseZonesBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingEnterpriseZonesBalancing 13 "747" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingEnterpriseZonesBalancing 13 }}
         </div>
        </div>
       </div>
@@ -8506,12 +8560,18 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B748">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingZeroEmissionsGoodsVehicles 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingZeroEmissionsGoodsVehicles 13 "748" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingZeroEmissionsGoodsVehicles 13 }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B749">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingZeroEmissionsGoodsVehiclesBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingZeroEmissionsGoodsVehiclesBalancing 13 "749" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingZeroEmissionsGoodsVehiclesBalancing 13 }}
         </div>
        </div>
       </div>
@@ -8523,12 +8583,18 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B751">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingZeroEmissionsCars 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingZeroEmissionsCars 13 "751" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingZeroEmissionsCars 13 }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B752">
-         {{ renderBoxes .CT600.CapitalAllowances.QualifyingZeroEmissionsCarsBalancing 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.CapitalAllowances.QualifyingZeroEmissionsCarsBalancing 13 "752" }}
+        </div>
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.QualifyingZeroEmissionsCarsBalancing 13 }}
         </div>
        </div>
       </div>
@@ -8548,7 +8614,8 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-6   text-align--right  ">
         <div class="input-box-container  " id="B760">
-         {{ renderBoxes .CT600.CapitalAllowances.MachineryAndPlantFirstYearAllowanceClaimed 14 }}
+
+         {{ renderCurrencyBoxes .CT600.CapitalAllowances.MachineryAndPlantFirstYearAllowanceClaimed 14 }}
         </div>
        </div>
       </div>
@@ -8674,12 +8741,12 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B780">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.LossesOfTradesWhollyOrPartlyInUK 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.LossesOfTradesWhollyOrPartlyInUK 13 "780" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B785">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.LossesOfTradesWhollyOrPartlyInUKMaxForGroupRelief 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.LossesOfTradesWhollyOrPartlyInUKMaxForGroupRelief 13 "785" }}
         </div>
        </div>
       </div>
@@ -8691,7 +8758,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B790">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.LossesOfTradesWhollyOutsideUK 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.LossesOfTradesWhollyOutsideUK 13 "790" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
@@ -8705,12 +8772,12 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B795">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.NonTradeDeficitsOnLoanRelationships 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.NonTradeDeficitsOnLoanRelationships 13 "795" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B800">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.NonTradeDeficitsOnLoanRelationshipsMaxForGroupRelief 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.NonTradeDeficitsOnLoanRelationshipsMaxForGroupRelief 13 "800" }}
         </div>
        </div>
       </div>
@@ -8722,12 +8789,12 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B805">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.UKPropertyBusinessLosses 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.UKPropertyBusinessLosses 13 "805" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B810">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.UKPropertyBusinessLossesMaxForGroupRelief 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.UKPropertyBusinessLossesMaxForGroupRelief 13 "810" }}
         </div>
        </div>
       </div>
@@ -8739,7 +8806,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B815">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.OverseasPropertyBusinessLosses 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.OverseasPropertyBusinessLosses 13 "815" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
@@ -8753,7 +8820,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B820">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.LossesFromMiscellaneousTransactions 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.LossesFromMiscellaneousTransactions 13 "820" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
@@ -8767,7 +8834,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B825">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.CapitalLosses 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.CapitalLosses 13 "825" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
@@ -8781,12 +8848,12 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B830">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.NonTradingLossesOnIntangibleFixedAssets 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.NonTradingLossesOnIntangibleFixedAssets 13 "830" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B835">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.NonTradingLossesOnIntangibleFixedAssetsMaxForGroupRelief 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.NonTradingLossesOnIntangibleFixedAssetsMaxForGroupRelief 13 "835" }}
         </div>
        </div>
       </div>
@@ -8819,7 +8886,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B840">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.NonTradeCapitalAllowancesMaxForGroupRelief 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.NonTradeCapitalAllowancesMaxForGroupRelief 13 "840" }}
         </div>
        </div>
       </div>
@@ -8833,7 +8900,7 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B845">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.QualifyingDonationsMaxForGroupRelief 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.QualifyingDonationsMaxForGroupRelief 13 "845" }}
         </div>
        </div>
       </div>
@@ -8845,12 +8912,12 @@ $HELPER
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B850">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.ManagementExpensesAmount 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.ManagementExpensesAmount 13 "850" }}
         </div>
        </div>
        <div class="ct600--question-cell cell-size-5   ">
         <div class="input-box-container  " id="B855">
-         {{ renderBoxes .CT600.LossesDeficitsAndExcessAmounts.ManagementExpensesMaxForGroupRelief 13 }}
+         {{ renderCurrencyBoxesNoDecimals .CT600.LossesDeficitsAndExcessAmounts.ManagementExpensesMaxForGroupRelief 13 "855" }}
         </div>
        </div>
       </div>
@@ -9340,7 +9407,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-12   ">
         <div class="input-box-container input-box-container--inline  input-box--full-width ">
          <div class="input-box">
-          <span id="B955">{{ renderText .CT600.Declaration.NominatedPersonName }}</span>
+          <span id="B955">{{ renderText .DirectorName }}</span>
          </div>
         </div>
        </div>
@@ -9408,7 +9475,7 @@ $HELPER
        <div class="ct600--question-cell cell-size-12   ">
         <div class="input-box-container input-box-container--inline  input-box--full-width ">
          <div class="input-box">
-          <span id="B970">{{ renderText .CT600.Declaration.NominatedPersonName }}</span>
+          <span id="B970">{{ renderText .DirectorName }}</span>
          </div>
         </div>
        </div>
