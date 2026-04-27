@@ -5,10 +5,19 @@ import (
 	"fmt"
 	"log"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var Pool *pgxpool.Pool
+type DBExecutor interface {
+	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Close()
+	Ping(ctx context.Context) error
+}
+
+var Pool DBExecutor
 
 func InitDB(connStr string) error {
 	config, err := pgxpool.ParseConfig(connStr)
@@ -16,16 +25,17 @@ func InitDB(connStr string) error {
 		return fmt.Errorf("failed to parse db config: %w", err)
 	}
 
-	Pool, err = pgxpool.NewWithConfig(context.Background(), config)
+	p, err := pgxpool.NewWithConfig(context.Background(), config)
 	if err != nil {
 		return fmt.Errorf("failed to create pool: %w", err)
 	}
 
 	// Ping to verify connection
-	if err := Pool.Ping(context.Background()); err != nil {
+	if err := p.Ping(context.Background()); err != nil {
 		return fmt.Errorf("failed to ping database: %w", err)
 	}
 
+	Pool = p
 	log.Println("Database connection pool established")
 	return nil
 }
