@@ -28,6 +28,7 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 	mux.HandleFunc("GET /filings/{filing_id}/documents", api.HandleListDocuments)
 
 	mux.HandleFunc("GET /preview/accounts", api.HandlePreviewAccounts)
+	mux.HandleFunc("POST /prefill", api.HandlePrefill)
 
 	mux.HandleFunc("GET /swagger.yaml", api.HandleServeOpenAPI)
 	mux.HandleFunc("GET /swagger.yml", api.HandleServeOpenAPI)

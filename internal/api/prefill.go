@@ -1,0 +1,115 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+
+	"kea-api/internal/ch"
+	"kea-api/internal/models"
+)
+
+type PrefillRequest struct {
+	CompanyNumber string `json:"company_number"`
+}
+
+type PrefillResponse struct {
+	CompanyName         string            `json:"company_name"`
+	Address             *models.Address   `json:"address,omitempty"`
+	PrincipalActivities string            `json:"principal_activities,omitempty"`
+	PriorYear           *models.PriorYear `json:"prior_year,omitempty"`
+}
+
+// HandlePrefill godoc
+// @Summary Fetch Prefill Data
+// @Description Fetches structural company data and prior year financials from Companies House.
+// @Tags Prefill
+// @Accept json
+// @Produce json
+// @Param request body PrefillRequest true "Prefill Request"
+// @Success 200 {object} models.ApiResponse{data=PrefillResponse}
+// @Failure 400 {object} models.ApiResponse
+// @Failure 500 {object} models.ApiResponse
+// @Router /prefill [post]
+func (api *API) HandlePrefill(w http.ResponseWriter, r *http.Request) {
+	var payload PrefillRequest
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "invalid_request", Message: err.Error()},
+		})
+		return
+	}
+
+	if payload.CompanyNumber == "" {
+		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "invalid_request", Message: "company_number is required"},
+		})
+		return
+	}
+
+	// For Sandbox/dry-run checks if needed, skip for now or use the Sandbox context
+	isSandbox, _ := r.Context().Value(SandboxContextKey).(bool)
+	if isSandbox {
+		// Mock response for sandbox
+		resp := PrefillResponse{
+			CompanyName: "SANDBOX TEST LTD",
+			Address: &models.Address{
+				Line1:      "1 Sandbox Lane",
+				City:       "London",
+				PostalCode: "SB1 1SB",
+			},
+			PrincipalActivities: "62012 - Business and domestic software development",
+			PriorYear: &models.PriorYear{
+				FixedAssets:   floatPtr(1000.0),
+				CurrentAssets: floatPtr(500.0),
+			},
+		}
+		writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: resp})
+		return
+	}
+
+	client := ch.NewClient()
+
+	// 1. Get Company Profile
+	profile, err := client.GetCompanyProfile(payload.CompanyNumber)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "companies_house_error", Message: "Failed to fetch company profile: " + err.Error()},
+		})
+		return
+	}
+
+	resp := PrefillResponse{
+		CompanyName: profile.CompanyName,
+		Address: &models.Address{
+			Line1:      profile.RegisteredOfficeAddress.AddressLine1,
+			Line2:      profile.RegisteredOfficeAddress.AddressLine2,
+			City:       profile.RegisteredOfficeAddress.Locality,
+			PostalCode: profile.RegisteredOfficeAddress.PostalCode,
+		},
+		PrincipalActivities: strings.Join(profile.SICCodes, ", "),
+	}
+
+	// 2. Try to get filing history and prior year accounts
+	filing, err := client.GetLatestAccountsFiling(payload.CompanyNumber)
+	if err == nil && filing != nil && filing.Links.DocumentMetadata != "" {
+		// 3. Download the document
+		doc, err := client.DownloadDocument(filing.Links.DocumentMetadata)
+		if err == nil {
+			// 4. Parse iXBRL
+			priorYear, err := ch.ExtractPriorYearFinancials(doc)
+			if err == nil {
+				resp.PriorYear = priorYear
+			}
+		}
+	}
+
+	writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: resp})
+}
+
+func floatPtr(f float64) *float64 {
+	return &f
+}

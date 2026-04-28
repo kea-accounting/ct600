@@ -241,11 +241,10 @@ func calculateComputationsView(fin *Financials) ComputationsView {
 		otherIncome := derefFloat(pl.OtherIncome)
 		staffCosts := derefFloat(pl.StaffCosts)
 		otherOperatingExpenses := derefFloat(pl.OtherOperatingExpenses)
-		taxCharge := derefFloat(pl.TaxCharge)
 
 		comp.GrossProfit = turnover - costOfSales
 		comp.InterestReceived = otherIncome
-		comp.ProfitBeforeTax = turnover + otherIncome - costOfSales - staffCosts - otherOperatingExpenses - taxCharge
+		comp.ProfitBeforeTax = turnover + otherIncome - costOfSales - staffCosts - otherOperatingExpenses
 
 		// Expense rows are derived from the available P&L categories.
 		comp.DirectorsRemuneration = staffCosts
