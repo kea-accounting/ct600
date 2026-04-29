@@ -50,6 +50,11 @@ type AccountsView struct {
 
 	// Full CT600 Data for rendering the CT600 section
 	CT600 *CT600Data
+
+	// IncludePL controls whether the Profit and Loss section is rendered in the
+	// Companies House accounts template (ch_accounts.html).  The Balance Sheet
+	// is always included; P&L is optional.
+	IncludePL bool
 }
 
 // AccountsDateFields carries every date-format variant that the template needs.

@@ -24,10 +24,12 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 	mux.HandleFunc("GET /filings", api.HandleListFilings)
 	mux.HandleFunc("POST /filings/ct600", api.HandleCreateCT600)
 	mux.HandleFunc("POST /filings/accounts", api.HandleCreateAccounts)
+	mux.HandleFunc("POST /filings/ch-accounts", api.HandleCreateCHAccounts)
 	mux.HandleFunc("GET /filings/{filing_id}", api.HandleGetFilingStatus)
 	mux.HandleFunc("GET /filings/{filing_id}/documents", api.HandleListDocuments)
 
 	mux.HandleFunc("GET /preview/accounts", api.HandlePreviewAccounts)
+	mux.HandleFunc("GET /preview/ch-accounts", api.HandlePreviewCHAccounts)
 	mux.HandleFunc("POST /prefill", api.HandlePrefill)
 
 	mux.HandleFunc("GET /swagger.yaml", api.HandleServeOpenAPI)
@@ -264,7 +266,78 @@ func (api *API) HandleCreateAccounts(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// HandleGetFilingStatus godoc
+// HandleCreateCHAccounts godoc
+// @Summary Create Companies House Accounts Filing
+// @Description Create a new Companies House accounts filing. Renders the accounts
+// report (Balance Sheet always included; P&L included when include_pl is true).
+// No CT600 return is generated.
+// @Tags Filings
+// @Accept json
+// @Produce json
+// @Param request body models.AccountsRequest true "Companies House Accounts Filing Request"
+// @Success 202 {object} models.ApiResponse
+// @Failure 400 {object} models.ApiResponse
+// @Failure 500 {object} models.ApiResponse
+// @Router /filings/ch-accounts [post]
+func (api *API) HandleCreateCHAccounts(w http.ResponseWriter, r *http.Request) {
+	var payload models.AccountsRequest
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "invalid_request", Message: err.Error()},
+		})
+		return
+	}
+
+	if payload.DryRun {
+		writeJSON(w, http.StatusOK, models.ApiResponse{
+			Success: true,
+			Data: map[string]interface{}{
+				"dry_run":      true,
+				"validation":   "passed",
+				"filing_type":  "ch-accounts",
+				"include_pl":   payload.IncludePL,
+			},
+			RequestID: "req-dryrun-123",
+		})
+		return
+	}
+
+	isSandbox, _ := r.Context().Value(SandboxContextKey).(bool)
+	if isSandbox {
+		resp, status, _ := processSandbox(payload.CompanyNumber)
+		writeJSON(w, status, resp)
+		return
+	}
+
+	view, err := models.BuildAccountsView(payload)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "invalid_request", Message: err.Error()},
+		})
+		return
+	}
+
+	renderedHTML, err := api.Renderer.GenerateCHAccountsHTML(&view)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "render_error", Message: err.Error()},
+		})
+		return
+	}
+
+	writeJSON(w, http.StatusAccepted, models.ApiResponse{
+		Success: true,
+		Data: map[string]interface{}{
+			"filing_id": fmt.Sprintf("fil_live_ch_%d", time.Now().UnixNano()),
+			"html":      renderedHTML,
+		},
+	})
+}
+
+
 // @Summary Get Filing Status
 // @Description Retrieve the current status of a filing.
 // @Tags Filings

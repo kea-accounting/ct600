@@ -37,6 +37,33 @@ func (api *API) HandlePreviewAccounts(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(html))
 }
 
+// HandlePreviewCHAccounts renders ch_accounts.html with comprehensive mock data
+// so every field in the template can be visually verified without a real filing.
+// The HTML is written directly to the response (no JSON wrapper).
+// The include_pl query parameter (default: true) controls whether the P&L
+// section is included in the rendered output.
+//
+// GET /preview/ch-accounts?include_pl=true
+func (api *API) HandlePreviewCHAccounts(w http.ResponseWriter, r *http.Request) {
+	view := mockAccountsView()
+
+	// Default to including P&L unless explicitly disabled.
+	includePL := r.URL.Query().Get("include_pl") != "false"
+	view.IncludePL = includePL
+
+	html, err := api.Renderer.GenerateCHAccountsHTML(&view)
+	if err != nil {
+		http.Error(w, "template render error: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/xhtml+xml; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(html))
+}
+
+
+
 func ptr[T any](v T) *T { return &v }
 
 // mockAccountsView returns an AccountsView populated with realistic sample
