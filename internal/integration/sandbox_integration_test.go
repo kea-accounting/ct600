@@ -1,11 +1,12 @@
 //go:build integration
 
-package hmrc
+package integration
 
 import (
 	"os"
 	"testing"
 
+	"kea-api/internal/hmrc"
 	"kea-api/internal/models"
 	"kea-api/internal/service"
 )
@@ -67,7 +68,7 @@ func TestSandboxSubmission(t *testing.T) {
 		t.Fatalf("BuildSandboxGovTalkMessage: %v", err)
 	}
 
-	client := NewClient(sandboxURL)
+	client := hmrc.NewClient(sandboxURL)
 	resp, err := client.Submit(xmlPayload)
 	if err != nil {
 		t.Fatalf("HMRC sandbox submission failed: %v", err)

@@ -84,4 +84,4 @@ jobs:
           HMRC_GATEWAY_PASSWORD: ${{ secrets.HMRC_GATEWAY_PASSWORD }}
         run: |
           go test -tags integration -v -timeout 120s \
-            ./internal/hmrc/... -run TestSandboxSubmission
+            ./internal/integration/... -run TestSandboxSubmission
