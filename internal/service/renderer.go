@@ -95,7 +95,6 @@ func (r *Renderer) GenerateCHAccountsHTML(view *models.AccountsView) (string, er
 	return buf.String(), nil
 }
 
-
 func accountsFuncMap() template.FuncMap {
 	return template.FuncMap{
 		"multiply": func(a, b *float64) float64 {
