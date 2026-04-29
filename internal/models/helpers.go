@@ -180,7 +180,7 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 	// ----------------------------------------------------------------
 	// Computations view (always derived from Financials)
 	// ----------------------------------------------------------------
-	comp := calculateComputationsView(req.Financials)
+	comp := calculateComputationsView(req.Financials, req.CT600)
 
 	// ----------------------------------------------------------------
 	// Principal activities default
@@ -228,7 +228,7 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 	}, nil
 }
 
-func calculateComputationsView(fin *Financials) ComputationsView {
+func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsView {
 	comp := ComputationsView{}
 	if fin == nil {
 		return comp
@@ -288,7 +288,12 @@ func calculateComputationsView(fin *Financials) ComputationsView {
 		lossesBF = derefFloat(fin.Losses.BroughtForward) + derefFloat(fin.Losses.PropertyLossesBroughtForward)
 	}
 
-	comp.TotalProfitsChargeable = comp.ProfitsBeforeOtherDeductions - comp.QualifyingDonations - lossesBF
+	qualifyingDonations := 0.0
+	if ct600 != nil && ct600.DeductionsAndReliefs != nil && ct600.DeductionsAndReliefs.QualifyingDonations != nil {
+		qualifyingDonations = *ct600.DeductionsAndReliefs.QualifyingDonations
+	}
+	comp.QualifyingDonations = qualifyingDonations
+	comp.TotalProfitsChargeable = comp.ProfitsBeforeOtherDeductions - qualifyingDonations - lossesBF
 	if comp.TotalProfitsChargeable < 0 {
 		comp.TotalProfitsChargeable = 0
 	}

@@ -131,6 +131,6 @@ type ComputationsView struct {
 	NetTradingProfits            float64
 	ProfitsFromNonTradingLoan    float64
 	ProfitsBeforeOtherDeductions float64
-	QualifyingDonations          float64
+	QualifyingDonations          float64 // derived from CT600
 	TotalProfitsChargeable       float64
 }

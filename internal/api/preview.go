@@ -159,7 +159,6 @@ func mockAccountsView() models.AccountsView {
 			NetTradingProfits:            123500,
 			ProfitsFromNonTradingLoan:    1500,
 			ProfitsBeforeOtherDeductions: 125000,
-			QualifyingDonations:          500,
 			TotalProfitsChargeable:       124500,
 		},
 

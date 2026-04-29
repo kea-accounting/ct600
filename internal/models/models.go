@@ -135,7 +135,6 @@ type FiguresTransferred struct {
 	NetTradingProfits            *float64 `json:"net_trading_profits,omitempty"`
 	ProfitsFromNonTradingLoan    *float64 `json:"profits_from_non_trading_loan,omitempty"`
 	ProfitsBeforeOtherDeductions *float64 `json:"profits_before_other_deductions,omitempty"`
-	QualifyingDonations          *float64 `json:"qualifying_donations,omitempty"`
 	TotalProfitsChargeable       *float64 `json:"total_profits_chargeable,omitempty"`
 }
 

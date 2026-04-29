@@ -62,7 +62,6 @@ func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *mode
 
 	totalDays := DaysInAccountingPeriod(start, end)
 	if totalDays <= 0 {
-		return nil
 	}
 
 	if ct600.TaxCalculation == nil {
@@ -188,6 +187,27 @@ func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *mode
 	ct600.ExtraFields.CorporationTax = &totalTax
 	ct600.TaxCalculation.MarginalReliefForRingFenceTrades = &totalMarginalRelief // Box 435
 	ct600.ExtraFields.CorporationTaxChargeable = &taxChargeable                  // Box 440
+
+	// Compute NetCorporationTaxLiability (Box 475)
+	netCorporationTaxLiability := taxChargeable
+	if ct600.ExtraFields.TotalReliefsAndDeductionInTermsOfTax != nil {
+		netCorporationTaxLiability -= *ct600.ExtraFields.TotalReliefsAndDeductionInTermsOfTax
+	}
+	ct600.ExtraFields.NetCorporationTaxLiability = &netCorporationTaxLiability // Box 475
+
+	// Compute SelfAssessmentOfTaxPayable (Box 528)
+	selfAssessment := netCorporationTaxLiability
+	if ct600.TaxReconciliation != nil && ct600.TaxReconciliation.IncomeTaxDeductedFromGrossIncome != nil {
+		selfAssessment -= *ct600.TaxReconciliation.IncomeTaxDeductedFromGrossIncome
+	}
+	ct600.ExtraFields.SelfAssessmentOfTaxPayable = &selfAssessment // Box 528
+
+	// Compute TaxOutstanding (Box 600)
+	taxOutstanding := selfAssessment
+	if ct600.TaxReconciliation != nil && ct600.TaxReconciliation.TaxAlreadyPaid != nil {
+		taxOutstanding -= *ct600.TaxReconciliation.TaxAlreadyPaid
+	}
+	ct600.ExtraFields.TaxOutstanding = &taxOutstanding // Box 600
 
 	return nil
 }
