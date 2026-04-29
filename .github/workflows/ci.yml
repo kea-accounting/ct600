@@ -60,3 +60,28 @@ jobs:
 
       - name: Validate iXBRL with Arelle
         run: python scripts/validate_ixbrl.py /tmp/ixbrl_output.xhtml /tmp/expected_facts.json
+
+  # ── HMRC ETS sandbox submission ───────────────────────────────────────────
+  sandbox-submission:
+    name: HMRC Sandbox Submission
+    runs-on: ubuntu-latest
+    # Run whenever HMRC test credentials are available as repository secrets.
+    # The test itself skips gracefully when the env vars are absent, so the job
+    # is safe to run on all branches (including fork PRs where secrets are not
+    # injected; GitHub will simply report the step as skipped).
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Submit CT600 to HMRC sandbox
+        env:
+          HMRC_GATEWAY_USER_ID: ${{ secrets.HMRC_GATEWAY_USER_ID }}
+          HMRC_GATEWAY_PASSWORD: ${{ secrets.HMRC_GATEWAY_PASSWORD }}
+        run: |
+          go test -tags integration -v -timeout 120s \
+            ./internal/hmrc/... -run TestSandboxSubmission

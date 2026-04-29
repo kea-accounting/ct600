@@ -7,6 +7,14 @@ import (
 	"kea-api/internal/models"
 )
 
+// SandboxConfig holds credentials and flags required for HMRC ETS sandbox submissions.
+type SandboxConfig struct {
+	// GatewayUserID is the Government Gateway User ID for the test account.
+	GatewayUserID string
+	// GatewayPassword is the Government Gateway password for the test account.
+	GatewayPassword string
+}
+
 type GovTalkMessage struct {
 	XMLName         xml.Name `xml:"GovTalkMessage"`
 	EnvelopeVersion string   `xml:"xmlns,attr"`
@@ -17,11 +25,15 @@ type GovTalkMessage struct {
 			Qualifier     string `xml:"Qualifier"`
 			Function      string `xml:"Function"`
 			CorrelationID string `xml:"CorrelationID,omitempty"`
+			// GatewayTest is set to 1 when targeting the HMRC External Test Service (ETS).
+			GatewayTest int `xml:"GatewayTest,omitempty"`
 		} `xml:"MessageDetails"`
 		SenderDetails struct {
 			IDAuthentication struct {
 				SenderID string `xml:"SenderID"`
-				Role     string `xml:"Role"`
+				Role     string `xml:"Role,omitempty"`
+				// Authentication holds the Government Gateway credentials.
+				Authentication *govTalkAuthentication `xml:"Authentication,omitempty"`
 			} `xml:"IDAuthentication"`
 		} `xml:"SenderDetails"`
 	} `xml:"Header"`
@@ -77,7 +89,68 @@ func BuildGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, 
 	// Inject the Base64 ixbrl
 	msg.Body.IRenvelope.InlineXBRLDocumentSet.EncodedInlineXBRLDocument.Content = ixbrlBase64
 
-	// First encode without IRmark to compute the hash
+	return encodeWithIRmark(msg)
+}
+
+// govTalkAuthentication represents the <Authentication> element inside
+// <IDAuthentication>, used for Government Gateway credential submission.
+// The "clear" method transmits the password inside the XML body; the connection
+// to the HMRC Transaction Engine is always made over TLS, which protects the
+// credential in transit.
+type govTalkAuthentication struct {
+	Method string `xml:"Method"`
+	Role   string `xml:"Role"`
+	Value  string `xml:"Value"`
+}
+
+// BuildSandboxGovTalkMessage builds a GovTalk XML envelope for the HMRC
+// External Test Service (ETS). It sets GatewayTest=1 and injects the
+// Government Gateway credentials supplied in cfg.
+func BuildSandboxGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, ixbrlBase64 string, cfg *SandboxConfig) ([]byte, error) {
+	msg := GovTalkMessage{
+		EnvelopeVersion: "http://www.govtalk.gov.uk/CM/envelope",
+	}
+
+	// Populate GovTalk XML envelope headers
+	msg.Header.MessageDetails.Class = "HMRC-CT-CT600"
+	msg.Header.MessageDetails.Qualifier = "request"
+	msg.Header.MessageDetails.Function = "submit"
+	msg.Header.MessageDetails.GatewayTest = 1
+
+	// Inject Government Gateway credentials when provided
+	if cfg != nil {
+		msg.Header.SenderDetails.IDAuthentication.SenderID = cfg.GatewayUserID
+		msg.Header.SenderDetails.IDAuthentication.Authentication = &govTalkAuthentication{
+			Method: "clear",
+			Role:   "principal",
+			Value:  cfg.GatewayPassword,
+		}
+	}
+
+	// Populate UTR key
+	if payload.UTR != "" {
+		msg.GovTalkDetails.Keys.TaxReference = append(
+			msg.GovTalkDetails.Keys.TaxReference,
+			struct {
+				Type  string `xml:"Type,attr"`
+				Value string `xml:",chardata"`
+			}{Type: "UTR", Value: payload.UTR},
+		)
+	}
+
+	msg.Body.IRenvelope.Namespace = "http://www.govtalk.gov.uk/taxation/CT/5"
+	if payload.Financials != nil && payload.Financials.ProfitAndLoss != nil && payload.Financials.ProfitAndLoss.Turnover != nil {
+		msg.Body.IRenvelope.CT600.Turnover = *payload.Financials.ProfitAndLoss.Turnover
+	}
+	msg.Body.IRenvelope.InlineXBRLDocumentSet.EncodedInlineXBRLDocument.Content = ixbrlBase64
+
+	return encodeWithIRmark(msg)
+}
+
+// encodeWithIRmark serialises msg to XML, computes the IRmark over the body,
+// injects it, and returns the final encoded bytes.
+func encodeWithIRmark(msg GovTalkMessage) ([]byte, error) {
+	// First pass: encode without IRmark to compute the hash
 	var buf bytes.Buffer
 	buf.WriteString(xml.Header)
 	enc := xml.NewEncoder(&buf)
@@ -86,8 +159,7 @@ func BuildGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, 
 		return nil, err
 	}
 
-	rawXML := buf.String()
-	irMark, err := crypto.ProcessXMLForIRmark(rawXML)
+	irMark, err := crypto.ProcessXMLForIRmark(buf.String())
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +167,7 @@ func BuildGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, 
 	msg.Body.IRenvelope.IRheader.IRmark.Type = "generic"
 	msg.Body.IRenvelope.IRheader.IRmark.Value = irMark
 
-	// Encode again with IRmark
+	// Second pass: encode again with IRmark
 	var finalBuf bytes.Buffer
 	finalBuf.WriteString(xml.Header)
 	finalEnc := xml.NewEncoder(&finalBuf)
