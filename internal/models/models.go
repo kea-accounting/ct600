@@ -179,6 +179,7 @@ type AccountsRequest struct {
 	DryRun              bool        `json:"dry_run,omitempty"`
 	FirstYear           bool        `json:"first_year,omitempty"`
 	AccountsType        string      `json:"accounts_type,omitempty"`
+	IncludePL           bool        `json:"include_pl,omitempty"`
 	Financials          *Financials `json:"financials,omitempty"`
 	// Computations are derived from Financials and are not accepted in input JSON.
 	Computations *AccountsComputations `json:"-"`

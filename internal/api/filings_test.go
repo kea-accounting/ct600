@@ -193,6 +193,88 @@ func Test_CreateAccounts_DryRun(t *testing.T) {
 	assert.Contains(t, rec.Body.String(), `"dry_run":true`)
 }
 
+func Test_CreateCHAccounts_Live(t *testing.T) {
+	validPayload := []byte(`{
+		"company_number": "12345678",
+		"period_end": "2025-03-31",
+		"credentials": {}
+	}`)
+	req := httptest.NewRequest(http.MethodPost, "/filings/ch-accounts", bytes.NewBuffer(validPayload))
+	req = setContext(req, false)
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
+	apiHandler.HandleCreateCHAccounts(rec, req)
+
+	assert.Equal(t, http.StatusAccepted, rec.Code)
+	assert.Contains(t, rec.Body.String(), "fil_live_ch_")
+}
+
+func Test_CreateCHAccounts_Live_WithPL(t *testing.T) {
+	validPayload := []byte(`{
+		"company_number": "12345678",
+		"period_end": "2025-03-31",
+		"include_pl": true,
+		"credentials": {},
+		"financials": {
+			"profit_and_loss": {
+				"turnover": 100000.0,
+				"staff_costs": 30000.0,
+				"other_operating_expenses": 20000.0
+			},
+			"balance_sheet": {
+				"fixed_assets": 10000.0,
+				"current_assets": 50000.0,
+				"creditors_within_one_year": 5000.0
+			}
+		}
+	}`)
+	req := httptest.NewRequest(http.MethodPost, "/filings/ch-accounts", bytes.NewBuffer(validPayload))
+	req = setContext(req, false)
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
+	apiHandler.HandleCreateCHAccounts(rec, req)
+
+	assert.Equal(t, http.StatusAccepted, rec.Code)
+	assert.Contains(t, rec.Body.String(), "fil_live_ch_")
+	assert.Contains(t, rec.Body.String(), "html")
+}
+
+func Test_CreateCHAccounts_DryRun(t *testing.T) {
+	dryRunPayload := []byte(`{
+		"company_number": "12345678",
+		"period_end": "2025-03-31",
+		"credentials": {},
+		"dry_run": true,
+		"include_pl": true
+	}`)
+	req := httptest.NewRequest(http.MethodPost, "/filings/ch-accounts", bytes.NewBuffer(dryRunPayload))
+	req = setContext(req, false)
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
+	apiHandler.HandleCreateCHAccounts(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Contains(t, rec.Body.String(), `"dry_run":true`)
+	assert.Contains(t, rec.Body.String(), `"filing_type":"ch-accounts"`)
+	assert.Contains(t, rec.Body.String(), `"include_pl":true`)
+}
+
+func Test_CreateCHAccounts_Bad_Request(t *testing.T) {
+	invalidPayload := []byte(`{"company_number": "12345678",`)
+	req := httptest.NewRequest(http.MethodPost, "/filings/ch-accounts", bytes.NewBuffer(invalidPayload))
+	req = setContext(req, false)
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
+	apiHandler.HandleCreateCHAccounts(rec, req)
+
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+	assert.Contains(t, rec.Body.String(), "invalid_request")
+}
+
 func Test_Health(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/health", nil)
 	rec := httptest.NewRecorder()
