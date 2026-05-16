@@ -82,6 +82,10 @@ jobs:
         env:
           HMRC_GATEWAY_USER_ID: ${{ secrets.HMRC_GATEWAY_USER_ID }}
           HMRC_GATEWAY_PASSWORD: ${{ secrets.HMRC_GATEWAY_PASSWORD }}
+          HMRC_VENDOR_ID: ${{ secrets.HMRC_VENDOR_ID }}
+          HMRC_TEST_UTR: ${{ secrets.HMRC_TEST_UTR }}
+          HMRC_PRODUCT_ID: "Kea API"
+          HMRC_PRODUCT_VERSION: "1.0.0"
         run: |
-          go test -tags integration -v -timeout 120s \
+          go test -tags integration -v -timeout 600s \
             ./internal/integration/... -run TestSandboxSubmission

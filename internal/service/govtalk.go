@@ -9,142 +9,395 @@ import (
 
 // SandboxConfig holds credentials and flags required for HMRC ETS sandbox submissions.
 type SandboxConfig struct {
-	// GatewayUserID is the Government Gateway User ID for the test account.
-	GatewayUserID string
-	// GatewayPassword is the Government Gateway password for the test account.
-	GatewayPassword string
+	GatewayUserID     string
+	GatewayPassword   string
+	VendorID          string
+	ProductID         string
+	ProductVersion    string
 }
 
+// GovTalkMessage is the top-level GovTalk XML envelope for CT600 submissions.
+// Structure follows HMRC's official sample XML:
+// https://assets.publishing.service.gov.uk/media/63d0ff2e8fa8f53fddf28ffc/CT600-Sample-No-attachments.xml
 type GovTalkMessage struct {
 	XMLName         xml.Name `xml:"GovTalkMessage"`
-	EnvelopeVersion string   `xml:"xmlns,attr"`
+	Xmlns           string   `xml:"xmlns,attr"`
+	XmlnsXsi        string   `xml:"xmlns:xsi,attr,omitempty"`
+	EnvelopeVersion string   `xml:"EnvelopeVersion"`
 
-	Header struct {
-		MessageDetails struct {
-			Class         string `xml:"Class"`
-			Qualifier     string `xml:"Qualifier"`
-			Function      string `xml:"Function"`
-			CorrelationID string `xml:"CorrelationID,omitempty"`
-			// GatewayTest is set to 1 when targeting the HMRC External Test Service (ETS).
-			GatewayTest int `xml:"GatewayTest,omitempty"`
-		} `xml:"MessageDetails"`
-		SenderDetails struct {
-			IDAuthentication struct {
-				SenderID string `xml:"SenderID"`
-				Role     string `xml:"Role,omitempty"`
-				// Authentication holds the Government Gateway credentials.
-				Authentication *govTalkAuthentication `xml:"Authentication,omitempty"`
-			} `xml:"IDAuthentication"`
-		} `xml:"SenderDetails"`
-	} `xml:"Header"`
+	Header GovTalkHeader `xml:"Header"`
 
-	GovTalkDetails struct {
-		Keys struct {
-			TaxReference []struct {
-				Type  string `xml:"Type,attr"`
-				Value string `xml:",chardata"`
-			} `xml:"Key"`
-		} `xml:"Keys"`
-	} `xml:"GovTalkDetails"`
+	GovTalkDetails GovTalkDetails `xml:"GovTalkDetails"`
 
-	Body struct {
-		IRenvelope struct {
-			XMLName   xml.Name `xml:"IRenvelope"`
-			Namespace string   `xml:"xmlns,attr"`
-			IRheader  struct {
-				IRmark struct {
-					Type  string `xml:"Type,attr"`
-					Value string `xml:",chardata"`
-				} `xml:"IRmark"`
-			} `xml:"IRheader"`
-			CT600 struct {
-				// Stub for actual CT600 payload
-				Turnover float64 `xml:"Box145"`
-			} `xml:"CT600"`
-			InlineXBRLDocumentSet struct {
-				EncodedInlineXBRLDocument struct {
-					Content string `xml:",chardata"`
-				} `xml:"EncodedInlineXBRLDocument"`
-			} `xml:"InlineXBRLDocumentSet"`
-		} `xml:"IRenvelope"`
-	} `xml:"Body"`
+	Body GovTalkBody `xml:"Body"`
 }
 
-func BuildGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, ixbrlBase64 string) ([]byte, error) {
-	msg := GovTalkMessage{
-		EnvelopeVersion: "http://www.govtalk.gov.uk/CM/envelope",
-	}
-
-	// Populate rigid GovTalk XML envelope
-	msg.Header.MessageDetails.Class = "HMRC-CT-CT600"
-	msg.Header.MessageDetails.Qualifier = "request"
-	msg.Header.MessageDetails.Function = "submit"
-
-	// Example payload mapping
-	msg.Body.IRenvelope.Namespace = "http://www.govtalk.gov.uk/taxation/CT/5"
-	if payload.Financials != nil && payload.Financials.ProfitAndLoss != nil && payload.Financials.ProfitAndLoss.Turnover != nil {
-		msg.Body.IRenvelope.CT600.Turnover = *payload.Financials.ProfitAndLoss.Turnover
-	}
-
-	// Inject the Base64 ixbrl
-	msg.Body.IRenvelope.InlineXBRLDocumentSet.EncodedInlineXBRLDocument.Content = ixbrlBase64
-
-	return encodeWithIRmark(msg)
+type GovTalkHeader struct {
+	MessageDetails struct {
+		Class           string `xml:"Class"`
+		Qualifier       string `xml:"Qualifier"`
+		Function        string `xml:"Function"`
+		CorrelationID   string `xml:"CorrelationID"`
+		Transformation  string `xml:"Transformation"`
+		GatewayTest     int    `xml:"GatewayTest,omitempty"`
+	} `xml:"MessageDetails"`
+	SenderDetails struct {
+		IDAuthentication struct {
+			SenderID       string                  `xml:"SenderID"`
+			Authentication *GovTalkAuthentication  `xml:"Authentication,omitempty"`
+		} `xml:"IDAuthentication"`
+	} `xml:"SenderDetails"`
 }
 
-// govTalkAuthentication represents the <Authentication> element inside
-// <IDAuthentication>, used for Government Gateway credential submission.
-// The "clear" method transmits the password inside the XML body; the connection
-// to the HMRC Transaction Engine is always made over TLS, which protects the
-// credential in transit.
-type govTalkAuthentication struct {
+type GovTalkAuthentication struct {
 	Method string `xml:"Method"`
 	Role   string `xml:"Role"`
 	Value  string `xml:"Value"`
+}
+
+type GovTalkDetails struct {
+	Keys struct {
+		TaxReference []GovTalkKey `xml:"Key"`
+	} `xml:"Keys"`
+	TargetDetails struct {
+		Organisation string `xml:"Organisation"`
+	} `xml:"TargetDetails"`
+	ChannelRouting struct {
+		Channel struct {
+			URI     string `xml:"URI"`
+			Product string `xml:"Product"`
+			Version string `xml:"Version"`
+		} `xml:"Channel"`
+	} `xml:"ChannelRouting"`
+}
+
+type GovTalkKey struct {
+	Type  string `xml:"Type,attr"`
+	Value string `xml:",chardata"`
+}
+
+type GovTalkBody struct {
+	IRenvelope IREnvelope `xml:"IRenvelope"`
+}
+
+type IREnvelope struct {
+	XmlName   xml.Name `xml:"IRenvelope"`
+	Xmlns     string   `xml:"xmlns,attr"`
+	IRheader  IRheader `xml:"IRheader"`
+	TaxReturn TaxReturn `xml:"CompanyTaxReturn"`
+}
+
+type IRheader struct {
+	Keys struct {
+		TaxReference []GovTalkKey `xml:"Key"`
+	} `xml:"Keys"`
+	PeriodEnd      string `xml:"PeriodEnd"`
+	DefaultCurrency string `xml:"DefaultCurrency"`
+	Manifest       struct {
+		Contains struct {
+			Reference struct {
+				Namespace      string `xml:"Namespace"`
+				SchemaVersion  string `xml:"SchemaVersion"`
+				TopElementName string `xml:"TopElementName"`
+			} `xml:"Reference"`
+		} `xml:"Contains"`
+	} `xml:"Manifest"`
+	IRmark struct {
+		Type  string `xml:"Type,attr"`
+		Value string `xml:",chardata"`
+	} `xml:"IRmark"`
+	Sender string `xml:"Sender"`
+}
+
+type TaxReturn struct {
+	ReturnType string `xml:"ReturnType,attr"`
+
+	CompanyInformation struct {
+		CompanyName        string `xml:"CompanyName"`
+		RegistrationNumber string `xml:"RegistrationNumber"`
+		Reference          string `xml:"Reference"`
+		CompanyType        string `xml:"CompanyType"`
+		PeriodCovered      struct {
+			From string `xml:"From"`
+			To   string `xml:"To"`
+		} `xml:"PeriodCovered"`
+	} `xml:"CompanyInformation"`
+
+	ReturnInfoSummary struct {
+		Accounts struct {
+			ThisPeriodAccounts string `xml:"ThisPeriodAccounts,omitempty"`
+			NoAccountsReason   string `xml:"NoAccountsReason,omitempty"`
+		} `xml:"Accounts"`
+		Computations struct {
+			ThisPeriodComputations string `xml:"ThisPeriodComputations,omitempty"`
+			NoComputationsReason   string `xml:"NoComputationsReason,omitempty"`
+		} `xml:"Computations"`
+	} `xml:"ReturnInfoSummary"`
+
+	Turnover struct {
+		Total float64 `xml:"Total"`
+	} `xml:"Turnover"`
+
+	CompanyTaxCalculation struct {
+		Income struct {
+			Trading struct {
+				Profits            float64 `xml:"Profits"`
+				LossesBroughtForward float64 `xml:"LossesBroughtForward"`
+				NetProfits         float64 `xml:"NetProfits"`
+			} `xml:"Trading"`
+		} `xml:"Income"`
+		ProfitsBeforeOtherDeductions float64 `xml:"ProfitsBeforeOtherDeductions"`
+		ChargesAndReliefs            struct {
+			ProfitsBeforeDonationsAndGroupRelief float64 `xml:"ProfitsBeforeDonationsAndGroupRelief"`
+		} `xml:"ChargesAndReliefs"`
+		ChargeableProfits float64 `xml:"ChargeableProfits"`
+		CorporationTaxChargeable struct {
+			FinancialYearOne struct {
+				Year    string `xml:"Year"`
+				Details struct {
+					Profit  float64 `xml:"Profit"`
+					TaxRate float64 `xml:"TaxRate"`
+					Tax     float64 `xml:"Tax"`
+				} `xml:"Details"`
+			} `xml:"FinancialYearOne"`
+		} `xml:"CorporationTaxChargeable"`
+		CorporationTax            float64 `xml:"CorporationTax"`
+		NetCorporationTaxChargeable float64 `xml:"NetCorporationTaxChargeable"`
+		TaxReliefsAndDeductions   struct {
+			TotalReliefsAndDeductions float64 `xml:"TotalReliefsAndDeductions"`
+		} `xml:"TaxReliefsAndDeductions"`
+	} `xml:"CompanyTaxCalculation"`
+
+	CalculationOfTaxOutstandingOrOverpaid struct {
+		NetCorporationTaxLiability float64 `xml:"NetCorporationTaxLiability"`
+		TaxChargeable              float64 `xml:"TaxChargeable"`
+		TaxPayable                 float64 `xml:"TaxPayable"`
+	} `xml:"CalculationOfTaxOutstandingOrOverpaid"`
+
+	Declaration struct {
+		AcceptDeclaration string `xml:"AcceptDeclaration"`
+		Name              string `xml:"Name"`
+		Status            string `xml:"Status"`
+	} `xml:"Declaration"`
+
+	AttachedFiles *AttachedFiles `xml:"AttachedFiles,omitempty"`
+}
+
+type AttachedFiles struct {
+	XMLName       xml.Name `xml:"AttachedFiles"`
+	XBRLSubmission struct {
+		XMLName    xml.Name `xml:"XBRLsubmission"`
+		Accounts   *XBRLInstance `xml:"Accounts,omitempty"`
+		Computation *XBRLInstance `xml:"Computation,omitempty"`
+	} `xml:"XBRLsubmission"`
+}
+
+type XBRLInstance struct {
+	Instance struct {
+		InlineXBRLDocument struct {
+			Content string `xml:",innerxml"`
+		} `xml:"InlineXBRLDocument"`
+	} `xml:"Instance"`
+}
+
+// BuildGovTalkMessage builds a GovTalk XML envelope for live HMRC submissions.
+func BuildGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, ixbrlBase64 string) ([]byte, error) {
+	msg := buildBaseGovTalkMessage(payload, ctData, ixbrlBase64)
+	return encodeWithIRmark(msg)
 }
 
 // BuildSandboxGovTalkMessage builds a GovTalk XML envelope for the HMRC
 // External Test Service (ETS). It sets GatewayTest=1 and injects the
 // Government Gateway credentials supplied in cfg.
 func BuildSandboxGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, ixbrlBase64 string, cfg *SandboxConfig) ([]byte, error) {
-	msg := GovTalkMessage{
-		EnvelopeVersion: "http://www.govtalk.gov.uk/CM/envelope",
-	}
+	msg := buildBaseGovTalkMessage(payload, ctData, ixbrlBase64)
 
-	// Populate GovTalk XML envelope headers
-	msg.Header.MessageDetails.Class = "HMRC-CT-CT600"
-	msg.Header.MessageDetails.Qualifier = "request"
-	msg.Header.MessageDetails.Function = "submit"
+	// Set sandbox flag
 	msg.Header.MessageDetails.GatewayTest = 1
 
-	// Inject Government Gateway credentials when provided
+	// Inject Government Gateway credentials
 	if cfg != nil {
 		msg.Header.SenderDetails.IDAuthentication.SenderID = cfg.GatewayUserID
-		msg.Header.SenderDetails.IDAuthentication.Authentication = &govTalkAuthentication{
+		msg.Header.SenderDetails.IDAuthentication.Authentication = &GovTalkAuthentication{
 			Method: "clear",
-			Role:   "principal",
+			Role:   "Principal",
 			Value:  cfg.GatewayPassword,
+		}
+
+		// Vendor ID routing
+		if cfg.VendorID != "" {
+			msg.GovTalkDetails.ChannelRouting.Channel.URI = cfg.VendorID
+		}
+		if cfg.ProductID != "" {
+			msg.GovTalkDetails.ChannelRouting.Channel.Product = cfg.ProductID
+		}
+		if cfg.ProductVersion != "" {
+			msg.GovTalkDetails.ChannelRouting.Channel.Version = cfg.ProductVersion
 		}
 	}
 
-	// Populate UTR key
+	return encodeWithIRmark(msg)
+}
+
+func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, ixbrlBase64 string) GovTalkMessage {
+	msg := GovTalkMessage{
+		Xmlns:           "http://www.govtalk.gov.uk/CM/envelope",
+		XmlnsXsi:        "http://www.w3.org/2001/XMLSchema-instance",
+		EnvelopeVersion: "2.0",
+	}
+
+	// Header
+	msg.Header.MessageDetails.Class = "HMRC-CT-CT600"
+	msg.Header.MessageDetails.Qualifier = "request"
+	msg.Header.MessageDetails.Function = "submit"
+	msg.Header.MessageDetails.CorrelationID = ""
+	msg.Header.MessageDetails.Transformation = "XML"
+
+	// GovTalkDetails
 	if payload.UTR != "" {
 		msg.GovTalkDetails.Keys.TaxReference = append(
 			msg.GovTalkDetails.Keys.TaxReference,
-			struct {
-				Type  string `xml:"Type,attr"`
-				Value string `xml:",chardata"`
-			}{Type: "UTR", Value: payload.UTR},
+			GovTalkKey{Type: "UTR", Value: payload.UTR},
 		)
 	}
+	msg.GovTalkDetails.TargetDetails.Organisation = "HMRC"
+	msg.GovTalkDetails.ChannelRouting.Channel.URI = ""
+	msg.GovTalkDetails.ChannelRouting.Channel.Product = ""
+	msg.GovTalkDetails.ChannelRouting.Channel.Version = ""
 
-	msg.Body.IRenvelope.Namespace = "http://www.govtalk.gov.uk/taxation/CT/5"
-	if payload.Financials != nil && payload.Financials.ProfitAndLoss != nil && payload.Financials.ProfitAndLoss.Turnover != nil {
-		msg.Body.IRenvelope.CT600.Turnover = *payload.Financials.ProfitAndLoss.Turnover
+	// IRenvelope
+	msg.Body.IRenvelope.Xmlns = "http://www.govtalk.gov.uk/taxation/CT/5"
+
+	// IRheader
+	if payload.UTR != "" {
+		msg.Body.IRenvelope.IRheader.Keys.TaxReference = append(
+			msg.Body.IRenvelope.IRheader.Keys.TaxReference,
+			GovTalkKey{Type: "UTR", Value: payload.UTR},
+		)
 	}
-	msg.Body.IRenvelope.InlineXBRLDocumentSet.EncodedInlineXBRLDocument.Content = ixbrlBase64
+	msg.Body.IRenvelope.IRheader.PeriodEnd = payload.PeriodEnd
+	msg.Body.IRenvelope.IRheader.DefaultCurrency = "GBP"
+	msg.Body.IRenvelope.IRheader.Manifest.Contains.Reference.Namespace = "http://www.govtalk.gov.uk/taxation/CT/5"
+	msg.Body.IRenvelope.IRheader.Manifest.Contains.Reference.SchemaVersion = "2022-v1.99"
+	msg.Body.IRenvelope.IRheader.Manifest.Contains.Reference.TopElementName = "CompanyTaxReturn"
+	msg.Body.IRenvelope.IRheader.Sender = "Company"
 
-	return encodeWithIRmark(msg)
+	// CompanyTaxReturn
+	msg.Body.IRenvelope.TaxReturn.ReturnType = "new"
+
+	// CompanyInformation
+	if ctData != nil && ctData.CompanyInfo != nil {
+		if ctData.CompanyInfo.CompanyName != nil {
+			msg.Body.IRenvelope.TaxReturn.CompanyInformation.CompanyName = *ctData.CompanyInfo.CompanyName
+		}
+		if ctData.CompanyInfo.TypeOfCompany != nil {
+			msg.Body.IRenvelope.TaxReturn.CompanyInformation.CompanyType = *ctData.CompanyInfo.TypeOfCompany
+		}
+	}
+	msg.Body.IRenvelope.TaxReturn.CompanyInformation.RegistrationNumber = payload.CompanyNumber
+	msg.Body.IRenvelope.TaxReturn.CompanyInformation.Reference = payload.UTR
+
+	// PeriodCovered
+	if payload.Period != nil && payload.Period.Start != "" {
+		msg.Body.IRenvelope.TaxReturn.CompanyInformation.PeriodCovered.From = payload.Period.Start
+	}
+	if payload.PeriodEnd != "" {
+		msg.Body.IRenvelope.TaxReturn.CompanyInformation.PeriodCovered.To = payload.PeriodEnd
+	}
+
+	// ReturnInfoSummary – default to no accounts/computations unless iXBRL provided
+	if ixbrlBase64 != "" {
+		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Accounts.ThisPeriodAccounts = "yes"
+		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Computations.ThisPeriodComputations = "yes"
+	} else {
+		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Accounts.NoAccountsReason = "Not within charge to CT"
+		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Computations.NoComputationsReason = "Not within charge to CT"
+	}
+
+	// Financials → Turnover, TaxCalculation
+	turnover := extractTurnover(payload)
+	msg.Body.IRenvelope.TaxReturn.Turnover.Total = turnover
+
+	profits := extractProfits(payload)
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.Income.Trading.Profits = profits
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.Income.Trading.LossesBroughtForward = 0
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.Income.Trading.NetProfits = profits
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.ProfitsBeforeOtherDeductions = profits
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.ChargesAndReliefs.ProfitsBeforeDonationsAndGroupRelief = profits
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.ChargeableProfits = profits
+
+	// Tax calculation (simplified: 19% rate for FY 2021)
+	financialYear := "2021"
+	if payload.PeriodEnd != "" {
+		// Extract year from period end
+		if len(payload.PeriodEnd) >= 4 {
+			financialYear = payload.PeriodEnd[:4]
+		}
+	}
+	taxRate := 19.0
+	tax := profits * taxRate / 100.0
+
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Year = financialYear
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Details.Profit = profits
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Details.TaxRate = taxRate
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Details.Tax = tax
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTax = tax
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.NetCorporationTaxChargeable = tax
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.TaxReliefsAndDeductions.TotalReliefsAndDeductions = 0
+
+	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.NetCorporationTaxLiability = tax
+	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxChargeable = tax
+	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxPayable = tax
+
+	// Declaration
+	msg.Body.IRenvelope.TaxReturn.Declaration.AcceptDeclaration = "yes"
+	if ctData != nil && ctData.Declaration != nil {
+		if ctData.Declaration.NominatedPersonName != nil {
+			msg.Body.IRenvelope.TaxReturn.Declaration.Name = *ctData.Declaration.NominatedPersonName
+		}
+	}
+	if msg.Body.IRenvelope.TaxReturn.Declaration.Name == "" {
+		msg.Body.IRenvelope.TaxReturn.Declaration.Name = "Company Director"
+	}
+	if msg.Body.IRenvelope.TaxReturn.Declaration.Status == "" {
+		msg.Body.IRenvelope.TaxReturn.Declaration.Status = "Director"
+	}
+
+	// Attached files (iXBRL)
+	if ixbrlBase64 != "" {
+		msg.Body.IRenvelope.TaxReturn.AttachedFiles = &AttachedFiles{}
+		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts = &XBRLInstance{}
+		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts.Instance.InlineXBRLDocument.Content = ixbrlBase64
+	}
+
+	return msg
+}
+
+func extractTurnover(payload models.CT600Request) float64 {
+	if payload.Financials != nil && payload.Financials.ProfitAndLoss != nil && payload.Financials.ProfitAndLoss.Turnover != nil {
+		return *payload.Financials.ProfitAndLoss.Turnover
+	}
+	return 0
+}
+
+func extractProfits(payload models.CT600Request) float64 {
+	if payload.Financials == nil || payload.Financials.ProfitAndLoss == nil {
+		return 0
+	}
+	pl := payload.Financials.ProfitAndLoss
+	turnover := ptrVal(pl.Turnover)
+	costOfSales := ptrVal(pl.CostOfSales)
+	staffCosts := ptrVal(pl.StaffCosts)
+	otherExpenses := ptrVal(pl.OtherOperatingExpenses)
+
+	return turnover - costOfSales - staffCosts - otherExpenses
+}
+
+func ptrVal(f *float64) float64 {
+	if f == nil {
+		return 0
+	}
+	return *f
 }
 
 // encodeWithIRmark serialises msg to XML, computes the IRmark over the body,
@@ -154,7 +407,7 @@ func encodeWithIRmark(msg GovTalkMessage) ([]byte, error) {
 	var buf bytes.Buffer
 	buf.WriteString(xml.Header)
 	enc := xml.NewEncoder(&buf)
-	enc.Indent("", "  ")
+	enc.Indent("", "\t")
 	if err := enc.Encode(msg); err != nil {
 		return nil, err
 	}
@@ -171,7 +424,7 @@ func encodeWithIRmark(msg GovTalkMessage) ([]byte, error) {
 	var finalBuf bytes.Buffer
 	finalBuf.WriteString(xml.Header)
 	finalEnc := xml.NewEncoder(&finalBuf)
-	finalEnc.Indent("", "  ")
+	finalEnc.Indent("", "\t")
 	if err := finalEnc.Encode(msg); err != nil {
 		return nil, err
 	}

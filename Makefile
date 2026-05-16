@@ -19,3 +19,6 @@ docs-install:
 
 docs: docs-install
 	swag init -g cmd/server/main.go -o docs --parseDependency --parseInternal
+
+sandbox-test:
+	go run ./cmd/test_sandbox
