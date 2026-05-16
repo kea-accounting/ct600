@@ -39,3 +39,164 @@ func TestGetCompanyProfile(t *testing.T) {
 		t.Errorf("expected company name TEST COMPANY LTD, got %s", profile.CompanyName)
 	}
 }
+
+func TestGetLatestAccountsFiling(t *testing.T) {
+	t.Run("returns latest accounts filing with document metadata", func(t *testing.T) {
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/company/12345678/filing-history" {
+				w.WriteHeader(http.StatusOK)
+				w.Write([]byte(`{
+					"items": [
+						{
+							"category": "accounts",
+							"type": "AA",
+							"links": {
+								"document_metadata": "/document/abc123"
+							}
+						},
+						{
+							"category": "confirmation-statement",
+							"type": "CS01",
+							"links": {}
+						}
+					]
+				}`))
+				return
+			}
+			w.WriteHeader(http.StatusNotFound)
+		}))
+		defer mockServer.Close()
+
+		client := ch.NewClient()
+		client.BaseURL = mockServer.URL
+
+		filing, err := client.GetLatestAccountsFiling("12345678")
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+
+		if filing.Category != "accounts" {
+			t.Errorf("expected category accounts, got %s", filing.Category)
+		}
+		if filing.Links.DocumentMetadata != "/document/abc123" {
+			t.Errorf("expected document metadata /document/abc123, got %s", filing.Links.DocumentMetadata)
+		}
+	})
+
+	t.Run("returns error when no accounts filing found", func(t *testing.T) {
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(`{"items": []}`))
+		}))
+		defer mockServer.Close()
+
+		client := ch.NewClient()
+		client.BaseURL = mockServer.URL
+
+		_, err := client.GetLatestAccountsFiling("12345678")
+		if err == nil {
+			t.Fatal("expected error, got nil")
+		}
+	})
+
+	t.Run("returns error when accounts filing has no document metadata", func(t *testing.T) {
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(`{
+				"items": [
+					{
+						"category": "accounts",
+						"type": "AA",
+						"links": {}
+					}
+				]
+			}`))
+		}))
+		defer mockServer.Close()
+
+		client := ch.NewClient()
+		client.BaseURL = mockServer.URL
+
+		_, err := client.GetLatestAccountsFiling("12345678")
+		if err == nil {
+			t.Fatal("expected error, got nil")
+		}
+	})
+
+	t.Run("returns error on non-200 status", func(t *testing.T) {
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusNotFound)
+		}))
+		defer mockServer.Close()
+
+		client := ch.NewClient()
+		client.BaseURL = mockServer.URL
+
+		_, err := client.GetLatestAccountsFiling("12345678")
+		if err == nil {
+			t.Fatal("expected error, got nil")
+		}
+	})
+}
+
+func TestDownloadDocument(t *testing.T) {
+	t.Run("downloads document successfully", func(t *testing.T) {
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/document/abc123/content" {
+				w.Header().Set("Content-Type", "application/xhtml+xml")
+				w.WriteHeader(http.StatusOK)
+				w.Write([]byte(`<html><body>test document</body></html>`))
+				return
+			}
+			w.WriteHeader(http.StatusNotFound)
+		}))
+		defer mockServer.Close()
+
+		client := ch.NewClient()
+		client.DocumentURL = mockServer.URL
+
+		doc, err := client.DownloadDocument(mockServer.URL + "/document/abc123")
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+
+		if string(doc) != `<html><body>test document</body></html>` {
+			t.Errorf("unexpected document content: %s", string(doc))
+		}
+	})
+
+	t.Run("returns error on non-200 status", func(t *testing.T) {
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusNotFound)
+		}))
+		defer mockServer.Close()
+
+		client := ch.NewClient()
+		client.DocumentURL = mockServer.URL
+
+		_, err := client.DownloadDocument(mockServer.URL + "/document/abc123")
+		if err == nil {
+			t.Fatal("expected error, got nil")
+		}
+	})
+
+	t.Run("sets correct Accept header", func(t *testing.T) {
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			accept := r.Header.Get("Accept")
+			if accept != "application/xhtml+xml" {
+				t.Errorf("expected Accept header application/xhtml+xml, got %s", accept)
+			}
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(`test`))
+		}))
+		defer mockServer.Close()
+
+		client := ch.NewClient()
+		client.DocumentURL = mockServer.URL
+
+		_, err := client.DownloadDocument(mockServer.URL + "/document/abc123")
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+	})
+}

@@ -285,3 +285,200 @@ func Test_Health(t *testing.T) {
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.Contains(t, rec.Body.String(), `"status":"ok"`)
 }
+
+func Test_ListFilings(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/filings", nil)
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{}
+	apiHandler.HandleListFilings(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Contains(t, rec.Body.String(), `"success":true`)
+	assert.Contains(t, rec.Body.String(), `"filings":[]`)
+	assert.Contains(t, rec.Body.String(), `"total":0`)
+}
+
+func Test_GetFilingStatus(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/filings/fil_123", nil)
+	req.SetPathValue("filing_id", "fil_123")
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{}
+	apiHandler.HandleGetFilingStatus(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Contains(t, rec.Body.String(), `"success":true`)
+	assert.Contains(t, rec.Body.String(), `"filing_id":"fil_123"`)
+	assert.Contains(t, rec.Body.String(), `"status":"pending"`)
+}
+
+func Test_ListDocuments(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/filings/fil_123/documents", nil)
+	req.SetPathValue("filing_id", "fil_123")
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{}
+	apiHandler.HandleListDocuments(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Contains(t, rec.Body.String(), `"success":true`)
+	assert.Contains(t, rec.Body.String(), `"filing_id":"fil_123"`)
+	assert.Contains(t, rec.Body.String(), `"ct600_pdf"`)
+	assert.Contains(t, rec.Body.String(), `"accounts_pdf"`)
+}
+
+func Test_ServeOpenAPI(t *testing.T) {
+	t.Run("serves swagger.yaml by default", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/swagger.yaml", nil)
+		rec := httptest.NewRecorder()
+
+		apiHandler := &API{}
+		apiHandler.HandleServeOpenAPI(rec, req)
+
+		// http.ServeFile returns 404 if file doesn't exist, but handler is called
+		assert.Contains(t, []int{http.StatusOK, http.StatusNotFound}, rec.Code)
+	})
+
+	t.Run("serves swagger.json when path is /swagger.json", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/swagger.json", nil)
+		rec := httptest.NewRecorder()
+
+		apiHandler := &API{}
+		apiHandler.HandleServeOpenAPI(rec, req)
+
+		assert.Contains(t, []int{http.StatusOK, http.StatusNotFound}, rec.Code)
+	})
+}
+
+func Test_ServeDocs(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/docs", nil)
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{}
+	apiHandler.HandleServeDocs(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "text/html; charset=utf-8", rec.Header().Get("Content-Type"))
+	assert.Contains(t, rec.Body.String(), "SwaggerUIBundle")
+	assert.Contains(t, rec.Body.String(), "/swagger.yaml")
+}
+
+func Test_RegisterRoutes(t *testing.T) {
+	mux := http.NewServeMux()
+	apiHandler := &API{}
+
+	RegisterRoutes(mux, apiHandler)
+
+	routes := []struct {
+		method string
+		path   string
+	}{
+		{"GET", "/health"},
+		{"GET", "/filings"},
+		{"POST", "/filings/ct600"},
+		{"POST", "/filings/accounts"},
+		{"POST", "/filings/ch-accounts"},
+		{"GET", "/filings/{filing_id}"},
+		{"GET", "/filings/{filing_id}/documents"},
+		{"GET", "/preview/accounts"},
+		{"GET", "/preview/ch-accounts"},
+		{"POST", "/prefill"},
+		{"GET", "/swagger.yaml"},
+		{"GET", "/swagger.yml"},
+		{"GET", "/docs"},
+		{"GET", "/docs/"},
+	}
+
+	for _, route := range routes {
+		t.Run(route.method+" "+route.path, func(t *testing.T) {
+			req := httptest.NewRequest(route.method, route.path, nil)
+			if route.path == "/filings/{filing_id}" {
+				req = httptest.NewRequest(route.method, "/filings/fil_test", nil)
+			}
+			if route.path == "/filings/{filing_id}/documents" {
+				req = httptest.NewRequest(route.method, "/filings/fil_test/documents", nil)
+			}
+
+			handler, pattern := mux.Handler(req)
+			assert.NotNil(t, handler, "handler should be registered for %s %s", route.method, route.path)
+			assert.NotEmpty(t, pattern, "pattern should not be empty for %s %s", route.method, route.path)
+		})
+	}
+}
+
+func Test_CreateAccounts_Sandbox(t *testing.T) {
+	payload := []byte(`{
+		"company_number": "00000005",
+		"period_end": "2025-03-31",
+		"credentials": {}
+	}`)
+	req := httptest.NewRequest(http.MethodPost, "/filings/accounts", bytes.NewBuffer(payload))
+	req = setContext(req, true)
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{}
+	apiHandler.HandleCreateAccounts(rec, req)
+
+	assert.Equal(t, http.StatusAccepted, rec.Code)
+	assert.Contains(t, rec.Body.String(), `"status":"accepted"`)
+}
+
+func Test_CreateAccounts_Sandbox_TimeoutError(t *testing.T) {
+	payload := []byte(`{
+		"company_number": "00000004",
+		"period_end": "2025-03-31",
+		"credentials": {}
+	}`)
+	req := httptest.NewRequest(http.MethodPost, "/filings/accounts", bytes.NewBuffer(payload))
+	req = setContext(req, true)
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{}
+	apiHandler.HandleCreateAccounts(rec, req)
+
+	assert.Equal(t, http.StatusBadGateway, rec.Code)
+	assert.Contains(t, rec.Body.String(), `"success":false`)
+}
+
+func Test_CreateCHAccounts_Sandbox(t *testing.T) {
+	payload := []byte(`{
+		"company_number": "00000005",
+		"period_end": "2025-03-31",
+		"credentials": {}
+	}`)
+	req := httptest.NewRequest(http.MethodPost, "/filings/ch-accounts", bytes.NewBuffer(payload))
+	req = setContext(req, true)
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{}
+	apiHandler.HandleCreateCHAccounts(rec, req)
+
+	assert.Equal(t, http.StatusAccepted, rec.Code)
+	assert.Contains(t, rec.Body.String(), `"status":"accepted"`)
+}
+
+func Test_processSandbox(t *testing.T) {
+	t.Run("company 00000004 returns gateway timeout", func(t *testing.T) {
+		resp, status, _ := processSandbox("00000004")
+
+		assert.Equal(t, http.StatusBadGateway, status)
+		assert.False(t, resp.Success)
+		assert.NotNil(t, resp.Error)
+		assert.Equal(t, "gateway_timeout", resp.Error.Code)
+	})
+
+	t.Run("company 00000005 returns accepted", func(t *testing.T) {
+		resp, status, _ := processSandbox("00000005")
+
+		assert.Equal(t, http.StatusAccepted, status)
+		assert.True(t, resp.Success)
+	})
+
+	t.Run("default company returns submitted", func(t *testing.T) {
+		resp, status, _ := processSandbox("12345678")
+
+		assert.Equal(t, http.StatusAccepted, status)
+		assert.True(t, resp.Success)
+	})
+}

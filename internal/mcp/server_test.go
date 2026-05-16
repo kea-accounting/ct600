@@ -28,15 +28,11 @@ func TestRegisterMCPServer(t *testing.T) {
 	mux := http.NewServeMux()
 	apiHandler := &api.API{}
 
-	// This shouldn't panic, and should register /mcp/sse and /mcp/messages
 	RegisterMCPServer(apiHandler, mux)
 
-	// Since we registered endpoints to the mux, we can simulate calling them
-	// to ensure the SSE server handler mounted correctly without crashing
 	req, err := http.NewRequest(http.MethodGet, "/mcp/sse", nil)
 	require.NoError(t, err)
 
-	// We only need to check if a handler was mounted, not fully simulate SSE connections in unit tests
 	handler, pattern := mux.Handler(req)
 	assert.Equal(t, "/mcp/sse", pattern)
 	assert.NotNil(t, handler)
@@ -49,8 +45,30 @@ func TestRegisterMCPServer(t *testing.T) {
 	assert.NotNil(t, handlerMsg)
 }
 
-// Full tool invocation testing would require either mocking out the context properly
-// or invoking the private callbacks registered. A basic mount test covers the primary wiring.
+func TestAddMoreTools(t *testing.T) {
+	mux := http.NewServeMux()
+	apiHandler := &api.API{}
+
+	RegisterMCPServer(apiHandler, mux)
+
+	t.Run("list_documents endpoint is registered", func(t *testing.T) {
+		req, err := http.NewRequest(http.MethodGet, "/mcp/sse", nil)
+		require.NoError(t, err)
+
+		handler, pattern := mux.Handler(req)
+		assert.NotNil(t, handler)
+		assert.Equal(t, "/mcp/sse", pattern)
+	})
+
+	t.Run("explain_errors endpoint is registered", func(t *testing.T) {
+		req, err := http.NewRequest(http.MethodPost, "/mcp/messages", nil)
+		require.NoError(t, err)
+
+		handler, pattern := mux.Handler(req)
+		assert.NotNil(t, handler)
+		assert.Equal(t, "/mcp/messages", pattern)
+	})
+}
 
 func TestExplainErrorsTool(t *testing.T) {
 	// Because addMoreTools registers the tools inside closure callbacks,

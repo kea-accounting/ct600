@@ -1,13 +1,260 @@
 package service
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
+	"time"
+
+	"kea-api/internal/hmrc"
+	"kea-api/internal/repository"
+
+	"github.com/pashagolub/pgxmock/v4"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func Test_Worker_PollingCycle(t *testing.T) {
-	t.Skip("needs mocking")
+	t.Run("transitions to rejected on submit error", func(t *testing.T) {
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(`<GovTalkMessage><GovTalkDetails><GovTalkErrors><Error><Number>1046</Number><Text>Auth failed</Text></Error></GovTalkErrors></GovTalkDetails></GovTalkMessage>`))
+		}))
+		defer mockServer.Close()
+
+		mock, err := pgxmock.NewPool()
+		require.NoError(t, err)
+		defer mock.Close()
+		repository.Pool = mock
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateTransmitting), "", "", "fil_123").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateRejected), "", "", "fil_123").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		client := hmrc.NewClient(mockServer.URL)
+		store := repository.NewFilingStore()
+
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+
+		err = RunPollingCycle(ctx, "fil_123", []byte("<xml></xml>"), client, store)
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "HMRC Error 1046")
+
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
+
+	t.Run("transitions to rejected on poll error", func(t *testing.T) {
+		callCount := 0
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			callCount++
+			if callCount == 1 {
+				w.WriteHeader(http.StatusOK)
+				w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_123</CorrelationID><PollInterval>1</PollInterval></MessageDetails></Header></GovTalkMessage>`))
+			} else {
+				w.WriteHeader(http.StatusOK)
+				w.Write([]byte(`<GovTalkMessage><GovTalkDetails><GovTalkErrors><Error><Number>5001</Number><Text>Server error</Text></Error></GovTalkErrors></GovTalkDetails></GovTalkMessage>`))
+			}
+		}))
+		defer mockServer.Close()
+
+		mock, err := pgxmock.NewPool()
+		require.NoError(t, err)
+		defer mock.Close()
+		repository.Pool = mock
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateTransmitting), "", "", "fil_123").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StatePolling), "processing", "corr_123", "fil_123").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateRejected), "error", "corr_123", "fil_123").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		client := hmrc.NewClient(mockServer.URL)
+		store := repository.NewFilingStore()
+
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		err = RunPollingCycle(ctx, "fil_123", []byte("<xml></xml>"), client, store)
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "HMRC Error 5001")
+
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
+
+	t.Run("transitions to accepted when poll interval becomes zero", func(t *testing.T) {
+		callCount := 0
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			callCount++
+			if callCount == 1 {
+				w.WriteHeader(http.StatusOK)
+				w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_456</CorrelationID><PollInterval>1</PollInterval></MessageDetails></Header></GovTalkMessage>`))
+			} else {
+				w.WriteHeader(http.StatusOK)
+				w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_456</CorrelationID><PollInterval>0</PollInterval></MessageDetails></Header></GovTalkMessage>`))
+			}
+		}))
+		defer mockServer.Close()
+
+		mock, err := pgxmock.NewPool()
+		require.NoError(t, err)
+		defer mock.Close()
+		repository.Pool = mock
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateTransmitting), "", "", "fil_456").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StatePolling), "processing", "corr_456", "fil_456").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateAccepted), "accepted", "corr_456", "fil_456").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		client := hmrc.NewClient(mockServer.URL)
+		store := repository.NewFilingStore()
+
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		err = RunPollingCycle(ctx, "fil_456", []byte("<xml></xml>"), client, store)
+		assert.NoError(t, err)
+
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
+
+	t.Run("uses default 10s poll interval when response has zero interval initially", func(t *testing.T) {
+		callCount := 0
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			callCount++
+			if callCount == 1 {
+				w.WriteHeader(http.StatusOK)
+				w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_789</CorrelationID><PollInterval>0</PollInterval></MessageDetails></Header></GovTalkMessage>`))
+			} else {
+				w.WriteHeader(http.StatusOK)
+				w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_789</CorrelationID><PollInterval>0</PollInterval></MessageDetails></Header></GovTalkMessage>`))
+			}
+		}))
+		defer mockServer.Close()
+
+		mock, err := pgxmock.NewPool()
+		require.NoError(t, err)
+		defer mock.Close()
+		repository.Pool = mock
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateTransmitting), "", "", "fil_789").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StatePolling), "processing", "corr_789", "fil_789").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateAccepted), "accepted", "corr_789", "fil_789").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		client := hmrc.NewClient(mockServer.URL)
+		store := repository.NewFilingStore()
+
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+
+		err = RunPollingCycle(ctx, "fil_789", []byte("<xml></xml>"), client, store)
+		assert.NoError(t, err)
+
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
 }
 
 func Test_Worker_GracefulShutdown(t *testing.T) {
-	t.Skip("needs mocking")
+	t.Run("cancels polling when context is cancelled", func(t *testing.T) {
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_cancel</CorrelationID><PollInterval>30</PollInterval></MessageDetails></Header></GovTalkMessage>`))
+		}))
+		defer mockServer.Close()
+
+		mock, err := pgxmock.NewPool()
+		require.NoError(t, err)
+		defer mock.Close()
+		repository.Pool = mock
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateTransmitting), "", "", "fil_cancel").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StatePolling), "processing", "corr_cancel", "fil_cancel").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		client := hmrc.NewClient(mockServer.URL)
+		store := repository.NewFilingStore()
+
+		ctx, cancel := context.WithCancel(context.Background())
+
+		done := make(chan error, 1)
+		go func() {
+			done <- RunPollingCycle(ctx, "fil_cancel", []byte("<xml></xml>"), client, store)
+		}()
+
+		time.Sleep(100 * time.Millisecond)
+		cancel()
+
+		select {
+		case err := <-done:
+			assert.Error(t, err)
+			assert.Equal(t, context.Canceled, err)
+		case <-time.After(5 * time.Second):
+			t.Fatal("worker did not shut down after context cancellation")
+		}
+
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
+
+	t.Run("returns context deadline exceeded on timeout", func(t *testing.T) {
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_timeout</CorrelationID><PollInterval>30</PollInterval></MessageDetails></Header></GovTalkMessage>`))
+		}))
+		defer mockServer.Close()
+
+		mock, err := pgxmock.NewPool()
+		require.NoError(t, err)
+		defer mock.Close()
+		repository.Pool = mock
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateTransmitting), "", "", "fil_timeout").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StatePolling), "processing", "corr_timeout", "fil_timeout").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		client := hmrc.NewClient(mockServer.URL)
+		store := repository.NewFilingStore()
+
+		ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+		defer cancel()
+
+		err = RunPollingCycle(ctx, "fil_timeout", []byte("<xml></xml>"), client, store)
+		assert.Error(t, err)
+		assert.Equal(t, context.DeadlineExceeded, err)
+
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
 }
