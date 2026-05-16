@@ -65,10 +65,7 @@ jobs:
   sandbox-submission:
     name: HMRC Sandbox Submission
     runs-on: ubuntu-latest
-    # Run whenever HMRC test credentials are available as repository secrets.
-    # The test itself skips gracefully when the env vars are absent, so the job
-    # is safe to run on all branches (including fork PRs where secrets are not
-    # injected; GitHub will simply report the step as skipped).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@v4
 
@@ -77,6 +74,24 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+
+      - name: Check secrets availability
+        run: |
+          if [ -z "$HMRC_GATEWAY_USER_ID" ]; then
+            echo "ERROR: HMRC_GATEWAY_USER_ID is not set"
+            echo "Go to Settings > Secrets and variables > Actions and add it"
+            exit 1
+          else
+            echo "HMRC_GATEWAY_USER_ID is set (value masked)"
+          fi
+          if [ -z "$HMRC_GATEWAY_PASSWORD" ]; then
+            echo "ERROR: HMRC_GATEWAY_PASSWORD is not set"
+            echo "Go to Settings > Secrets and variables > Actions and add it"
+            exit 1
+          else
+            echo "HMRC_GATEWAY_PASSWORD is set (value masked)"
+          fi
+          echo "All required secrets are present"
 
       - name: Submit CT600 to HMRC sandbox
         env:
