@@ -1233,10 +1233,9 @@ $HELPER
     <div id="accountsHeaderIxbrl" style="display:none">
      <ix:header>
       <ix:hidden>
-       <ix:nonNumeric contextRef="CY" name="uk-bus:NameProductionSoftware">
-        Company Accounts and Tax
-                            Online
-       </ix:nonNumeric>
+        <ix:nonNumeric contextRef="CY" name="uk-bus:NameProductionSoftware">
+         {{if .ProductID}}{{.ProductID}}{{else}}Company Accounts and Tax Online{{end}}
+        </ix:nonNumeric>
        <ix:nonNumeric contextRef="CY" name="uk-bus:UKCompaniesHouseRegisteredNumber">
         {{.CompanyNumber}}
        </ix:nonNumeric>

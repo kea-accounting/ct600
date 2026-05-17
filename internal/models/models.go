@@ -184,6 +184,7 @@ type AccountsRequest struct {
 	// Computations are derived from Financials and are not accepted in input JSON.
 	Computations *AccountsComputations `json:"-"`
 	CT600        *CT600Data            `json:"ct600,omitempty"`
+	ProductID    string                `json:"-"`
 }
 
 type FilingStatusResponse struct {

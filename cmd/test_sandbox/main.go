@@ -33,6 +33,7 @@ func main() {
 	gatewayUserID := os.Getenv("HMRC_GATEWAY_USER_ID")
 	gatewayPassword := os.Getenv("HMRC_GATEWAY_PASSWORD")
 	vendorID := os.Getenv("HMRC_VENDOR_ID")
+	productID := os.Getenv("HMRC_PRODUCT_ID")
 	utr := os.Getenv("HMRC_TEST_UTR")
 	if utr == "" {
 		utr = "8596148860"
@@ -135,6 +136,7 @@ func main() {
 		Financials:          financials,
 		CT600:               ct600Data,
 		IncludePL:           true,
+		ProductID:           productID,
 	}
 
 	view, err := models.BuildAccountsView(req)

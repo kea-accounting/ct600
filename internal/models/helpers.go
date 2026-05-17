@@ -226,6 +226,7 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 		Comp:      comp,
 		CT600:     req.CT600,
 		IncludePL: req.IncludePL,
+		ProductID: req.ProductID,
 	}, nil
 }
 

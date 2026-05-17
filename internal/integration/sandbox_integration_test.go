@@ -130,6 +130,7 @@ func TestSandboxSubmission(t *testing.T) {
 		Financials:          financials,
 		CT600:               ct600Data,
 		IncludePL:           true,
+		ProductID:           productID,
 	}
 
 	view, err := models.BuildAccountsView(req)

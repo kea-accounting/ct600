@@ -113,7 +113,7 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		{
 			desc:  "Turnover fact",
 			tag:   `name="core:TurnoverRevenue"`,
-			value: "135506.00",
+			value: "135,506",
 		},
 		{
 			desc:  "B945 Authorising Person Status",
@@ -133,22 +133,22 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		{
 			desc:  "StaffCosts fact",
 			tag:   `name="core:StaffCostsEmployeeBenefitsExpense"`,
-			value: "42000.00",
+			value: "42,000",
 		},
 		{
 			desc:  "CurrentAssets fact",
 			tag:   `name="core:CurrentAssets"`,
-			value: "88000.00",
+			value: "88,000",
 		},
 		{
 			desc:  "NetCurrentAssets fact",
 			tag:   `name="core:NetCurrentAssetsLiabilities"`,
-			value: "68000.00",
+			value: "68,000",
 		},
 		{
 			desc:  "Equity fact",
 			tag:   `name="core:Equity"`,
-			value: "78000.00",
+			value: "78,000",
 		},
 		{
 			desc:  "Dormant fact",

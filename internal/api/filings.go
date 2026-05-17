@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
 	"time"
 
 	"kea-api/internal/hmrc"
@@ -224,6 +225,8 @@ func (api *API) HandleCreateAccounts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	payload.ProductID = os.Getenv("HMRC_PRODUCT_ID")
+
 	// Build the presentation model and render the combined accounts document.
 	view, err := models.BuildAccountsView(payload)
 	if err != nil {
@@ -309,6 +312,8 @@ func (api *API) HandleCreateCHAccounts(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, status, resp)
 		return
 	}
+
+	payload.ProductID = os.Getenv("HMRC_PRODUCT_ID")
 
 	view, err := models.BuildAccountsView(payload)
 	if err != nil {

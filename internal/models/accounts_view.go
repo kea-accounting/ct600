@@ -55,6 +55,10 @@ type AccountsView struct {
 	// Companies House accounts template (ch_accounts.html).  The Balance Sheet
 	// is always included; P&L is optional.
 	IncludePL bool
+
+	// ProductID is the name of the production software, used in the
+	// uk-bus:NameProductionSoftware iXBRL tag.
+	ProductID string
 }
 
 // AccountsDateFields carries every date-format variant that the template needs.
