@@ -1279,7 +1279,7 @@ $HELPER
        <ix:nonNumeric contextRef="CY" format="ixt2:nocontent" name="uk-bus:EntityTradingStatus"/>
       </ix:hidden>
       <ix:references>
-        <link:schemaRef xlink:href="https://xbrl.frc.org.uk/FRS-102/2024-01-01/FRS-102-2024-01-01.xsd" xlink:type="simple"/>
+        <link:schemaRef xlink:href="http://xbrl.frc.org.uk/general/2024-01-01/frc-gaap-2024-01-01.xsd" xlink:type="simple"/>
       </ix:references>
       <ix:resources>
        <xbrli:unit id="GBP">
@@ -2050,13 +2050,13 @@ $HELPER
          Turnover
         </td>
         <td class="strong figure" id="AC12-curr-val">
-         <ix:nonFraction contextRef="CY" decimals="0" format="ixt2:numdotdecimal" name="core:TurnoverRevenue" unitRef="GBP">
-          {{formatAmount .PL.Turnover}}
+         <ix:nonFraction contextRef="CY" decimals="0" format="ixt:numcommadot" name="core:TurnoverRevenue" unitRef="GBP">
+          {{commaNum .PL.Turnover}}
          </ix:nonFraction>
         </td>
         <td class="figure" id="AC12-prev-val">
-         <ix:nonFraction contextRef="PY" decimals="0" format="ixt2:numdotdecimal" name="core:TurnoverRevenue" unitRef="GBP">
-          {{formatAmount .PLPrior.Turnover}}
+         <ix:nonFraction contextRef="PY" decimals="0" format="ixt:numcommadot" name="core:TurnoverRevenue" unitRef="GBP">
+          {{commaNum .PLPrior.Turnover}}
          </ix:nonFraction>
         </td>
        </tr>
@@ -2065,13 +2065,13 @@ $HELPER
          Other Income
         </td>
         <td class="strong figure" id="AC405-curr-val">
-         <ix:nonFraction contextRef="CY" decimals="0" format="ixt2:numdotdecimal" name="core:OtherOperatingIncomeFormat2" unitRef="GBP">
-          {{formatAmount .PL.OtherIncome}}
+         <ix:nonFraction contextRef="CY" decimals="0" format="ixt:numcommadot" name="core:OtherOperatingIncomeFormat2" unitRef="GBP">
+          {{commaNum .PL.OtherIncome}}
          </ix:nonFraction>
         </td>
         <td class="figure" id="AC405-prev-val">
-         <ix:nonFraction contextRef="PY" decimals="0" format="ixt2:numdotdecimal" name="core:OtherOperatingIncomeFormat2" unitRef="GBP">
-          {{formatAmount .PLPrior.OtherIncome}}
+         <ix:nonFraction contextRef="PY" decimals="0" format="ixt:numcommadot" name="core:OtherOperatingIncomeFormat2" unitRef="GBP">
+          {{commaNum .PLPrior.OtherIncome}}
          </ix:nonFraction>
         </td>
        </tr>
@@ -2082,8 +2082,8 @@ $HELPER
         <td class="strong figure" id="AC415-curr-val">
          <span class="debit">
           (
-          <ix:nonFraction contextRef="CY" decimals="0" format="ixt2:numdotdecimal" name="core:StaffCostsEmployeeBenefitsExpense" unitRef="GBP">
-           {{formatAmount .PL.StaffCosts}}
+          <ix:nonFraction contextRef="CY" decimals="0" format="ixt:numcommadot" name="core:StaffCostsEmployeeBenefitsExpense" unitRef="GBP">
+           {{commaNum .PL.StaffCosts}}
           </ix:nonFraction>
           )
          </span>
@@ -2091,8 +2091,8 @@ $HELPER
         <td class="figure" id="AC415-prev-val">
          <span class="debit">
           (
-          <ix:nonFraction contextRef="PY" decimals="0" format="ixt2:numdotdecimal" name="core:StaffCostsEmployeeBenefitsExpense" unitRef="GBP">
-           {{formatAmount .PLPrior.StaffCosts}}
+          <ix:nonFraction contextRef="PY" decimals="0" format="ixt:numcommadot" name="core:StaffCostsEmployeeBenefitsExpense" unitRef="GBP">
+           {{commaNum .PLPrior.StaffCosts}}
           </ix:nonFraction>
           )
          </span>
@@ -2105,8 +2105,8 @@ $HELPER
         <td class="strong figure" id="AC425-curr-val">
          <span class="debit">
           (
-          <ix:nonFraction contextRef="CY" decimals="0" format="ixt2:numdotdecimal" name="core:OtherOperatingExpensesFormat2" unitRef="GBP">
-           {{formatAmount .PL.OtherOperatingExpenses}}
+          <ix:nonFraction contextRef="CY" decimals="0" format="ixt:numcommadot" name="core:OtherOperatingExpensesFormat2" unitRef="GBP">
+           {{commaNum .PL.OtherOperatingExpenses}}
           </ix:nonFraction>
           )
          </span>
@@ -2114,8 +2114,8 @@ $HELPER
         <td class="figure" id="AC425-prev-val">
          <span class="debit">
           (
-          <ix:nonFraction contextRef="PY" decimals="0" format="ixt2:numdotdecimal" name="core:OtherOperatingExpensesFormat2" unitRef="GBP">
-           {{formatAmount .PLPrior.OtherOperatingExpenses}}
+          <ix:nonFraction contextRef="PY" decimals="0" format="ixt:numcommadot" name="core:OtherOperatingExpensesFormat2" unitRef="GBP">
+           {{commaNum .PLPrior.OtherOperatingExpenses}}
           </ix:nonFraction>
           )
          </span>
@@ -2128,8 +2128,8 @@ $HELPER
         <td class="strong figure" id="AC34-curr-val">
          <span class="debit">
           (
-          <ix:nonFraction contextRef="CY" decimals="0" format="ixt2:numdotdecimal" name="core:TaxTaxCreditOnProfitOrLossOnOrdinaryActivities" unitRef="GBP">
-           {{formatAmount .PL.TaxCharge}}
+          <ix:nonFraction contextRef="CY" decimals="0" format="ixt:numcommadot" name="core:TaxTaxCreditOnProfitOrLossOnOrdinaryActivities" unitRef="GBP">
+           {{commaNum .PL.TaxCharge}}
           </ix:nonFraction>
           )
          </span>
@@ -2137,8 +2137,8 @@ $HELPER
         <td class="figure" id="AC34-prev-val">
          <span class="debit">
           (
-          <ix:nonFraction contextRef="PY" decimals="0" format="ixt2:numdotdecimal" name="core:TaxTaxCreditOnProfitOrLossOnOrdinaryActivities" unitRef="GBP">
-           {{formatAmount .PLPrior.TaxCharge}}
+          <ix:nonFraction contextRef="PY" decimals="0" format="ixt:numcommadot" name="core:TaxTaxCreditOnProfitOrLossOnOrdinaryActivities" unitRef="GBP">
+           {{commaNum .PLPrior.TaxCharge}}
           </ix:nonFraction>
           )
          </span>
@@ -2149,13 +2149,13 @@ $HELPER
          Profit or (Loss) for Period
         </td>
         <td class="strong figure" id="AC435-curr-val">
-         <ix:nonFraction contextRef="CY" decimals="0" format="ixt2:numdotdecimal" name="core:ProfitLoss" unitRef="GBP">
-          {{formatAmount .PL.ProfitForPeriod}}
+         <ix:nonFraction contextRef="CY" decimals="0" format="ixt:numcommadot" name="core:ProfitLoss" unitRef="GBP">
+          {{commaNum .PL.ProfitForPeriod}}
          </ix:nonFraction>
         </td>
         <td class="figure" id="AC435-prev-val">
-         <ix:nonFraction contextRef="PY" decimals="0" format="ixt2:numdotdecimal" name="core:ProfitLoss" unitRef="GBP">
-          {{formatAmount .PLPrior.ProfitForPeriod}}
+         <ix:nonFraction contextRef="PY" decimals="0" format="ixt:numcommadot" name="core:ProfitLoss" unitRef="GBP">
+          {{commaNum .PLPrior.ProfitForPeriod}}
          </ix:nonFraction>
         </td>
        </tr>
@@ -2212,13 +2212,13 @@ $HELPER
          Current assets:
         </td>
         <td class="strong figure" id="ac455-curr-val">
-         <ix:nonFraction contextRef="CY_END" decimals="0" format="ixt2:numdotdecimal" name="core:CurrentAssets" unitRef="GBP">
-          {{formatAmount .BS.CurrentAssets}}
+         <ix:nonFraction contextRef="CY_END" decimals="0" format="ixt:numcommadot" name="core:CurrentAssets" unitRef="GBP">
+          {{commaNum .BS.CurrentAssets}}
          </ix:nonFraction>
         </td>
         <td class="figure" id="ac455-prev-val">
-         <ix:nonFraction contextRef="PY_END" decimals="0" format="ixt2:numdotdecimal" name="core:CurrentAssets" unitRef="GBP">
-          {{formatAmount .BSPrior.CurrentAssets}}
+         <ix:nonFraction contextRef="PY_END" decimals="0" format="ixt:numcommadot" name="core:CurrentAssets" unitRef="GBP">
+          {{commaNum .BSPrior.CurrentAssets}}
          </ix:nonFraction>
         </td>
        </tr>
@@ -2229,8 +2229,8 @@ $HELPER
         <td class="strong figure" id="ac58-curr-val">
          <span class="debit">
           (
-          <ix:nonFraction contextRef="CreditorsWithinOneYear_CY_END" decimals="0" format="ixt2:numdotdecimal" name="core:Creditors" unitRef="GBP">
-           {{formatAmount .BS.CreditorsWithinOneYear}}
+          <ix:nonFraction contextRef="CreditorsWithinOneYear_CY_END" decimals="0" format="ixt:numcommadot" name="core:Creditors" unitRef="GBP">
+           {{commaNum .BS.CreditorsWithinOneYear}}
           </ix:nonFraction>
           )
          </span>
@@ -2238,8 +2238,8 @@ $HELPER
         <td class="figure" id="ac58-prev-val">
          <span class="debit">
           (
-          <ix:nonFraction contextRef="CreditorsWithinOneYear_PY_END" decimals="0" format="ixt2:numdotdecimal" name="core:Creditors" unitRef="GBP">
-           {{formatAmount .BSPrior.CreditorsWithinOneYear}}
+          <ix:nonFraction contextRef="CreditorsWithinOneYear_PY_END" decimals="0" format="ixt:numcommadot" name="core:Creditors" unitRef="GBP">
+           {{commaNum .BSPrior.CreditorsWithinOneYear}}
           </ix:nonFraction>
           )
          </span>
@@ -2250,13 +2250,13 @@ $HELPER
          Net current assets (liabilities):
         </td>
         <td class="strong total" id="ac60-curr-val">
-         <ix:nonFraction contextRef="CY_END" decimals="0" format="ixt2:numdotdecimal" name="core:NetCurrentAssetsLiabilities" unitRef="GBP">
-          {{formatAmount .BS.NetCurrentAssets}}
+         <ix:nonFraction contextRef="CY_END" decimals="0" format="ixt:numcommadot" name="core:NetCurrentAssetsLiabilities" unitRef="GBP">
+          {{commaNum .BS.NetCurrentAssets}}
          </ix:nonFraction>
         </td>
         <td class="total" id="ac60-prev-val">
-         <ix:nonFraction contextRef="PY_END" decimals="0" format="ixt2:numdotdecimal" name="core:NetCurrentAssetsLiabilities" unitRef="GBP">
-          {{formatAmount .BSPrior.NetCurrentAssets}}
+         <ix:nonFraction contextRef="PY_END" decimals="0" format="ixt:numcommadot" name="core:NetCurrentAssetsLiabilities" unitRef="GBP">
+          {{commaNum .BSPrior.NetCurrentAssets}}
          </ix:nonFraction>
         </td>
        </tr>
@@ -2265,13 +2265,13 @@ $HELPER
          Total assets less current liabilities:
         </td>
         <td class="strong figure" id="ac62-curr-val">
-         <ix:nonFraction contextRef="CY_END" decimals="0" format="ixt2:numdotdecimal" name="core:TotalAssetsLessCurrentLiabilities" unitRef="GBP">
-          {{formatAmount .BS.TotalNetAssets}}
+         <ix:nonFraction contextRef="CY_END" decimals="0" format="ixt:numcommadot" name="core:TotalAssetsLessCurrentLiabilities" unitRef="GBP">
+          {{commaNum .BS.TotalNetAssets}}
          </ix:nonFraction>
         </td>
         <td class="figure" id="ac62-prev-val">
-         <ix:nonFraction contextRef="PY_END" decimals="0" format="ixt2:numdotdecimal" name="core:TotalAssetsLessCurrentLiabilities" unitRef="GBP">
-          {{formatAmount .BSPrior.TotalNetAssets}}
+         <ix:nonFraction contextRef="PY_END" decimals="0" format="ixt:numcommadot" name="core:TotalAssetsLessCurrentLiabilities" unitRef="GBP">
+          {{commaNum .BSPrior.TotalNetAssets}}
          </ix:nonFraction>
         </td>
        </tr>
@@ -2280,13 +2280,13 @@ $HELPER
          Total net assets (liabilities):
         </td>
         <td class="strong total" id="ac68-curr-val">
-         <ix:nonFraction contextRef="CY_END" decimals="0" format="ixt2:numdotdecimal" name="core:NetAssetsLiabilities" unitRef="GBP">
-          {{formatAmount .BS.TotalNetAssets}}
+         <ix:nonFraction contextRef="CY_END" decimals="0" format="ixt:numcommadot" name="core:NetAssetsLiabilities" unitRef="GBP">
+          {{commaNum .BS.TotalNetAssets}}
          </ix:nonFraction>
         </td>
         <td class="total" id="ac68-prev-val">
-         <ix:nonFraction contextRef="PY_END" decimals="0" format="ixt2:numdotdecimal" name="core:NetAssetsLiabilities" unitRef="GBP">
-          {{formatAmount .BSPrior.TotalNetAssets}}
+         <ix:nonFraction contextRef="PY_END" decimals="0" format="ixt:numcommadot" name="core:NetAssetsLiabilities" unitRef="GBP">
+          {{commaNum .BSPrior.TotalNetAssets}}
          </ix:nonFraction>
         </td>
        </tr>
@@ -2295,13 +2295,13 @@ $HELPER
          Capital and reserves:
         </td>
         <td class="strong total" id="ac490-curr-val">
-         <ix:nonFraction contextRef="CY_END" decimals="0" format="ixt2:numdotdecimal" name="core:Equity" unitRef="GBP">
-          {{formatAmount .BS.TotalEquity}}
+         <ix:nonFraction contextRef="CY_END" decimals="0" format="ixt:numcommadot" name="core:Equity" unitRef="GBP">
+          {{commaNum .BS.TotalEquity}}
          </ix:nonFraction>
         </td>
         <td class="total" id="ac490-prev-val">
-         <ix:nonFraction contextRef="PY_END" decimals="0" format="ixt2:numdotdecimal" name="core:Equity" unitRef="GBP">
-          {{formatAmount .BSPrior.TotalEquity}}
+         <ix:nonFraction contextRef="PY_END" decimals="0" format="ixt:numcommadot" name="core:Equity" unitRef="GBP">
+          {{commaNum .BSPrior.TotalEquity}}
          </ix:nonFraction>
         </td>
        </tr>
@@ -2462,7 +2462,7 @@ $HELPER
      <ix:header>
        <ix:references>
          <link:schemaRef xlink:href="https://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01/ct-comp-2024.xsd" xlink:type="simple"/>
-         <link:schemaRef xlink:href="https://xbrl.frc.org.uk/dpl/2024-01-01/dpl-2024-01-01.xsd" xlink:type="simple"/>
+         <link:schemaRef xlink:href="http://xbrl.frc.org.uk/dpl/2024-01-01/dpl-frc-2024-01-01.xsd" xlink:type="simple"/>
       </ix:references>
       <ix:resources xmlns="http://www.xbrl.org/2003/instance" xmlns:iso4217="http://www.xbrl.org/2003/iso4217" xmlns:ixt="http://www.xbrl.org/inlineXbrL/transformation/2011-07-31" xmlns:xlink="http://www.w3.org/1999/xlink">
        <context id="PoAStart">
@@ -3023,7 +3023,7 @@ $HELPER
        </td>
        <td class="figure">
         <ix:nonFraction contextRef="CY_Duration" decimals="0" format="ixt:numcommadot" name="uk-gaap-core:GrossProfitLoss" unitRef="GBP">
-         {{formatAmount .Comp.GrossProfit}}
+         {{commaNum .Comp.GrossProfit}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3071,7 +3071,7 @@ $HELPER
        </td>
        <td class="figure">
         <ix:nonFraction contextRef="CY_DetailedAnalysis_Item40" decimals="0" format="ixt:numcommadot" name="dpl-core:BankInterestSimilarIncomeReceivable" unitRef="GBP">
-         {{formatAmount .Comp.InterestReceived}}
+         {{commaNum .Comp.InterestReceived}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3091,7 +3091,7 @@ $HELPER
        </td>
        <td class="figure">
         <ix:nonFraction contextRef="CY_Duration" decimals="0" format="ixt:numcommadot" name="uk-gaap-core:TurnoverRevenue" unitRef="GBP">
-         {{formatAmount .Comp.GrossProfit}}
+         {{commaNum .Comp.GrossProfit}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3123,7 +3123,7 @@ $HELPER
        </td>
        <td class="strong figure">
         <ix:nonFraction contextRef="CY_Duration" decimals="0" format="ixt:numcommadot" name="uk-gaap-core:GrossProfitLoss" unitRef="GBP">
-         {{formatAmount .Comp.GrossProfit}}
+         {{commaNum .Comp.GrossProfit}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3177,7 +3177,7 @@ $HELPER
        </td>
        <td class="figure" colspan="2">
         <ix:nonFraction contextRef="CY_ExpenseType_AdminExpenses" decimals="0" format="ixt:numcommadot" name="uk-direp:CompanyContributionsToMoneyPurchasePlansDirectors" unitRef="GBP">
-         {{formatAmount .Comp.DirectorsPension}}
+         {{commaNum .Comp.DirectorsPension}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3187,7 +3187,7 @@ $HELPER
        </td>
        <td class="figure" colspan="2">
         <ix:nonFraction contextRef="CY_ExpenseType_AdminExpenses" decimals="0" format="ixt:numcommadot" name="uk-direp:SalariesFeesDirectors" unitRef="GBP">
-         {{formatAmount .Comp.DirectorsRemuneration}}
+         {{commaNum .Comp.DirectorsRemuneration}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3207,7 +3207,7 @@ $HELPER
        </td>
        <td class="figure" colspan="2">
         <ix:nonFraction contextRef="CY_Duration" decimals="0" format="ixt:numcommadot" name="dpl-core:BankCharges" unitRef="GBP">
-         {{formatAmount .Comp.BankCharges}}
+         {{commaNum .Comp.BankCharges}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3217,7 +3217,7 @@ $HELPER
        </td>
        <td class="figure" colspan="2">
         <ix:nonFraction contextRef="CY_Duration" decimals="0" format="ixt:numcommadot" name="uk-gaap-core:InsuranceCosts" unitRef="GBP">
-         {{formatAmount .Comp.Insurance}}
+         {{commaNum .Comp.Insurance}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3227,7 +3227,7 @@ $HELPER
        </td>
        <td class="figure" colspan="2">
         <ix:nonFraction contextRef="CY_Duration" decimals="0" format="ixt:numcommadot" name="dpl-core:TravelSubsistenceCosts" unitRef="GBP">
-         {{formatAmount .Comp.TravelSubsistence}}
+         {{commaNum .Comp.TravelSubsistence}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3237,7 +3237,7 @@ $HELPER
        </td>
        <td class="figure" colspan="2">
         <ix:nonFraction contextRef="CY_Duration" decimals="0" format="ixt:numcommadot" name="dpl-core:OtherOperationalAdministrationCosts" unitRef="GBP">
-         {{formatAmount .Comp.AdminExpenses}}
+         {{commaNum .Comp.AdminExpenses}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3247,7 +3247,7 @@ $HELPER
        </td>
        <td class="figure" colspan="2">
         <ix:nonFraction contextRef="CY_ExpenseType_AdminExpenses" decimals="0" format="ixt:numcommadot" name="dpl-core:OtherCosts" unitRef="GBP">
-         {{formatAmount .Comp.SundryExpenses}}
+         {{commaNum .Comp.SundryExpenses}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3261,7 +3261,7 @@ $HELPER
         Total expenses:
        </td>
        <td class="figure">
-        {{formatAmount .Comp.TotalExpenses}}
+        {{commaNum .Comp.TotalExpenses}}
        </td>
       </tr>
      </table>
@@ -3769,7 +3769,7 @@ $HELPER
        </td>
        <td class="figure strong">
         <ix:nonFraction contextRef="CY_Trade_Duration" decimals="0" format="ixt:numcommadot" name="ct-comp:ProfitLossPerAccounts" unitRef="GBP">
-         {{formatAmount .Comp.ProfitBeforeTax}}
+         {{commaNum .Comp.ProfitBeforeTax}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3784,7 +3784,7 @@ $HELPER
        </td>
        <td class="figure" colspan="2">
         <ix:nonFraction contextRef="CY_Trade_Duration" decimals="0" format="ixt:numcommadot" name="ct-comp:AdjustmentsLossOrProfitOnSale" unitRef="GBP">
-         {{formatAmount .Comp.LossOnSaleOfFixedAssets}}
+         {{commaNum .Comp.LossOnSaleOfFixedAssets}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3799,7 +3799,7 @@ $HELPER
        </td>
        <td class="figure" colspan="2">
         <ix:nonFraction contextRef="CY_Trade_Duration" decimals="0" format="ixt:numcommadot" name="ct-comp:AdjustmentsNon-tradingLoanRelationshipCreditsPerAccounts" unitRef="GBP">
-         {{formatAmount .Comp.NonTradeInterestReceived}}
+         {{commaNum .Comp.NonTradeInterestReceived}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3824,7 +3824,7 @@ $HELPER
        </td>
        <td class="figure strong">
         <ix:nonFraction contextRef="CY_Trade_Duration" decimals="0" format="ixt:numcommadot" name="ct-comp:AdjustedProfitForThePeriod" unitRef="GBP">
-         {{formatAmount .Comp.AdjustedTradingProfit}}
+         {{commaNum .Comp.AdjustedTradingProfit}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3925,7 +3925,7 @@ $HELPER
        </td>
        <td class="figure">
         <ix:nonFraction contextRef="CY_Comps_Duration" decimals="0" format="ixt:numcommadot" name="ct-comp:AdjustedTradingProfitOfThisPeriod" unitRef="GBP">
-         {{formatAmount .Comp.AdjustedTradingProfit}}
+         {{commaNum .Comp.AdjustedTradingProfit}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3935,7 +3935,7 @@ $HELPER
        </td>
        <td class="figure">
         <ix:nonFraction contextRef="CY_Comps_Duration" decimals="0" format="ixt:numcommadot" name="ct-comp:NetTradingProfits" unitRef="GBP">
-         {{formatAmount .Comp.NetTradingProfits}}
+         {{commaNum .Comp.NetTradingProfits}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3945,7 +3945,7 @@ $HELPER
        </td>
        <td class="figure">
         <ix:nonFraction contextRef="CY_Comps_Duration" decimals="0" format="ixt:numcommadot" name="ct-comp:ProfitsAndGainsFromNon-tradingLoanRelationships" unitRef="GBP">
-         {{formatAmount .Comp.ProfitsFromNonTradingLoan}}
+         {{commaNum .Comp.ProfitsFromNonTradingLoan}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3963,7 +3963,7 @@ $HELPER
        </td>
        <td class="figure">
         <ix:nonFraction contextRef="CY_Comps_Duration" decimals="0" format="ixt:numcommadot" name="ct-comp:ProfitsBeforeOtherDeductionsAndReliefs" unitRef="GBP">
-         {{formatAmount .Comp.ProfitsBeforeOtherDeductions}}
+         {{commaNum .Comp.ProfitsBeforeOtherDeductions}}
         </ix:nonFraction>
        </td>
       </tr>
@@ -3983,7 +3983,7 @@ $HELPER
        </td>
        <td class="figure strong">
         <ix:nonFraction contextRef="CY_Comps_Duration" decimals="0" format="ixt:numcommadot" name="ct-comp:TotalProfitsChargeableToCorporationTax" unitRef="GBP">
-         {{formatAmount .Comp.TotalProfitsChargeable}}
+         {{commaNum .Comp.TotalProfitsChargeable}}
         </ix:nonFraction>
        </td>
       </tr>
