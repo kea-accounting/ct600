@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"net/http"
 
 	"kea-api/internal/models"
@@ -52,6 +53,52 @@ func (api *API) HandlePreviewCHAccounts(w http.ResponseWriter, r *http.Request) 
 	view.IncludePL = includePL
 
 	html, err := api.Renderer.GenerateCHAccountsHTML(&view)
+	if err != nil {
+		http.Error(w, "template render error: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/xhtml+xml; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(html))
+}
+
+// HandlePreviewIXBRL accepts a JSON request with company financial data and
+// returns a fully rendered iXBRL HTML document.  This endpoint is useful for
+// testing iXBRL generation with arbitrary data without going through the full
+// filing pipeline.
+//
+// POST /preview/ixbrl
+func (api *API) HandlePreviewIXBRL(w http.ResponseWriter, r *http.Request) {
+	var payload models.AccountsView
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "invalid_request", Message: err.Error()},
+		})
+		return
+	}
+
+	if payload.CompanyName == "" {
+		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "invalid_request", Message: "company_name is required"},
+		})
+		return
+	}
+
+	if payload.CT600 == nil {
+		payload.CT600 = &models.CT600Data{}
+	}
+	if payload.Comp.TotalProfitsChargeable > 0 {
+		err := service.CalculateCT600Tax(payload.Dates.PeriodStart, payload.Dates.PeriodEnd, payload.Comp.TotalProfitsChargeable, payload.CT600)
+		if err != nil {
+			http.Error(w, "tax calculation error: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+
+	html, err := api.Renderer.GenerateAccountsHTML(&payload)
 	if err != nil {
 		http.Error(w, "template render error: "+err.Error(), http.StatusInternalServerError)
 		return

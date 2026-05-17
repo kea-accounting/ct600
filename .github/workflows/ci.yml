@@ -32,6 +32,22 @@ jobs:
         run: |
           go tool cover -func=coverage.out
 
+  # ── End-to-end API tests ──────────────────────────────────────────────────
+  e2e:
+    name: E2E API Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run E2E tests
+        run: go test -v ./tests/e2e/...
+
   # ── iXBRL render + Arelle validation ──────────────────────────────────────
   validate-ixbrl:
     name: iXBRL Validation (Arelle)

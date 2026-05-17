@@ -32,8 +32,8 @@ func TestAccountsView_JSON(t *testing.T) {
 	b, err := json.Marshal(view)
 	require.NoError(t, err)
 
-	assert.Contains(t, string(b), `"CompanyName":"Test View Company"`)
-	assert.Contains(t, string(b), `"Turnover":50000`)
-	assert.Contains(t, string(b), `"FixedAssets":10000`)
-	assert.Contains(t, string(b), `"GrossProfit":45000`)
+	assert.Contains(t, string(b), `"company_name":"Test View Company"`)
+	assert.Contains(t, string(b), `"turnover":50000`)
+	assert.Contains(t, string(b), `"fixed_assets":10000`)
+	assert.Contains(t, string(b), `"gross_profit":45000`)
 }

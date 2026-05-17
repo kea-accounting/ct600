@@ -5,141 +5,86 @@ package models
 // date-format variants are pre-computed by BuildAccountsView so the template
 // itself stays logic-free.
 type AccountsView struct {
-	// Company identity
-	CompanyName   string
-	CompanyNumber string
-	UTR           string
-
-	// Filing metadata
-	FiledAt string
-
-	// Registered office address
-	Address *Address
-
-	// Principal activities and dormancy
-	PrincipalActivities string
-	IsDormant           bool
-	IsPartnerInFirm     bool
-
-	// Director who signed the accounts
-	DirectorName   string
-	DirectorStatus string
-
-	// Pre-computed approval date string (e.g. "8 January 2026")
-	ApprovalDate string
-
-	// Period dates in the various formats required by the template
-	Dates AccountsDateFields
-
-	// Profit and Loss – current year and prior year
-	PL      PLView
-	PLPrior PLView
-
-	// Balance sheet – current year-end and prior year-end
-	BS      BSView
-	BSPrior BSView
-
-	// Average number of employees during the period
-	AverageEmployees int
-
-	// Off-balance-sheet disclosure note (note 2)
-	OffBalanceSheetDisclosure string
-
-	// Computations section
-	Comp ComputationsView
-
-	// Full CT600 Data for rendering the CT600 section
-	CT600 *CT600Data
-
-	// IncludePL controls whether the Profit and Loss section is rendered in the
-	// Companies House accounts template (ch_accounts.html).  The Balance Sheet
-	// is always included; P&L is optional.
-	IncludePL bool
-
-	// ProductID is the name of the production software, used in the
-	// uk-bus:NameProductionSoftware iXBRL tag.
-	ProductID string
+	CompanyName         string             `json:"company_name"`
+	CompanyNumber       string             `json:"company_number"`
+	UTR                 string             `json:"utr"`
+	FiledAt             string             `json:"filed_at"`
+	Address             *Address           `json:"address,omitempty"`
+	PrincipalActivities string             `json:"principal_activities"`
+	IsDormant           bool               `json:"is_dormant"`
+	IsPartnerInFirm     bool               `json:"is_partner_in_firm"`
+	DirectorName        string             `json:"director_name"`
+	DirectorStatus      string             `json:"director_status"`
+	ApprovalDate        string             `json:"approval_date"`
+	Dates               AccountsDateFields `json:"dates"`
+	PL                  PLView             `json:"pl"`
+	PLPrior             PLView             `json:"pl_prior"`
+	BS                  BSView             `json:"bs"`
+	BSPrior             BSView             `json:"bs_prior"`
+	AverageEmployees    int                `json:"average_employees"`
+	OffBalanceSheetDisclosure string        `json:"off_balance_sheet_disclosure"`
+	Comp                ComputationsView   `json:"comp"`
+	CT600               *CT600Data         `json:"ct600,omitempty"`
+	IncludePL           bool               `json:"include_pl"`
+	ProductID           string             `json:"product_id"`
 }
 
 // AccountsDateFields carries every date-format variant that the template needs.
 type AccountsDateFields struct {
-	// ISO (YYYY-MM-DD) – used in xbrli:startDate / xbrli:endDate elements
-	PeriodStart    string
-	PeriodEnd      string
-	PriorYearStart string
-	PriorYearEnd   string
-
-	// ixt2:datedaymonthyear (D.M.YY, no leading zeros)
-	PeriodStartShort string // e.g. "1.12.24"
-	PeriodEndShort   string // e.g. "30.11.25"
-
-	// ixt:datelonguk (DD Month YYYY)
-	PeriodStartLong string // e.g. "01 December 2024"
-	PeriodEndLong   string // e.g. "30 November 2025"
-
-	// ixt2:datedaymonthyearen (D Month YYYY, no leading zero on day)
-	PeriodEndEN string // e.g. "30 November 2025"
-
-	// DD/MM/YYYY – used in the computations section headers
-	PeriodStartSlash string // e.g. "01/12/2024"
-	PeriodEndSlash   string // e.g. "30/11/2025"
-
-	// DDMMYYYY – 8-digit compact format used in the CT600 date boxes (30, 35)
-	PeriodStartCT600 string // e.g. "01122024"
-	PeriodEndCT600   string // e.g. "30112025"
-
-	// Four-digit year labels used in table column headings
-	CurrentYear string // e.g. "2025"
-	PriorYear   string // e.g. "2024"
+	PeriodStart      string `json:"period_start"`
+	PeriodEnd        string `json:"period_end"`
+	PriorYearStart   string `json:"prior_year_start"`
+	PriorYearEnd     string `json:"prior_year_end"`
+	PeriodStartShort string `json:"period_start_short"`
+	PeriodEndShort   string `json:"period_end_short"`
+	PeriodStartLong  string `json:"period_start_long"`
+	PeriodEndLong    string `json:"period_end_long"`
+	PeriodEndEN      string `json:"period_end_en"`
+	PeriodStartSlash string `json:"period_start_slash"`
+	PeriodEndSlash   string `json:"period_end_slash"`
+	PeriodStartCT600 string `json:"period_start_ct600"`
+	PeriodEndCT600   string `json:"period_end_ct600"`
+	CurrentYear      string `json:"current_year"`
+	PriorYear        string `json:"prior_year"`
 }
 
-// PLView holds the profit-and-loss figures for one accounting period.
 type PLView struct {
-	Turnover               float64
-	OtherIncome            float64
-	StaffCosts             float64
-	OtherOperatingExpenses float64
-	TaxCharge              float64
-	ProfitForPeriod        float64 // derived
+	Turnover               float64 `json:"turnover"`
+	OtherIncome            float64 `json:"other_income"`
+	StaffCosts             float64 `json:"staff_costs"`
+	OtherOperatingExpenses float64 `json:"other_operating_expenses"`
+	TaxCharge              float64 `json:"tax_charge"`
+	ProfitForPeriod        float64 `json:"profit_for_period"`
 }
 
-// BSView holds the balance sheet figures for one year-end date.
 type BSView struct {
-	FixedAssets            float64
-	CurrentAssets          float64
-	CreditorsWithinOneYear float64
-	NetCurrentAssets       float64 // derived
-	TotalNetAssets         float64 // derived
-	TotalEquity            float64 // derived
+	FixedAssets            float64 `json:"fixed_assets"`
+	CurrentAssets          float64 `json:"current_assets"`
+	CreditorsWithinOneYear float64 `json:"creditors_within_one_year"`
+	NetCurrentAssets       float64 `json:"net_current_assets"`
+	TotalNetAssets         float64 `json:"total_net_assets"`
+	TotalEquity            float64 `json:"total_equity"`
 }
 
-// ComputationsView holds all figures for the computations section of the document.
 type ComputationsView struct {
-	// Detailed P&L summary
-	GrossProfit      float64
-	InterestReceived float64
-
-	// Expense detail
-	DirectorsPension      float64
-	DirectorsRemuneration float64
-	BankCharges           float64
-	Insurance             float64
-	TravelSubsistence     float64
-	AdminExpenses         float64
-	SundryExpenses        float64
-	TotalExpenses         float64 // derived
-
-	// Adjustments to arrive at taxable profit
-	ProfitBeforeTax          float64
-	LossOnSaleOfFixedAssets  float64
-	NonTradeInterestReceived float64
-	NetCapitalAllowances     float64
-	AdjustedTradingProfit    float64
-
-	// Figures transferred to CT600
-	NetTradingProfits            float64
-	ProfitsFromNonTradingLoan    float64
-	ProfitsBeforeOtherDeductions float64
-	QualifyingDonations          float64 // derived from CT600
-	TotalProfitsChargeable       float64
+	GrossProfit              float64 `json:"gross_profit"`
+	InterestReceived         float64 `json:"interest_received"`
+	DirectorsPension         float64 `json:"directors_pension"`
+	DirectorsRemuneration    float64 `json:"directors_remuneration"`
+	BankCharges              float64 `json:"bank_charges"`
+	Insurance                float64 `json:"insurance"`
+	TravelSubsistence        float64 `json:"travel_subsistence"`
+	AdminExpenses            float64 `json:"admin_expenses"`
+	SundryExpenses           float64 `json:"sundry_expenses"`
+	TotalExpenses            float64 `json:"total_expenses"`
+	ProfitBeforeTax          float64 `json:"profit_before_tax"`
+	LossOnSaleOfFixedAssets  float64 `json:"loss_on_sale_of_fixed_assets"`
+	NonTradeInterestReceived float64 `json:"non_trade_interest_received"`
+	NetCapitalAllowances     float64 `json:"net_capital_allowances"`
+	AdjustedTradingProfit    float64 `json:"adjusted_trading_profit"`
+	NetTradingProfits        float64 `json:"net_trading_profits"`
+	ProfitsFromNonTradingLoan float64 `json:"profits_from_non_trading_loan"`
+	ProfitsBeforeOtherDeductions float64 `json:"profits_before_other_deductions"`
+	QualifyingDonations      float64 `json:"qualifying_donations"`
+	TotalProfitsChargeable   float64 `json:"total_profits_chargeable"`
 }
