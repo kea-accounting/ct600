@@ -15,7 +15,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			PeriodEnd:     "2025-03-31",
+			Period:        models.Period{End: "2025-03-31"},
 			Financials: &models.Financials{
 				ProfitAndLoss: &models.ProfitAndLoss{
 					Turnover: &turnover,
@@ -66,7 +66,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			PeriodEnd:     "2025-03-31",
+			Period:        models.Period{End: "2025-03-31"},
 			Financials: &models.Financials{
 				ProfitAndLoss: &models.ProfitAndLoss{},
 			},
@@ -94,7 +94,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			PeriodEnd:     "2025-03-31",
+			Period:        models.Period{End: "2025-03-31"},
 		}
 
 		ctData := &models.CT600Data{}
@@ -114,7 +114,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			PeriodEnd:     "2025-03-31",
+			Period:        models.Period{End: "2025-03-31"},
 		}
 
 		result, err := BuildGovTalkMessage(payload, nil, "")
@@ -137,7 +137,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			PeriodEnd:     "2025-03-31",
+			Period:        models.Period{End: "2025-03-31"},
 		}
 
 		result, err := BuildGovTalkMessage(payload, nil, "")
@@ -156,8 +156,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			PeriodEnd:     "2025-03-31",
-			Period:        &models.Period{Start: "2024-04-01"},
+			Period:        models.Period{Start: "2024-04-01", End: "2025-03-31"},
 		}
 
 		result, err := BuildGovTalkMessage(payload, nil, "")
@@ -176,7 +175,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			PeriodEnd:     "2025-03-31",
+			Period:        models.Period{End: "2025-03-31"},
 			Financials: &models.Financials{
 				ProfitAndLoss: &models.ProfitAndLoss{
 					Turnover: &turnover,
@@ -203,7 +202,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			PeriodEnd:     "2025-03-31",
+			Period:        models.Period{End: "2025-03-31"},
 			Financials: &models.Financials{
 				ProfitAndLoss: &models.ProfitAndLoss{
 					Turnover: &turnover,
@@ -247,7 +246,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			PeriodEnd:     "2025-03-31",
+			Period:        models.Period{End: "2025-03-31"},
 		}
 
 		ctData := &models.CT600Data{}
@@ -268,7 +267,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 	t.Run("builds sandbox message without UTR", func(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
-			PeriodEnd:     "2025-03-31",
+			Period:        models.Period{End: "2025-03-31"},
 		}
 
 		ctData := &models.CT600Data{}
@@ -289,7 +288,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			PeriodEnd:     "2025-03-31",
+			Period:        models.Period{End: "2025-03-31"},
 		}
 
 		ctData := &models.CT600Data{}
@@ -312,7 +311,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			PeriodEnd:     "2025-03-31",
+			Period:        models.Period{End: "2025-03-31"},
 		}
 
 		ctData := &models.CT600Data{}
@@ -338,7 +337,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			PeriodEnd:     "2025-03-31",
+			Period:        models.Period{End: "2025-03-31"},
 		}
 
 		ctData := &models.CT600Data{}
@@ -360,7 +359,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			PeriodEnd:     "2025-03-31",
+			Period:        models.Period{End: "2025-03-31"},
 		}
 
 		result, err := BuildSandboxGovTalkMessage(payload, nil, "", nil)
@@ -388,7 +387,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			PeriodEnd:     "2025-03-31",
+			Period:        models.Period{End: "2025-03-31"},
 		}
 
 		result, err := BuildSandboxGovTalkMessage(payload, ctData, "", nil)

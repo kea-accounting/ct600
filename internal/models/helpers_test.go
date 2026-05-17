@@ -76,19 +76,21 @@ func TestMapToTrialBalance(t *testing.T) {
 func TestBuildAccountsView(t *testing.T) {
 	t.Run("invalid period end returns error", func(t *testing.T) {
 		req := AccountsRequest{
-			PeriodEnd: "invalid-date",
+			Period: Period{
+				End: "invalid-date",
+			},
 		}
 
 		_, err := BuildAccountsView(req)
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), "invalid period_end")
+		assert.Contains(t, err.Error(), "invalid period.end")
 	})
 
 	t.Run("invalid period start returns error", func(t *testing.T) {
 		req := AccountsRequest{
-			PeriodEnd: "2023-12-31",
-			Period: &Period{
+			Period: Period{
 				Start: "invalid-date",
+				End:   "2023-12-31",
 			},
 		}
 
@@ -99,9 +101,9 @@ func TestBuildAccountsView(t *testing.T) {
 
 	t.Run("generates correct dates with explicit start", func(t *testing.T) {
 		req := AccountsRequest{
-			PeriodEnd: "2023-12-31",
-			Period: &Period{
+			Period: Period{
 				Start: "2023-01-01",
+				End:   "2023-12-31",
 			},
 		}
 
@@ -132,7 +134,9 @@ func TestBuildAccountsView(t *testing.T) {
 
 	t.Run("generates correct dates with implicit start", func(t *testing.T) {
 		req := AccountsRequest{
-			PeriodEnd: "2023-12-31",
+			Period: Period{
+				End: "2023-12-31",
+			},
 		}
 
 		view, err := BuildAccountsView(req)
@@ -146,7 +150,9 @@ func TestBuildAccountsView(t *testing.T) {
 
 	t.Run("handles declarant properly", func(t *testing.T) {
 		req := AccountsRequest{
-			PeriodEnd: "2023-12-31",
+			Period: Period{
+				End: "2023-12-31",
+			},
 			Declarant: &Declarant{
 				Name:   "John Doe",
 				Status: "Director",
@@ -162,7 +168,9 @@ func TestBuildAccountsView(t *testing.T) {
 
 	t.Run("handles approval date fallback", func(t *testing.T) {
 		req := AccountsRequest{
-			PeriodEnd: "2023-12-31",
+			Period: Period{
+				End: "2023-12-31",
+			},
 		}
 
 		view, err := BuildAccountsView(req)
@@ -174,7 +182,9 @@ func TestBuildAccountsView(t *testing.T) {
 
 	t.Run("handles explicit approval date formatting", func(t *testing.T) {
 		req := AccountsRequest{
-			PeriodEnd:    "2023-12-31",
+			Period: Period{
+				End: "2023-12-31",
+			},
 			ApprovalDate: "2024-03-15",
 		}
 
@@ -186,7 +196,9 @@ func TestBuildAccountsView(t *testing.T) {
 
 	t.Run("computes financials views accurately", func(t *testing.T) {
 		req := AccountsRequest{
-			PeriodEnd: "2023-12-31",
+			Period: Period{
+				End: "2023-12-31",
+			},
 			Financials: &Financials{
 				AverageEmployees: ptrInt(5),
 				ProfitAndLoss: &ProfitAndLoss{
@@ -242,7 +254,9 @@ func TestBuildAccountsView(t *testing.T) {
 
 	t.Run("computes explicit profit for prior year", func(t *testing.T) {
 		req := AccountsRequest{
-			PeriodEnd: "2023-12-31",
+			Period: Period{
+				End: "2023-12-31",
+			},
 			Financials: &Financials{
 				BalanceSheet: &BalanceSheet{
 					PriorYear: &PriorYear{
@@ -260,7 +274,9 @@ func TestBuildAccountsView(t *testing.T) {
 
 	t.Run("computes computations view correctly", func(t *testing.T) {
 		req := AccountsRequest{
-			PeriodEnd: "2023-12-31",
+			Period: Period{
+				End: "2023-12-31",
+			},
 			Financials: &Financials{
 				ProfitAndLoss: &ProfitAndLoss{
 					Turnover:               ptrFloat64(5000.0),
@@ -310,7 +326,9 @@ func TestBuildAccountsView(t *testing.T) {
 
 	t.Run("handles defaults for activities and off-balance sheet", func(t *testing.T) {
 		req := AccountsRequest{
-			PeriodEnd: "2023-12-31",
+			Period: Period{
+				End: "2023-12-31",
+			},
 		}
 
 		view, err := BuildAccountsView(req)
@@ -322,7 +340,9 @@ func TestBuildAccountsView(t *testing.T) {
 
 	t.Run("handles explicit principal activities", func(t *testing.T) {
 		req := AccountsRequest{
-			PeriodEnd:           "2023-12-31",
+			Period: Period{
+				End: "2023-12-31",
+			},
 			PrincipalActivities: "Software development",
 		}
 

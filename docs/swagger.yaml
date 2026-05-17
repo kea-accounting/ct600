@@ -1,5 +1,21 @@
 basePath: /
 definitions:
+  internal_api.PrefillRequest:
+    properties:
+      company_number:
+        type: string
+    type: object
+  internal_api.PrefillResponse:
+    properties:
+      address:
+        $ref: '#/definitions/kea-api_internal_models.Address'
+      company_name:
+        type: string
+      principal_activities:
+        type: string
+      prior_year:
+        $ref: '#/definitions/kea-api_internal_models.PriorYear'
+    type: object
   kea-api_internal_models.AboutThisReturn:
     properties:
       attached_accounts_and_computations_for_different_period:
@@ -61,14 +77,14 @@ definitions:
         $ref: '#/definitions/kea-api_internal_models.Financials'
       first_year:
         type: boolean
+      include_pl:
+        type: boolean
       is_dormant:
         type: boolean
       is_partner_in_firm:
         type: boolean
       period:
         $ref: '#/definitions/kea-api_internal_models.Period'
-      period_end:
-        type: string
       principal_activities:
         type: string
       utr:
@@ -198,8 +214,6 @@ definitions:
         type: boolean
       period:
         $ref: '#/definitions/kea-api_internal_models.Period'
-      period_end:
-        type: string
       utr:
         type: string
     type: object
@@ -957,6 +971,8 @@ definitions:
     type: object
   kea-api_internal_models.Period:
     properties:
+      end:
+        type: string
       start:
         type: string
     type: object
@@ -1290,6 +1306,36 @@ paths:
       summary: Create Accounts Filing
       tags:
       - Filings
+  /filings/ch-accounts:
+    post:
+      consumes:
+      - application/json
+      description: Create a new Companies House accounts filing. Renders the accounts
+      parameters:
+      - description: Companies House Accounts Filing Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/kea-api_internal_models.AccountsRequest'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+      summary: Create Companies House Accounts Filing
+      tags:
+      - Filings
   /filings/ct600:
     post:
       consumes:
@@ -1331,4 +1377,40 @@ paths:
       summary: Health Check
       tags:
       - System
+  /prefill:
+    post:
+      consumes:
+      - application/json
+      description: Fetches structural company data and prior year financials from
+        Companies House.
+      parameters:
+      - description: Prefill Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api.PrefillRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_api.PrefillResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+      summary: Fetch Prefill Data
+      tags:
+      - Prefill
 swagger: "2.0"

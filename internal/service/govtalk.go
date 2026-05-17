@@ -275,7 +275,7 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 			GovTalkKey{Type: "UTR", Value: payload.UTR},
 		)
 	}
-	msg.Body.IRenvelope.IRheader.PeriodEnd = payload.PeriodEnd
+	msg.Body.IRenvelope.IRheader.PeriodEnd = payload.Period.End
 	msg.Body.IRenvelope.IRheader.DefaultCurrency = "GBP"
 	msg.Body.IRenvelope.IRheader.Manifest.Contains.Reference.Namespace = "http://www.govtalk.gov.uk/taxation/CT/5"
 	msg.Body.IRenvelope.IRheader.Manifest.Contains.Reference.SchemaVersion = "2022-v1.99"
@@ -298,11 +298,11 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 	msg.Body.IRenvelope.TaxReturn.CompanyInformation.Reference = payload.UTR
 
 	// PeriodCovered
-	if payload.Period != nil && payload.Period.Start != "" {
+	if payload.Period.Start != "" {
 		msg.Body.IRenvelope.TaxReturn.CompanyInformation.PeriodCovered.From = payload.Period.Start
 	}
-	if payload.PeriodEnd != "" {
-		msg.Body.IRenvelope.TaxReturn.CompanyInformation.PeriodCovered.To = payload.PeriodEnd
+	if payload.Period.End != "" {
+		msg.Body.IRenvelope.TaxReturn.CompanyInformation.PeriodCovered.To = payload.Period.End
 	}
 
 	// ReturnInfoSummary – default to no accounts/computations unless iXBRL provided
@@ -328,10 +328,10 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 
 	// Tax calculation (simplified: 19% rate for FY 2021)
 	financialYear := "2021"
-	if payload.PeriodEnd != "" {
+	if payload.Period.End != "" {
 		// Extract year from period end
-		if len(payload.PeriodEnd) >= 4 {
-			financialYear = payload.PeriodEnd[:4]
+		if len(payload.Period.End) >= 4 {
+			financialYear = payload.Period.End[:4]
 		}
 	}
 	taxRate := 19.0

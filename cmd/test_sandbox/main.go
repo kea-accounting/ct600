@@ -130,8 +130,7 @@ func main() {
 		CompanyNumber:       "12345678",
 		CompanyName:         companyName,
 		UTR:                 utr,
-		PeriodEnd:           periodEnd,
-		Period:              &models.Period{Start: periodStart},
+		Period:              models.Period{Start: periodStart, End: periodEnd},
 		PrincipalActivities: "Software development",
 		Financials:          financials,
 		CT600:               ct600Data,
@@ -174,8 +173,7 @@ func main() {
 	payload := models.CT600Request{
 		CompanyNumber: "12345678",
 		UTR:           utr,
-		PeriodEnd:     periodEnd,
-		Period:        &models.Period{Start: periodStart},
+		Period:        models.Period{Start: periodStart, End: periodEnd},
 		Credentials: models.Credentials{
 			GovernmentGatewayID:       gatewayUserID,
 			GovernmentGatewayPassword: gatewayPassword,

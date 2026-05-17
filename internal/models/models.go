@@ -21,7 +21,8 @@ type Credentials struct {
 }
 
 type Period struct {
-	Start string `json:"start,omitempty"`
+	Start string `json:"start"`
+	End   string `json:"end"`
 }
 
 type Declarant struct {
@@ -151,9 +152,8 @@ type AccountsComputations struct {
 type CT600Request struct {
 	CompanyNumber string      `json:"company_number"`
 	UTR           string      `json:"utr"`
-	PeriodEnd     string      `json:"period_end"`
+	Period        Period      `json:"period"`
 	Credentials   Credentials `json:"credentials"`
-	Period        *Period     `json:"period,omitempty"`
 	Declarant     *Declarant  `json:"declarant,omitempty"`
 	DryRun        bool        `json:"dry_run,omitempty"`
 	FirstYear     bool        `json:"first_year,omitempty"`
@@ -168,9 +168,8 @@ type AccountsRequest struct {
 	IsDormant           bool        `json:"is_dormant,omitempty"`
 	IsPartnerInFirm     bool        `json:"is_partner_in_firm,omitempty"`
 	UTR                 string      `json:"utr,omitempty"`
-	PeriodEnd           string      `json:"period_end"`
+	Period              Period      `json:"period"`
 	Credentials         Credentials `json:"credentials"`
-	Period              *Period     `json:"period,omitempty"`
 	Declarant           *Declarant  `json:"declarant,omitempty"`
 	Address             *Address    `json:"address,omitempty"`
 	PrincipalActivities string      `json:"principal_activities,omitempty"`

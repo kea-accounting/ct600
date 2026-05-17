@@ -14,7 +14,10 @@ import (
 var validCT600Payload = []byte(`{
 	"company_number": "12345678",
 	"utr": "1234567890",
-	"period_end": "2025-03-31",
+	"period": {
+		"start": "2024-04-01",
+		"end": "2025-03-31"
+	},
 	"credentials": {
 		"government_gateway_id": "123",
 		"government_gateway_password": "456"
@@ -42,7 +45,10 @@ func Test_CreateCT600_Sandbox_AcceptedImmediate(t *testing.T) {
 	magicPayload := []byte(`{
 		"company_number": "00000005",
 		"utr": "1234567890",
-		"period_end": "2025-03-31",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
 		"credentials": {}
 	}`)
 	req := httptest.NewRequest(http.MethodPost, "/filings/ct600", bytes.NewBuffer(magicPayload))
@@ -60,7 +66,10 @@ func Test_CreateCT600_Sandbox_TimeoutError(t *testing.T) {
 	magicPayload := []byte(`{
 		"company_number": "00000004",
 		"utr": "1234567890",
-		"period_end": "2025-03-31",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
 		"credentials": {}
 	}`)
 	req := httptest.NewRequest(http.MethodPost, "/filings/ct600", bytes.NewBuffer(magicPayload))
@@ -78,7 +87,10 @@ func Test_DryRun_CT600(t *testing.T) {
 	dryRunPayload := []byte(`{
 		"company_number": "12345678",
 		"utr": "1234567890",
-		"period_end": "2025-03-31",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
 		"credentials": {},
 		"dry_run": true
 	}`)
@@ -112,7 +124,10 @@ func Disabled_Test_CreateCT600_Validation_Error(t *testing.T) {
 	// Missing required company_number
 	missingFieldsPayload := []byte(`{
 		"utr": "1234567890",
-		"period_end": "2025-03-31",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
 		"credentials": {}
 	}`)
 	req := httptest.NewRequest(http.MethodPost, "/filings/ct600", bytes.NewBuffer(missingFieldsPayload))
@@ -129,7 +144,10 @@ func Disabled_Test_CreateCT600_Validation_Error(t *testing.T) {
 func Test_CreateAccounts_Live(t *testing.T) {
 	validAccountsPayload := []byte(`{
 		"company_number": "12345678",
-		"period_end": "2025-03-31",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
 		"credentials": {
 			"government_gateway_id": "123",
 			"government_gateway_password": "456"
@@ -161,7 +179,10 @@ func Test_CreateAccounts_Bad_Request(t *testing.T) {
 
 func Disabled_Test_CreateAccounts_Validation_Error(t *testing.T) {
 	missingFieldsPayload := []byte(`{
-		"period_end": "2025-03-31",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
 		"credentials": {}
 	}`)
 	req := httptest.NewRequest(http.MethodPost, "/filings/accounts", bytes.NewBuffer(missingFieldsPayload))
@@ -178,7 +199,10 @@ func Disabled_Test_CreateAccounts_Validation_Error(t *testing.T) {
 func Test_CreateAccounts_DryRun(t *testing.T) {
 	dryRunPayload := []byte(`{
 		"company_number": "12345678",
-		"period_end": "2025-03-31",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
 		"credentials": {},
 		"dry_run": true
 	}`)
@@ -196,7 +220,10 @@ func Test_CreateAccounts_DryRun(t *testing.T) {
 func Test_CreateCHAccounts_Live(t *testing.T) {
 	validPayload := []byte(`{
 		"company_number": "12345678",
-		"period_end": "2025-03-31",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
 		"credentials": {}
 	}`)
 	req := httptest.NewRequest(http.MethodPost, "/filings/ch-accounts", bytes.NewBuffer(validPayload))
@@ -213,7 +240,10 @@ func Test_CreateCHAccounts_Live(t *testing.T) {
 func Test_CreateCHAccounts_Live_WithPL(t *testing.T) {
 	validPayload := []byte(`{
 		"company_number": "12345678",
-		"period_end": "2025-03-31",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
 		"include_pl": true,
 		"credentials": {},
 		"financials": {
@@ -244,7 +274,10 @@ func Test_CreateCHAccounts_Live_WithPL(t *testing.T) {
 func Test_CreateCHAccounts_DryRun(t *testing.T) {
 	dryRunPayload := []byte(`{
 		"company_number": "12345678",
-		"period_end": "2025-03-31",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
 		"credentials": {},
 		"dry_run": true,
 		"include_pl": true
@@ -410,7 +443,10 @@ func Test_RegisterRoutes(t *testing.T) {
 func Test_CreateAccounts_Sandbox(t *testing.T) {
 	payload := []byte(`{
 		"company_number": "00000005",
-		"period_end": "2025-03-31",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
 		"credentials": {}
 	}`)
 	req := httptest.NewRequest(http.MethodPost, "/filings/accounts", bytes.NewBuffer(payload))
@@ -427,7 +463,10 @@ func Test_CreateAccounts_Sandbox(t *testing.T) {
 func Test_CreateAccounts_Sandbox_TimeoutError(t *testing.T) {
 	payload := []byte(`{
 		"company_number": "00000004",
-		"period_end": "2025-03-31",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
 		"credentials": {}
 	}`)
 	req := httptest.NewRequest(http.MethodPost, "/filings/accounts", bytes.NewBuffer(payload))
@@ -444,7 +483,10 @@ func Test_CreateAccounts_Sandbox_TimeoutError(t *testing.T) {
 func Test_CreateCHAccounts_Sandbox(t *testing.T) {
 	payload := []byte(`{
 		"company_number": "00000005",
-		"period_end": "2025-03-31",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
 		"credentials": {}
 	}`)
 	req := httptest.NewRequest(http.MethodPost, "/filings/ch-accounts", bytes.NewBuffer(payload))

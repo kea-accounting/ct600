@@ -169,7 +169,7 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 	filingID := fmt.Sprintf("fil_live_%d", time.Now().UnixNano())
 	if api.Store != nil {
 		// Suppress DB errors for unconfigured prototype local servers
-		_ = api.Store.CreateFiling(r.Context(), filingID, "ct600", payload.CompanyNumber, payload.UTR, payload.PeriodEnd, string(service.StatePending))
+		_ = api.Store.CreateFiling(r.Context(), filingID, "ct600", payload.CompanyNumber, payload.UTR, payload.Period.End, string(service.StatePending))
 	}
 
 	// 4. Fire async dispatcher

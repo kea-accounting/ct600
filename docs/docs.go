@@ -93,6 +93,52 @@ const docTemplate = `{
                 }
             }
         },
+        "/filings/ch-accounts": {
+            "post": {
+                "description": "Create a new Companies House accounts filing. Renders the accounts",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Filings"
+                ],
+                "summary": "Create Companies House Accounts Filing",
+                "parameters": [
+                    {
+                        "description": "Companies House Accounts Filing Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/kea-api_internal_models.AccountsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/filings/ct600": {
             "post": {
                 "description": "Create a new CT600 tax return filing.",
@@ -237,9 +283,92 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/prefill": {
+            "post": {
+                "description": "Fetches structural company data and prior year financials from Companies House.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Prefill"
+                ],
+                "summary": "Fetch Prefill Data",
+                "parameters": [
+                    {
+                        "description": "Prefill Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_api.PrefillRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_api.PrefillResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
+        "internal_api.PrefillRequest": {
+            "type": "object",
+            "properties": {
+                "company_number": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_api.PrefillResponse": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "$ref": "#/definitions/kea-api_internal_models.Address"
+                },
+                "company_name": {
+                    "type": "string"
+                },
+                "principal_activities": {
+                    "type": "string"
+                },
+                "prior_year": {
+                    "$ref": "#/definitions/kea-api_internal_models.PriorYear"
+                }
+            }
+        },
         "kea-api_internal_models.AboutThisReturn": {
             "type": "object",
             "properties": {
@@ -327,6 +456,9 @@ const docTemplate = `{
                 "first_year": {
                     "type": "boolean"
                 },
+                "include_pl": {
+                    "type": "boolean"
+                },
                 "is_dormant": {
                     "type": "boolean"
                 },
@@ -335,9 +467,6 @@ const docTemplate = `{
                 },
                 "period": {
                     "$ref": "#/definitions/kea-api_internal_models.Period"
-                },
-                "period_end": {
-                    "type": "string"
                 },
                 "principal_activities": {
                     "type": "string"
@@ -532,9 +661,6 @@ const docTemplate = `{
                 },
                 "period": {
                     "$ref": "#/definitions/kea-api_internal_models.Period"
-                },
-                "period_end": {
-                    "type": "string"
                 },
                 "utr": {
                     "type": "string"
@@ -1577,6 +1703,9 @@ const docTemplate = `{
         "kea-api_internal_models.Period": {
             "type": "object",
             "properties": {
+                "end": {
+                    "type": "string"
+                },
                 "start": {
                     "type": "string"
                 }

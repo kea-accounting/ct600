@@ -47,13 +47,13 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 	// ----------------------------------------------------------------
 	// Parse period dates
 	// ----------------------------------------------------------------
-	periodEnd, err := time.Parse("2006-01-02", req.PeriodEnd)
+	periodEnd, err := time.Parse("2006-01-02", req.Period.End)
 	if err != nil {
-		return AccountsView{}, fmt.Errorf("invalid period_end %q: %w", req.PeriodEnd, err)
+		return AccountsView{}, fmt.Errorf("invalid period.end %q: %w", req.Period.End, err)
 	}
 
 	var periodStart time.Time
-	if req.Period != nil && req.Period.Start != "" {
+	if req.Period.Start != "" {
 		periodStart, err = time.Parse("2006-01-02", req.Period.Start)
 		if err != nil {
 			return AccountsView{}, fmt.Errorf("invalid period.start %q: %w", req.Period.Start, err)
