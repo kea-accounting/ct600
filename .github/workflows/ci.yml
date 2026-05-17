@@ -77,6 +77,9 @@ jobs:
           cache: true
 
       - name: Check secrets availability
+        env:
+          HMRC_GATEWAY_USER_ID: ${{ secrets.HMRC_GATEWAY_USER_ID }}
+          HMRC_GATEWAY_PASSWORD: ${{ secrets.HMRC_GATEWAY_PASSWORD }}
         run: |
           if [ -z "$HMRC_GATEWAY_USER_ID" ]; then
             echo "ERROR: HMRC_GATEWAY_USER_ID is not set"
