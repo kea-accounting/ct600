@@ -63,6 +63,7 @@ jobs:
 
   # ── HMRC ETS sandbox submission ───────────────────────────────────────────
   sandbox-submission:
+    environment: CT600 Test Env
     name: HMRC Sandbox Submission
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
