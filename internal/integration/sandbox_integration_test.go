@@ -181,7 +181,7 @@ func TestSandboxSubmission(t *testing.T) {
 		t.Fatalf("BuildSandboxGovTalkMessage: %v", err)
 	}
 
-	t.Logf("Generated GovTalk XML:\n%s", string(xmlPayload))
+	// t.Logf("Generated GovTalk XML:\n%s", string(xmlPayload))
 
 	// ── 5. Submit to HMRC sandbox ────────────────────────────────────────
 	client := hmrc.NewClient(sandboxURL)
