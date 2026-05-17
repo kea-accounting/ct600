@@ -20,8 +20,9 @@ def parse_args():
 
 def validate(ixbrl_file: str, expected: dict) -> bool:
     facts_by_local = {}
+    arelle_errors = []
 
-    # Optional Arelle validation - just print errors, don't fail.
+    # Optional Arelle validation - fail if there are errors.
     try:
         from arelle import Cntlr, ModelManager
         cntlr = Cntlr.Cntlr(logFileName="logToStdErr")
@@ -31,6 +32,9 @@ def validate(ixbrl_file: str, expected: dict) -> bool:
         errors = [e for e in model_xbrl.errors if e]
         if errors:
             print(f"XBRL validation errors ({len(errors)}):", file=sys.stderr)
+            for e in errors:
+                print(f"  {e}", file=sys.stderr)
+            arelle_errors = errors
 
         for fact in model_xbrl.facts:
             local = None
@@ -123,6 +127,10 @@ def validate(ixbrl_file: str, expected: dict) -> bool:
                 ok = False
             else:
                 pass
+
+    if arelle_errors:
+        print(f"\nArelle XBRL validation FAILED with {len(arelle_errors)} errors.", file=sys.stderr)
+        return False
 
     return ok
 
