@@ -1413,4 +1413,37 @@ paths:
       summary: Fetch Prefill Data
       tags:
       - Prefill
+  /preview/accounts:
+    get:
+      description: Renders accounts.html with comprehensive mock data so every field
+        in the template can be visually verified without a real filing.
+      produces:
+      - text/html
+      responses:
+        "200":
+          description: HTML document
+          schema:
+            type: string
+      summary: Preview Accounts
+      tags:
+      - Preview
+  /preview/ch-accounts:
+    get:
+      description: Renders ch_accounts.html with comprehensive mock data so every
+        field in the template can be visually verified without a real filing.
+      parameters:
+      - description: 'Include P&L section (default: true)'
+        in: query
+        name: include_pl
+        type: boolean
+      produces:
+      - text/html
+      responses:
+        "200":
+          description: HTML document
+          schema:
+            type: string
+      summary: Preview Companies House Accounts
+      tags:
+      - Preview
 swagger: "2.0"

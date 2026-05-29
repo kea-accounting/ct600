@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -31,7 +32,6 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 
 	mux.HandleFunc("GET /preview/accounts", api.HandlePreviewAccounts)
 	mux.HandleFunc("GET /preview/ch-accounts", api.HandlePreviewCHAccounts)
-	mux.HandleFunc("POST /preview/ixbrl", api.HandlePreviewIXBRL)
 	mux.HandleFunc("POST /prefill", api.HandlePrefill)
 
 	mux.HandleFunc("GET /swagger.yaml", api.HandleServeOpenAPI)
@@ -131,17 +131,43 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if payload.DryRun {
+		var ixbrlBase64 string
+		if api.Renderer != nil && payload.CT600 != nil {
+			view := models.AccountsView{
+				CompanyName:   "",
+				CompanyNumber: payload.CompanyNumber,
+				UTR:           payload.UTR,
+				CT600:         payload.CT600,
+			}
+			if payload.CT600.CompanyInfo != nil && payload.CT600.CompanyInfo.CompanyName != nil {
+				view.CompanyName = *payload.CT600.CompanyInfo.CompanyName
+			}
+			if payload.Period.Start != "" {
+				view.Dates.PeriodStart = payload.Period.Start
+			}
+			if payload.Period.End != "" {
+				view.Dates.PeriodEnd = payload.Period.End
+			}
+
+			html, err := api.Renderer.GenerateAccountsHTML(&view)
+			if err != nil {
+				writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
+					Success: false,
+					Error:   &models.ApiError{Code: "render_error", Message: err.Error()},
+				})
+				return
+			}
+			ixbrlBase64 = base64.StdEncoding.EncodeToString([]byte(html))
+		}
+
 		writeJSON(w, http.StatusOK, models.ApiResponse{
-			Success: true,
+			Success:     true,
 			Data: map[string]interface{}{
 				"dry_run":     true,
 				"validation":  "passed",
 				"filing_type": "ct600",
-				"calculated": map[string]interface{}{
-					"tax_due": 0.0,
-				},
+				"ixbrl":       ixbrlBase64,
 			},
-			RequestID: "req-dryrun-123",
 		})
 		return
 	}

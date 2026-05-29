@@ -2,6 +2,8 @@ package e2e_test
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -208,168 +210,110 @@ func TestE2E_Prefill_ReturnsPrefilledData(t *testing.T) {
 	assert.Contains(t, bodyStr, "1 Sandbox Lane")
 }
 
-func TestE2E_PreviewIXBRL_ReturnsIXBRLFromJSON(t *testing.T) {
+func TestE2E_CT600DryRun_ReturnsIXBRL(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
 
 	payload := `{
-		"company_name": "Test Corp Ltd",
 		"company_number": "99887766",
 		"utr": "9876543210",
-		"filed_at": "2025-06-01",
-		"approval_date": "1 June 2025",
-		"address": {
-			"line1": "42 Test Avenue",
-			"city": "Birmingham",
-			"postal_code": "B1 1BB"
+		"dry_run": true,
+		"period": {
+			"start": "2024-01-01",
+			"end": "2024-12-31"
 		},
-		"principal_activities": "Software development",
-		"director_name": "John Smith",
-		"director_status": "Director",
-		"dates": {
-			"period_start": "2024-01-01",
-			"period_end": "2024-12-31",
-			"prior_year_start": "2023-01-01",
-			"prior_year_end": "2023-12-31",
-			"period_start_short": "1.1.24",
-			"period_end_short": "31.12.24",
-			"period_start_long": "01 January 2024",
-			"period_end_long": "31 December 2024",
-			"period_end_en": "31 December 2024",
-			"period_start_slash": "01/01/2024",
-			"period_end_slash": "31/12/2024",
-			"current_year": "2024",
-			"prior_year": "2023"
-		},
-		"pl": {
-			"turnover": 500000,
-			"other_income": 10000,
-			"staff_costs": 200000,
-			"other_operating_expenses": 100000,
-			"tax_charge": 30000,
-			"profit_for_period": 180000
-		},
-		"pl_prior": {
-			"turnover": 450000,
-			"other_income": 8000,
-			"staff_costs": 180000,
-			"other_operating_expenses": 90000,
-			"tax_charge": 27000,
-			"profit_for_period": 161000
-		},
-		"bs": {
-			"fixed_assets": 75000,
-			"current_assets": 300000,
-			"creditors_within_one_year": 50000,
-			"net_current_assets": 250000,
-			"total_net_assets": 325000,
-			"total_equity": 325000
-		},
-		"bs_prior": {
-			"fixed_assets": 80000,
-			"current_assets": 280000,
-			"creditors_within_one_year": 60000,
-			"net_current_assets": 220000,
-			"total_net_assets": 300000,
-			"total_equity": 300000
-		},
-		"average_employees": 15,
-		"off_balance_sheet_disclosure": "No",
-		"comp": {
-			"gross_profit": 400000,
-			"interest_received": 5000,
-			"directors_pension": 20000,
-			"directors_remuneration": 80000,
-			"bank_charges": 1000,
-			"insurance": 5000,
-			"travel_subsistence": 8000,
-			"admin_expenses": 15000,
-			"sundry_expenses": 6000,
-			"total_expenses": 135000,
-			"profit_before_tax": 270000,
-			"loss_on_sale_of_fixed_assets": 0,
-			"non_trade_interest_received": 5000,
-			"net_capital_allowances": 10000,
-			"adjusted_trading_profit": 260000,
-			"net_trading_profits": 260000,
-			"profits_from_non_trading_loan": 5000,
-			"profits_before_other_deductions": 265000,
-			"qualifying_donations": 5000,
-			"total_profits_chargeable": 260000
+		"ct600": {
+			"company_info": {
+				"company_name": "Test Corp Ltd",
+				"type_of_company": "Private limited by shares"
+			},
+			"income": {
+				"turnover_from_trade": 500000,
+				"bank_interest_and_non_trading_profits": 5000
+			},
+			"chargeable_gains": {
+				"gross_chargeable_gains": 0,
+				"allowable_losses_including_brought_forward": 0,
+				"net_chargeable_gains": 0
+			},
+			"deductions_and_reliefs": {
+				"qualifying_donations": 5000
+			},
+			"capital_allowances": {
+				"annual_investment_allowance": 10000,
+				"machinery_and_plant_main_pool_allowance": 10000
+			},
+			"declaration": {
+				"company_name": "Test Corp Ltd",
+				"nominated_person_name": "John Smith",
+				"date": "2025-06-01"
+			}
 		}
 	}`
 
-	req, err := http.NewRequest(http.MethodPost, server.URL+"/preview/ixbrl", strings.NewReader(payload))
+	req, err := http.NewRequest(http.MethodPost, server.URL+"/filings/ct600", strings.NewReader(payload))
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Idempotency-Key", "test-ixbrl-key-1")
+	req.Header.Set("X-API-Key", "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4")
 
 	client := &http.Client{}
 	resp, err := client.Do(req)
 	require.NoError(t, err)
 	defer resp.Body.Close()
 
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
-	assert.Equal(t, "application/xhtml+xml; charset=utf-8", resp.Header.Get("Content-Type"))
-
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
-	bodyStr := string(body)
 
-	assert.Contains(t, bodyStr, "Test Corp Ltd")
-	assert.Contains(t, bodyStr, "99887766")
-	assert.Contains(t, bodyStr, "9876543210")
-	assert.Contains(t, bodyStr, "42 Test Avenue")
-	assert.Contains(t, bodyStr, "Birmingham")
-	assert.Contains(t, bodyStr, "B1 1BB")
-	assert.Contains(t, bodyStr, "Software development")
-	assert.Contains(t, bodyStr, "John Smith")
-	assert.Contains(t, bodyStr, "500,000")
-	assert.Contains(t, bodyStr, "180,000")
-	assert.Contains(t, bodyStr, "325,000")
-	assert.Contains(t, bodyStr, "260,000")
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.Equal(t, "application/json", resp.Header.Get("Content-Type"))
+
+	var result map[string]interface{}
+	err = json.Unmarshal(body, &result)
+	require.NoError(t, err)
+
+	assert.True(t, result["success"].(bool))
+	data := result["data"].(map[string]interface{})
+	assert.True(t, data["dry_run"].(bool))
+	assert.Equal(t, "ct600", data["filing_type"])
+
+	ixbrlBase64, ok := data["ixbrl"].(string)
+	require.True(t, ok, "ixbrl field should be present in dry_run response")
+
+	ixbrlBytes, err := base64.StdEncoding.DecodeString(ixbrlBase64)
+	require.NoError(t, err)
+	ixbrlStr := string(ixbrlBytes)
+
+	assert.Contains(t, ixbrlStr, "Test Corp Ltd")
+	assert.Contains(t, ixbrlStr, "99887766")
+	assert.Contains(t, ixbrlStr, "9876543210")
 }
 
-func TestE2E_PreviewIXBRL_ContainsIXBRLTags(t *testing.T) {
+func TestE2E_CT600DryRun_ContainsIXBRLTags(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
 
 	payload := `{
-		"company_name": "IXBRL Test Ltd",
 		"company_number": "11223344",
 		"utr": "1122334455",
-		"dates": {
-			"period_start": "2024-01-01",
-			"period_end": "2024-12-31",
-			"prior_year_start": "2023-01-01",
-			"prior_year_end": "2023-12-31",
-			"period_start_short": "1.1.24",
-			"period_end_short": "31.12.24",
-			"period_start_long": "01 January 2024",
-			"period_end_long": "31 December 2024",
-			"period_end_en": "31 December 2024",
-			"period_start_slash": "01/01/2024",
-			"period_end_slash": "31/12/2024",
-			"current_year": "2024",
-			"prior_year": "2023"
+		"dry_run": true,
+		"period": {
+			"start": "2024-01-01",
+			"end": "2024-12-31"
 		},
-		"pl": {
-			"turnover": 100000,
-			"profit_for_period": 50000
-		},
-		"bs": {
-			"total_net_assets": 150000,
-			"total_equity": 150000
-		},
-		"comp": {
-			"total_profits_chargeable": 50000
+		"ct600": {
+			"company_info": {
+				"company_name": "IXBRL Test Ltd"
+			},
+			"income": {
+				"turnover_from_trade": 100000
+			}
 		}
 	}`
 
-	req, err := http.NewRequest(http.MethodPost, server.URL+"/preview/ixbrl", strings.NewReader(payload))
+	req, err := http.NewRequest(http.MethodPost, server.URL+"/filings/ct600", strings.NewReader(payload))
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Idempotency-Key", "test-ixbrl-key-2")
+	req.Header.Set("X-API-Key", "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4")
 
 	client := &http.Client{}
 	resp, err := client.Do(req)
@@ -378,27 +322,34 @@ func TestE2E_PreviewIXBRL_ContainsIXBRLTags(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 
-	body, err := io.ReadAll(resp.Body)
+	var result map[string]interface{}
+	err = json.NewDecoder(resp.Body).Decode(&result)
 	require.NoError(t, err)
-	bodyStr := string(body)
 
-	assert.Contains(t, bodyStr, "xmlns:ix=")
-	assert.Contains(t, bodyStr, "ix:nonFraction")
-	assert.Contains(t, bodyStr, "ix:nonNumeric")
-	assert.Contains(t, bodyStr, "xbrli:context")
-	assert.Contains(t, bodyStr, "xbrli:unit")
-	assert.Contains(t, bodyStr, "https://xbrl.frc.org.uk/FRS-102/2024-01-01/FRS-102-2024-01-01.xsd")
-	assert.Contains(t, bodyStr, "https://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01/ct-comp-2024.xsd")
+	data := result["data"].(map[string]interface{})
+	ixbrlBase64 := data["ixbrl"].(string)
+
+	ixbrlBytes, err := base64.StdEncoding.DecodeString(ixbrlBase64)
+	require.NoError(t, err)
+	ixbrlStr := string(ixbrlBytes)
+
+	assert.Contains(t, ixbrlStr, "xmlns:ix=")
+	assert.Contains(t, ixbrlStr, "ix:nonFraction")
+	assert.Contains(t, ixbrlStr, "ix:nonNumeric")
+	assert.Contains(t, ixbrlStr, "xbrli:context")
+	assert.Contains(t, ixbrlStr, "xbrli:unit")
+	assert.Contains(t, ixbrlStr, "https://xbrl.frc.org.uk/FRS-102/2024-01-01/FRS-102-2024-01-01.xsd")
+	assert.Contains(t, ixbrlStr, "https://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01/ct-comp-2024.xsd")
 }
 
-func TestE2E_PreviewIXBRL_InvalidJSON(t *testing.T) {
+func TestE2E_CT600DryRun_InvalidJSON(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
 
-	req, err := http.NewRequest(http.MethodPost, server.URL+"/preview/ixbrl", strings.NewReader(`{invalid json}`))
+	req, err := http.NewRequest(http.MethodPost, server.URL+"/filings/ct600", strings.NewReader(`{invalid json}`))
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Idempotency-Key", "test-ixbrl-key-3")
+	req.Header.Set("X-API-Key", "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4")
 
 	client := &http.Client{}
 	resp, err := client.Do(req)
@@ -410,27 +361,4 @@ func TestE2E_PreviewIXBRL_InvalidJSON(t *testing.T) {
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
 	assert.Contains(t, string(body), `"success":false`)
-}
-
-func TestE2E_PreviewIXBRL_MissingCompanyName(t *testing.T) {
-	server := setupTestServer(t)
-	defer server.Close()
-
-	payload := `{"company_number": "12345678"}`
-
-	req, err := http.NewRequest(http.MethodPost, server.URL+"/preview/ixbrl", strings.NewReader(payload))
-	require.NoError(t, err)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Idempotency-Key", "test-ixbrl-key-4")
-
-	client := &http.Client{}
-	resp, err := client.Do(req)
-	require.NoError(t, err)
-	defer resp.Body.Close()
-
-	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
-
-	body, err := io.ReadAll(resp.Body)
-	require.NoError(t, err)
-	assert.Contains(t, string(body), "company_name is required")
 }

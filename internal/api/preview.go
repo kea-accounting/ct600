@@ -1,18 +1,19 @@
 package api
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"kea-api/internal/models"
 	"kea-api/internal/service"
 )
 
-// HandlePreviewAccounts renders accounts.html with comprehensive mock data so
-// every field in the template can be visually verified without a real filing.
-// The HTML is written directly to the response (no JSON wrapper).
-//
-// GET /preview/accounts
+// HandlePreviewAccounts godoc
+// @Summary Preview Accounts
+// @Description Renders accounts.html with comprehensive mock data so every field in the template can be visually verified without a real filing.
+// @Tags Preview
+// @Produce html
+// @Success 200 {string} string "HTML document"
+// @Router /preview/accounts [get]
 func (api *API) HandlePreviewAccounts(w http.ResponseWriter, r *http.Request) {
 	view := mockAccountsView()
 
@@ -38,13 +39,14 @@ func (api *API) HandlePreviewAccounts(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(html))
 }
 
-// HandlePreviewCHAccounts renders ch_accounts.html with comprehensive mock data
-// so every field in the template can be visually verified without a real filing.
-// The HTML is written directly to the response (no JSON wrapper).
-// The include_pl query parameter (default: true) controls whether the P&L
-// section is included in the rendered output.
-//
-// GET /preview/ch-accounts?include_pl=true
+// HandlePreviewCHAccounts godoc
+// @Summary Preview Companies House Accounts
+// @Description Renders ch_accounts.html with comprehensive mock data so every field in the template can be visually verified without a real filing.
+// @Tags Preview
+// @Produce html
+// @Param include_pl query bool false "Include P&L section (default: true)"
+// @Success 200 {string} string "HTML document"
+// @Router /preview/ch-accounts [get]
 func (api *API) HandlePreviewCHAccounts(w http.ResponseWriter, r *http.Request) {
 	view := mockAccountsView()
 
@@ -62,54 +64,6 @@ func (api *API) HandlePreviewCHAccounts(w http.ResponseWriter, r *http.Request) 
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(html))
 }
-
-// HandlePreviewIXBRL accepts a JSON request with company financial data and
-// returns a fully rendered iXBRL HTML document.  This endpoint is useful for
-// testing iXBRL generation with arbitrary data without going through the full
-// filing pipeline.
-//
-// POST /preview/ixbrl
-func (api *API) HandlePreviewIXBRL(w http.ResponseWriter, r *http.Request) {
-	var payload models.AccountsView
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
-			Success: false,
-			Error:   &models.ApiError{Code: "invalid_request", Message: err.Error()},
-		})
-		return
-	}
-
-	if payload.CompanyName == "" {
-		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
-			Success: false,
-			Error:   &models.ApiError{Code: "invalid_request", Message: "company_name is required"},
-		})
-		return
-	}
-
-	if payload.CT600 == nil {
-		payload.CT600 = &models.CT600Data{}
-	}
-	if payload.Comp.TotalProfitsChargeable > 0 {
-		err := service.CalculateCT600Tax(payload.Dates.PeriodStart, payload.Dates.PeriodEnd, payload.Comp.TotalProfitsChargeable, payload.CT600)
-		if err != nil {
-			http.Error(w, "tax calculation error: "+err.Error(), http.StatusInternalServerError)
-			return
-		}
-	}
-
-	html, err := api.Renderer.GenerateAccountsHTML(&payload)
-	if err != nil {
-		http.Error(w, "template render error: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/xhtml+xml; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(html))
-}
-
-
 
 func ptr[T any](v T) *T { return &v }
 

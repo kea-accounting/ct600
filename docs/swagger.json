@@ -335,6 +335,54 @@
                     }
                 }
             }
+        },
+        "/preview/accounts": {
+            "get": {
+                "description": "Renders accounts.html with comprehensive mock data so every field in the template can be visually verified without a real filing.",
+                "produces": [
+                    "text/html"
+                ],
+                "tags": [
+                    "Preview"
+                ],
+                "summary": "Preview Accounts",
+                "responses": {
+                    "200": {
+                        "description": "HTML document",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/preview/ch-accounts": {
+            "get": {
+                "description": "Renders ch_accounts.html with comprehensive mock data so every field in the template can be visually verified without a real filing.",
+                "produces": [
+                    "text/html"
+                ],
+                "tags": [
+                    "Preview"
+                ],
+                "summary": "Preview Companies House Accounts",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "description": "Include P\u0026L section (default: true)",
+                        "name": "include_pl",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "HTML document",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
