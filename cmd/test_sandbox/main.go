@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/base64"
 	"fmt"
+	"log"
 	"os"
 	"strings"
 	"time"
@@ -27,6 +28,9 @@ func main() {
 			if len(parts) == 2 {
 				os.Setenv(strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1]))
 			}
+		}
+		if err := scanner.Err(); err != nil {
+			log.Fatalf("error reading .env file: %v", err)
 		}
 	}
 
@@ -66,12 +70,12 @@ func main() {
 			Depreciation:           &dep,
 		},
 		BalanceSheet: &models.BalanceSheet{
-			FixedAssets:            ptrFloat(15000.0),
-			CurrentAssets:          ptrFloat(40000.0),
-			CreditorsWithinOneYear: ptrFloat(10000.0),
-			ShareCapital:           ptrFloat(100.0),
+			FixedAssets:            new(15000.0),
+			CurrentAssets:          new(40000.0),
+			CreditorsWithinOneYear: new(10000.0),
+			ShareCapital:           new(100.0),
 		},
-		AverageEmployees: ptrInt(2),
+		AverageEmployees: new(2),
 	}
 
 	// ── 2. Build CT600Data and calculate tax ─────────────────────────────
@@ -82,13 +86,13 @@ func main() {
 	ct600Data := &models.CT600Data{
 		CompanyInfo: &models.CompanyInfo{
 			CompanyName:   &companyName,
-			TypeOfCompany: ptrString("6"),
+			TypeOfCompany: new("6"),
 		},
 		Declaration: &models.Declaration{
-			NominatedPersonName: ptrString("John Smith"),
+			NominatedPersonName: new("John Smith"),
 		},
 		AboutThisReturn: &models.AboutThisReturn{
-			AttachedAccountsAndComputationsForThisPeriod: ptrBool(true),
+			AttachedAccountsAndComputationsForThisPeriod: new(true),
 		},
 	}
 
