@@ -52,13 +52,13 @@ func writeJSON(w http.ResponseWriter, status int, val interface{}) {
 // @Description Returns the health status and version of the API.
 // @Tags System
 // @Produce json
-// @Success 200 {object} map[string]string
+// @Success 200 {object} models.HealthResponse
 // @Router /health [get]
 func (api *API) HandleHealth(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{
-		"status":    "ok",
-		"version":   "2.0.0",
-		"timestamp": time.Now().UTC().Format(time.RFC3339),
+	writeJSON(w, http.StatusOK, models.HealthResponse{
+		Status:    "ok",
+		Timestamp: time.Now().UTC().Format(time.RFC3339),
+		Version:   "2.0.0",
 	})
 }
 

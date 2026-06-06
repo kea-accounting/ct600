@@ -216,3 +216,10 @@ type Document struct {
 	Name string `json:"name"`
 	URL  string `json:"url"`
 }
+
+type HealthResponse struct {
+	Status    string `json:"status"`
+	Timestamp string `json:"timestamp"`
+	Version   string `json:"version"`
+}
+

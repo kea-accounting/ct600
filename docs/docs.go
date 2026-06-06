@@ -326,10 +326,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/kea-api_internal_models.HealthResponse"
                         }
                     }
                 }
@@ -1526,6 +1523,20 @@ const docTemplate = `{
                 },
                 "tax_adjustments": {
                     "$ref": "#/definitions/kea-api_internal_models.TaxAdjustments"
+                }
+            }
+        },
+        "kea-api_internal_models.HealthResponse": {
+            "type": "object",
+            "properties": {
+                "status": {
+                    "type": "string"
+                },
+                "timestamp": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string"
                 }
             }
         },
