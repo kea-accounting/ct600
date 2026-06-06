@@ -6,6 +6,7 @@ import (
 	"kea-api/internal/service"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -381,6 +382,68 @@ func Test_ServeOpenAPI(t *testing.T) {
 		apiHandler.HandleServeOpenAPI(rec, req)
 
 		assert.Contains(t, []int{http.StatusOK, http.StatusNotFound}, rec.Code)
+	})
+}
+
+func Test_ServeOpenAPI_WithSwaggerHost(t *testing.T) {
+	// Create temporary docs folder inside internal/api
+	err := os.MkdirAll("docs", 0755)
+	if err != nil {
+		t.Fatalf("failed to create temp docs folder: %v", err)
+	}
+	defer os.RemoveAll("docs")
+
+	// Write dummy swagger.json and swagger.yaml
+	dummyJSON := []byte(`{"swagger": "2.0", "host": "ct600.tallstreet.com"}`)
+	dummyYAML := []byte("swagger: \"2.0\"\nhost: ct600.tallstreet.com\n")
+
+	if err := os.WriteFile("docs/swagger.json", dummyJSON, 0644); err != nil {
+		t.Fatalf("failed to write dummy json: %v", err)
+	}
+	if err := os.WriteFile("docs/swagger.yaml", dummyYAML, 0644); err != nil {
+		t.Fatalf("failed to write dummy yaml: %v", err)
+	}
+
+	t.Run("overrides host when SWAGGER_HOST is set", func(t *testing.T) {
+		t.Setenv("SWAGGER_HOST", "staging-api.tallstreet.com")
+
+		// Test JSON
+		reqJSON := httptest.NewRequest(http.MethodGet, "/swagger.json", nil)
+		recJSON := httptest.NewRecorder()
+		apiHandler := &API{}
+		apiHandler.HandleServeOpenAPI(recJSON, reqJSON)
+
+		assert.Equal(t, http.StatusOK, recJSON.Code)
+		assert.Contains(t, recJSON.Body.String(), `"host": "staging-api.tallstreet.com"`)
+
+		// Test YAML
+		reqYAML := httptest.NewRequest(http.MethodGet, "/swagger.yaml", nil)
+		recYAML := httptest.NewRecorder()
+		apiHandler.HandleServeOpenAPI(recYAML, reqYAML)
+
+		assert.Equal(t, http.StatusOK, recYAML.Code)
+		assert.Contains(t, recYAML.Body.String(), "host: staging-api.tallstreet.com")
+	})
+
+	t.Run("uses default host when SWAGGER_HOST is not set", func(t *testing.T) {
+		t.Setenv("SWAGGER_HOST", "")
+
+		// Test JSON
+		reqJSON := httptest.NewRequest(http.MethodGet, "/swagger.json", nil)
+		recJSON := httptest.NewRecorder()
+		apiHandler := &API{}
+		apiHandler.HandleServeOpenAPI(recJSON, reqJSON)
+
+		assert.Equal(t, http.StatusOK, recJSON.Code)
+		assert.Contains(t, recJSON.Body.String(), `"host": "ct600.tallstreet.com"`)
+
+		// Test YAML
+		reqYAML := httptest.NewRequest(http.MethodGet, "/swagger.yaml", nil)
+		recYAML := httptest.NewRecorder()
+		apiHandler.HandleServeOpenAPI(recYAML, reqYAML)
+
+		assert.Equal(t, http.StatusOK, recYAML.Code)
+		assert.Contains(t, recYAML.Body.String(), "host: ct600.tallstreet.com")
 	})
 }
 

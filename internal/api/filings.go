@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"regexp"
 	"time"
 
 	"kea-api/internal/hmrc"
@@ -414,11 +415,40 @@ func (api *API) HandleListDocuments(w http.ResponseWriter, r *http.Request) {
 }
 
 func (api *API) HandleServeOpenAPI(w http.ResponseWriter, r *http.Request) {
+	var filename string
+	contentType := "application/x-yaml"
 	if r.URL.Path == "/swagger.json" {
-		http.ServeFile(w, r, "docs/swagger.json")
+		filename = "docs/swagger.json"
+		contentType = "application/json"
+	} else {
+		filename = "docs/swagger.yaml"
+	}
+
+	data, err := os.ReadFile(filename)
+	if err != nil {
+		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
-	http.ServeFile(w, r, "docs/swagger.yaml")
+
+	swaggerHost := os.Getenv("SWAGGER_HOST")
+	if swaggerHost != "" {
+		if r.URL.Path == "/swagger.json" {
+			var jsonMap map[string]interface{}
+			if err := json.Unmarshal(data, &jsonMap); err == nil {
+				jsonMap["host"] = swaggerHost
+				if updatedData, err := json.MarshalIndent(jsonMap, "", "    "); err == nil {
+					data = updatedData
+				}
+			}
+		} else {
+			re := regexp.MustCompile(`(?m)^host:\s*.*$`)
+			data = re.ReplaceAll(data, []byte("host: "+swaggerHost))
+		}
+	}
+
+	w.Header().Set("Content-Type", contentType)
+	w.WriteHeader(http.StatusOK)
+	w.Write(data)
 }
 func (api *API) HandleServeDocs(w http.ResponseWriter, r *http.Request) {
 	html := `<!DOCTYPE html>

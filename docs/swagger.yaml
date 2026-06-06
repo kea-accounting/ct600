@@ -1203,7 +1203,7 @@ definitions:
         description: "545"
         type: number
     type: object
-host: localhost:8080
+host: ct600.tallstreet.com
 info:
   contact: {}
   description: API for filing CT600 and Accounts.
