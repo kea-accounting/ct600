@@ -44,6 +44,7 @@ func (api *API) HandlePreviewAccounts(w http.ResponseWriter, r *http.Request) {
 // @Description Renders ch_accounts.html with comprehensive mock data so every field in the template can be visually verified without a real filing.
 // @Tags Preview
 // @Produce html
+// @Security ApiKeyAuth
 // @Param include_pl query bool false "Include P&L section (default: true)"
 // @Success 200 {string} string "HTML document"
 // @Router /preview/ch-accounts [get]

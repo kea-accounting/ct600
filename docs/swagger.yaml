@@ -1225,6 +1225,8 @@ paths:
                 data:
                   $ref: '#/definitions/kea-api_internal_models.FilingListResponse'
               type: object
+      security:
+      - ApiKeyAuth: []
       summary: List Filings
       tags:
       - Filings
@@ -1249,6 +1251,8 @@ paths:
                 data:
                   $ref: '#/definitions/kea-api_internal_models.FilingStatusResponse'
               type: object
+      security:
+      - ApiKeyAuth: []
       summary: Get Filing Status
       tags:
       - Filings
@@ -1273,6 +1277,8 @@ paths:
                 data:
                   $ref: '#/definitions/kea-api_internal_models.DocumentListResponse'
               type: object
+      security:
+      - ApiKeyAuth: []
       summary: List Documents for a Filing
       tags:
       - Filings
@@ -1282,6 +1288,11 @@ paths:
       - application/json
       description: Create a new Accounts filing.
       parameters:
+      - description: Idempotency Key
+        in: header
+        name: Idempotency-Key
+        required: true
+        type: string
       - description: Accounts Filing Request
         in: body
         name: request
@@ -1303,6 +1314,8 @@ paths:
           description: Internal Server Error
           schema:
             $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+      security:
+      - ApiKeyAuth: []
       summary: Create Accounts Filing
       tags:
       - Filings
@@ -1312,6 +1325,11 @@ paths:
       - application/json
       description: Create a new Companies House accounts filing. Renders the accounts
       parameters:
+      - description: Idempotency Key
+        in: header
+        name: Idempotency-Key
+        required: true
+        type: string
       - description: Companies House Accounts Filing Request
         in: body
         name: request
@@ -1333,6 +1351,8 @@ paths:
           description: Internal Server Error
           schema:
             $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+      security:
+      - ApiKeyAuth: []
       summary: Create Companies House Accounts Filing
       tags:
       - Filings
@@ -1342,6 +1362,11 @@ paths:
       - application/json
       description: Create a new CT600 tax return filing.
       parameters:
+      - description: Idempotency Key
+        in: header
+        name: Idempotency-Key
+        required: true
+        type: string
       - description: CT600 Filing Request
         in: body
         name: request
@@ -1359,6 +1384,8 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+      security:
+      - ApiKeyAuth: []
       summary: Create CT600 Filing
       tags:
       - Filings
@@ -1443,7 +1470,14 @@ paths:
           description: HTML document
           schema:
             type: string
+      security:
+      - ApiKeyAuth: []
       summary: Preview Companies House Accounts
       tags:
       - Preview
+securityDefinitions:
+  ApiKeyAuth:
+    in: header
+    name: X-API-Key
+    type: apiKey
 swagger: "2.0"

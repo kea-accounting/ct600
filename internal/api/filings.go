@@ -67,6 +67,7 @@ func (api *API) HandleHealth(w http.ResponseWriter, r *http.Request) {
 // @Description Returns a list of filings
 // @Tags Filings
 // @Produce json
+// @Security ApiKeyAuth
 // @Success 200 {object} models.ApiResponse{data=models.FilingListResponse}
 // @Router /filings [get]
 func (api *API) HandleListFilings(w http.ResponseWriter, r *http.Request) {
@@ -117,6 +118,8 @@ func processSandbox(companyNumber string) (models.ApiResponse, int, string) {
 // @Tags Filings
 // @Accept json
 // @Produce json
+// @Security ApiKeyAuth
+// @Param Idempotency-Key header string true "Idempotency Key"
 // @Param request body models.CT600Request true "CT600 Filing Request"
 // @Success 202 {object} models.ApiResponse
 // @Failure 400 {object} models.ApiResponse
@@ -218,6 +221,8 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 // @Tags Filings
 // @Accept json
 // @Produce json
+// @Security ApiKeyAuth
+// @Param Idempotency-Key header string true "Idempotency Key"
 // @Param request body models.AccountsRequest true "Accounts Filing Request"
 // @Success 202 {object} models.ApiResponse
 // @Failure 400 {object} models.ApiResponse
@@ -305,6 +310,8 @@ func (api *API) HandleCreateAccounts(w http.ResponseWriter, r *http.Request) {
 // @Tags Filings
 // @Accept json
 // @Produce json
+// @Security ApiKeyAuth
+// @Param Idempotency-Key header string true "Idempotency Key"
 // @Param request body models.AccountsRequest true "Companies House Accounts Filing Request"
 // @Success 202 {object} models.ApiResponse
 // @Failure 400 {object} models.ApiResponse
@@ -375,6 +382,7 @@ func (api *API) HandleCreateCHAccounts(w http.ResponseWriter, r *http.Request) {
 // @Description Retrieve the current status of a filing.
 // @Tags Filings
 // @Produce json
+// @Security ApiKeyAuth
 // @Param filing_id path string true "Filing ID"
 // @Success 200 {object} models.ApiResponse{data=models.FilingStatusResponse}
 // @Router /filings/{filing_id} [get]
@@ -398,6 +406,7 @@ func (api *API) HandleGetFilingStatus(w http.ResponseWriter, r *http.Request) {
 // @Description Retrieve a list of documents associated with a specific filing.
 // @Tags Filings
 // @Produce json
+// @Security ApiKeyAuth
 // @Param filing_id path string true "Filing ID"
 // @Success 200 {object} models.ApiResponse{data=models.DocumentListResponse}
 // @Router /filings/{filing_id}/documents [get]

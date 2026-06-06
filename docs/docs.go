@@ -17,6 +17,11 @@ const docTemplate = `{
     "paths": {
         "/filings": {
             "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Returns a list of filings",
                 "produces": [
                     "application/json"
@@ -49,6 +54,11 @@ const docTemplate = `{
         },
         "/filings/accounts": {
             "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Create a new Accounts filing.",
                 "consumes": [
                     "application/json"
@@ -61,6 +71,13 @@ const docTemplate = `{
                 ],
                 "summary": "Create Accounts Filing",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Idempotency Key",
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true
+                    },
                     {
                         "description": "Accounts Filing Request",
                         "name": "request",
@@ -95,6 +112,11 @@ const docTemplate = `{
         },
         "/filings/ch-accounts": {
             "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Create a new Companies House accounts filing. Renders the accounts",
                 "consumes": [
                     "application/json"
@@ -107,6 +129,13 @@ const docTemplate = `{
                 ],
                 "summary": "Create Companies House Accounts Filing",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Idempotency Key",
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true
+                    },
                     {
                         "description": "Companies House Accounts Filing Request",
                         "name": "request",
@@ -141,6 +170,11 @@ const docTemplate = `{
         },
         "/filings/ct600": {
             "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Create a new CT600 tax return filing.",
                 "consumes": [
                     "application/json"
@@ -153,6 +187,13 @@ const docTemplate = `{
                 ],
                 "summary": "Create CT600 Filing",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Idempotency Key",
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true
+                    },
                     {
                         "description": "CT600 Filing Request",
                         "name": "request",
@@ -181,6 +222,11 @@ const docTemplate = `{
         },
         "/filings/{filing_id}": {
             "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Retrieve the current status of a filing.",
                 "produces": [
                     "application/json"
@@ -222,6 +268,11 @@ const docTemplate = `{
         },
         "/filings/{filing_id}/documents": {
             "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Retrieve a list of documents associated with a specific filing.",
                 "produces": [
                     "application/json"
@@ -364,6 +415,11 @@ const docTemplate = `{
         },
         "/preview/ch-accounts": {
             "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
                 "description": "Renders ch_accounts.html with comprehensive mock data so every field in the template can be visually verified without a real filing.",
                 "produces": [
                     "text/html"
@@ -2077,6 +2133,13 @@ const docTemplate = `{
                     "type": "number"
                 }
             }
+        }
+    },
+    "securityDefinitions": {
+        "ApiKeyAuth": {
+            "type": "apiKey",
+            "name": "X-API-Key",
+            "in": "header"
         }
     }
 }`

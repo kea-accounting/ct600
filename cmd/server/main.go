@@ -17,6 +17,9 @@ import (
 // @description API for filing CT600 and Accounts.
 // @host ct600.tallstreet.com
 // @BasePath /
+// @securityDefinitions.apikey ApiKeyAuth
+// @in header
+// @name X-API-Key
 func main() {
 	// Initialize Dependencies
 	hmrcClient := hmrc.NewClient(
