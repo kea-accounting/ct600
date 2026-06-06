@@ -279,10 +279,6 @@ func main() {
 	fmt.Println("\nSubmission successful!")
 }
 
-func ptrFloat(f float64) *float64 { return &f }
-func ptrInt(i int) *int           { return &i }
-func ptrString(s string) *string  { return &s }
-func ptrBool(b bool) *bool        { return &b }
 func ptrVal(f *float64) float64 {
 	if f == nil {
 		return 0
