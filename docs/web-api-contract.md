@@ -23,11 +23,11 @@ Auth: httpOnly cookie session (`kea_session`). 401 on any protected route withou
 
 | Method | Path | Body / Notes |
 |---|---|---|
-| GET | `/companies` | `data: {companies: [Company]}` |
-| POST | `/companies` | `{company_number, company_name?, utr?, address?, principal_activities?}` → 201 `data: Company`. Name/address optional: backend prefills from Companies House when absent. |
-| GET | `/companies/{id}` | `data: Company` |
-| DELETE | `/companies/{id}` | 204, empty body. |
-| POST | `/companies/prefill` | `{company_number}` → `data: {company_name, address?, principal_activities?, prior_year?}` |
+| GET | `/api/v1/companies` | `data: {companies: [Company]}` |
+| POST | `/api/v1/companies` | `{company_number, company_name?, utr?, address?, principal_activities?}` → 201 `data: Company`. Name/address optional: backend prefills from Companies House when absent. |
+| GET | `/api/v1/companies/{id}` | `data: Company` |
+| DELETE | `/api/v1/companies/{id}` | 204, empty body. |
+| POST | `/api/v1/companies/prefill` | `{company_number}` → `data: {company_name, address?, principal_activities?, prior_year?}` |
 
 ```ts
 type Company = {
@@ -44,11 +44,11 @@ type PriorYear = { fixed_assets?, current_assets?, creditors_within_one_year?, c
   other_income?, staff_costs?, other_operating_expenses?, tax_charge?, profit_for_period? } // all number|null
 ```
 
-**Idempotency-Key is required on every POST except `/auth/*` routes and dry-run bodies** — include it on `POST /companies` and `POST /keys` too (any UUID).
+**Idempotency-Key is required on every POST except `/auth/*` routes and dry-run bodies** — include it on `POST /api/v1/companies` and `POST /api/v1/keys` too (any UUID).
 
 ## Filings (CT600)
 
-`POST /filings/ct600` — the one submission endpoint for the web app. Body = the existing `CT600Request` plus two fields:
+`POST /api/v1/filings/ct600` — the one submission endpoint for the web app. Body = the existing `CT600Request` plus two fields:
 
 ```ts
 type WebCT600Request = CT600Request & {
@@ -66,8 +66,8 @@ type WebCT600Request = CT600Request & {
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/filings` | `data: {filings: [Filing], pagination: {}}` org-scoped |
-| GET | `/filings/{filing_id}` | `data: Filing` |
+| GET | `/api/v1/filings` | `data: {filings: [Filing], pagination: {}}` org-scoped |
+| GET | `/api/v1/filings/{filing_id}` | `data: Filing` |
 
 ```ts
 type Filing = {
@@ -80,20 +80,20 @@ type Filing = {
 }
 ```
 
-Frontend polls `GET /filings/{filing_id}` every 5s while status is PENDING/TRANSMITTING/POLLING.
+Frontend polls `GET /api/v1/filings/{filing_id}` every 5s while status is PENDING/TRANSMITTING/POLLING.
 
 ## API Keys
 
 | Method | Path | Body / Notes |
 |---|---|---|
-| GET | `/keys` | `data: {keys: [{id, name, obfuscated_value, created_at, expires_at?, last_used_at?}]}` |
-| POST | `/keys` | `{name}` → 201 `data: {id, name, value}`. `value` shown exactly once. |
-| DELETE | `/keys/{id}` | 204. |
+| GET | `/api/v1/keys` | `data: {keys: [{id, name, obfuscated_value, created_at, expires_at?, last_used_at?}]}` |
+| POST | `/api/v1/keys` | `{name}` → 201 `data: {id, name, value}`. `value` shown exactly once. |
+| DELETE | `/api/v1/keys/{id}` | 204. |
 
 ## Preview
 
-No dedicated endpoint: the wizard calls `POST /filings/ct600` with `dry_run: true` and renders the returned base64-decoded iXBRL XHTML in a sandboxed iframe.
+No dedicated endpoint: the wizard calls `POST /api/v1/filings/ct600` with `dry_run: true` and renders the returned base64-decoded iXBRL XHTML in a sandboxed iframe.
 
 ## Dev proxy
 
-Vite dev server proxies `/auth`, `/companies`, `/filings`, `/keys`, `/health` to `http://localhost:8080`.
+Vite dev server proxies `/auth` and `/api/v1` to `http://localhost:8080`.
