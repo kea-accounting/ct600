@@ -54,7 +54,7 @@ function NavLink({
   )
 }
 
-export function AuthedLayout() {
+export function AppShell({ children }: { children: React.ReactNode }) {
   const { data } = useQuery(authMeOptions)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const initials = data
@@ -127,9 +127,16 @@ export function AuthedLayout() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
-        <Outlet />
+        {children}
       </main>
     </div>
   )
 }
 
+export function AuthedLayout() {
+  return (
+    <AppShell>
+      <Outlet />
+    </AppShell>
+  )
+}

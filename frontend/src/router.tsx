@@ -5,8 +5,8 @@ import { authMeOptions } from '@/lib/queries'
 import { RootLayout, RootError } from '@/components/root-layout'
 import { AuthedLayout } from '@/components/layout'
 import { LoginPage } from '@/routes/login'
-import { DashboardPage } from '@/routes/dashboard'
 import { CompaniesPage } from '@/routes/companies'
+import { HomePage } from '@/routes/home'
 import { CompanyDetailPage } from '@/routes/company-detail'
 import { FilingsPage } from '@/routes/filings'
 import { FilingDetailPage } from '@/routes/filing-detail'
@@ -46,9 +46,9 @@ const authedRoute = createRoute({
   },
 })
 const indexRoute = createRoute({
-  getParentRoute: () => authedRoute,
+  getParentRoute: () => rootRoute,
   path: '/',
-  component: DashboardPage,
+  component: HomePage,
 })
 
 const companiesRoute = createRoute({
@@ -91,8 +91,8 @@ const keysRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  indexRoute,
   authedRoute.addChildren([
-    indexRoute,
     companiesRoute,
     companyDetailRoute,
     filingsRoute,
