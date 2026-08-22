@@ -30,18 +30,20 @@ type API struct {
 }
 
 func RegisterRoutes(mux *http.ServeMux, api *API) {
-	mux.HandleFunc("GET /health", api.HandleHealth)
-	mux.HandleFunc("GET /filings", api.HandleListFilings)
-	mux.HandleFunc("POST /filings/ct600", api.HandleCreateCT600)
-	mux.HandleFunc("POST /filings/accounts", api.HandleCreateAccounts)
-	mux.HandleFunc("POST /filings/ch-accounts", api.HandleCreateCHAccounts)
-	mux.HandleFunc("GET /filings/{filing_id}", api.HandleGetFilingStatus)
-	mux.HandleFunc("GET /filings/{filing_id}/documents", api.HandleListDocuments)
+	const v1 = "/api/v1"
+	mux.HandleFunc("GET "+v1+"/health", api.HandleHealth)
+	mux.HandleFunc("GET "+v1+"/filings", api.HandleListFilings)
+	mux.HandleFunc("POST "+v1+"/filings/ct600", api.HandleCreateCT600)
+	mux.HandleFunc("POST "+v1+"/filings/accounts", api.HandleCreateAccounts)
+	mux.HandleFunc("POST "+v1+"/filings/ch-accounts", api.HandleCreateCHAccounts)
+	mux.HandleFunc("GET "+v1+"/filings/{filing_id}", api.HandleGetFilingStatus)
+	mux.HandleFunc("GET "+v1+"/filings/{filing_id}/documents", api.HandleListDocuments)
 
-	mux.HandleFunc("GET /preview/accounts", api.HandlePreviewAccounts)
-	mux.HandleFunc("GET /preview/ch-accounts", api.HandlePreviewCHAccounts)
-	mux.HandleFunc("POST /prefill", api.HandlePrefill)
+	mux.HandleFunc("GET "+v1+"/preview/accounts", api.HandlePreviewAccounts)
+	mux.HandleFunc("GET "+v1+"/preview/ch-accounts", api.HandlePreviewCHAccounts)
+	mux.HandleFunc("POST "+v1+"/prefill", api.HandlePrefill)
 
+	// Browser-facing documentation stays at the root, outside the versioned API.
 	mux.HandleFunc("GET /swagger.yaml", api.HandleServeOpenAPI)
 	mux.HandleFunc("GET /swagger.yml", api.HandleServeOpenAPI)
 	mux.HandleFunc("GET /docs", api.HandleServeDocs)
@@ -49,24 +51,25 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 }
 
 // RegisterWebRoutes mounts the session-authenticated web app API: auth,
-// companies, and API-key management. Filing routes are shared with the
-// API-key surface and live in RegisterRoutes.
+// companies, and API-key management. Auth stays at the root because it drives
+// browser redirects (WorkOS callback URI); the JSON resources are versioned.
 func RegisterWebRoutes(mux *http.ServeMux, api *API) {
+	const v1 = "/api/v1"
 	mux.HandleFunc("GET /auth/login", api.HandleLogin)
 	mux.HandleFunc("GET /auth/callback", api.HandleAuthCallback)
 	mux.HandleFunc("POST /auth/refresh", api.HandleAuthRefresh)
 	mux.HandleFunc("GET /auth/me", api.HandleAuthMe)
 	mux.HandleFunc("POST /auth/logout", api.HandleLogout)
 
-	mux.HandleFunc("GET /companies", requireSession(api.HandleListCompanies))
-	mux.HandleFunc("POST /companies", requireSession(api.HandleCreateCompany))
-	mux.HandleFunc("POST /companies/prefill", requireSession(api.HandlePrefillCompany))
-	mux.HandleFunc("GET /companies/{company_id}", requireSession(api.HandleGetCompany))
-	mux.HandleFunc("DELETE /companies/{company_id}", requireSession(api.HandleDeleteCompany))
+	mux.HandleFunc("GET "+v1+"/companies", requireSession(api.HandleListCompanies))
+	mux.HandleFunc("POST "+v1+"/companies", requireSession(api.HandleCreateCompany))
+	mux.HandleFunc("POST "+v1+"/companies/prefill", requireSession(api.HandlePrefillCompany))
+	mux.HandleFunc("GET "+v1+"/companies/{company_id}", requireSession(api.HandleGetCompany))
+	mux.HandleFunc("DELETE "+v1+"/companies/{company_id}", requireSession(api.HandleDeleteCompany))
 
-	mux.HandleFunc("GET /keys", requireSession(api.HandleListKeys))
-	mux.HandleFunc("POST /keys", requireSession(api.HandleCreateKey))
-	mux.HandleFunc("DELETE /keys/{key_id}", requireSession(api.HandleDeleteKey))
+	mux.HandleFunc("GET "+v1+"/keys", requireSession(api.HandleListKeys))
+	mux.HandleFunc("POST "+v1+"/keys", requireSession(api.HandleCreateKey))
+	mux.HandleFunc("DELETE "+v1+"/keys/{key_id}", requireSession(api.HandleDeleteKey))
 }
 
 func writeJSON(w http.ResponseWriter, status int, val interface{}) {

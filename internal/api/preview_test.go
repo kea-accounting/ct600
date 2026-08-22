@@ -27,7 +27,7 @@ func Test_HandlePreviewCHAccounts(t *testing.T) {
 	}
 
 	t.Run("successfully generates CH accounts preview with P&L", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/preview/ch-accounts", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/preview/ch-accounts", nil)
 		rec := httptest.NewRecorder()
 
 		apiHandler.HandlePreviewCHAccounts(rec, req)
@@ -39,7 +39,7 @@ func Test_HandlePreviewCHAccounts(t *testing.T) {
 	})
 
 	t.Run("excludes P&L when include_pl=false", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/preview/ch-accounts?include_pl=false", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/preview/ch-accounts?include_pl=false", nil)
 		rec := httptest.NewRecorder()
 
 		apiHandler.HandlePreviewCHAccounts(rec, req)
@@ -54,7 +54,7 @@ func Test_HandlePreviewCHAccounts(t *testing.T) {
 			Renderer: service.NewRenderer("/non/existent/path"),
 		}
 
-		req := httptest.NewRequest(http.MethodGet, "/preview/ch-accounts", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/preview/ch-accounts", nil)
 		rec := httptest.NewRecorder()
 
 		badApi.HandlePreviewCHAccounts(rec, req)
@@ -79,7 +79,7 @@ func Test_HandlePreviewAccounts(t *testing.T) {
 	}
 
 	t.Run("successfully generates preview HTML", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/preview/accounts", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/preview/accounts", nil)
 		rec := httptest.NewRecorder()
 
 		apiHandler.HandlePreviewAccounts(rec, req)
@@ -94,7 +94,7 @@ func Test_HandlePreviewAccounts(t *testing.T) {
 			Renderer: service.NewRenderer("/non/existent/path"),
 		}
 
-		req := httptest.NewRequest(http.MethodGet, "/preview/accounts", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/preview/accounts", nil)
 		rec := httptest.NewRecorder()
 
 		badApi.HandlePreviewAccounts(rec, req)

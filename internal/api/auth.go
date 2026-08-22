@@ -123,13 +123,13 @@ func CORSMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {
 }
 
 // apiKeyProtected reports whether a path belongs to the machine API surface
-// guarded by API-key auth. The web-app surface (SPA assets, /auth,
-// /companies, /keys, /prefill) is guarded per-route by requireSession
-// instead, and static assets pass through entirely.
+// guarded by API-key auth. The web-app surface (SPA assets, /auth) is guarded
+// per-route by requireSession instead, and static assets pass through
+// entirely.
 func apiKeyProtected(path string) bool {
-	return strings.HasPrefix(path, "/filings") ||
+	return strings.HasPrefix(path, "/api/v1/filings") ||
 		strings.HasPrefix(path, "/mcp") ||
-		path == "/preview/ch-accounts"
+		path == "/api/v1/preview/ch-accounts"
 }
 
 func ApiKeyMiddleware(workosClient workos.WorkOSClient) func(http.Handler) http.Handler {

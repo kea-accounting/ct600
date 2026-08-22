@@ -20,7 +20,7 @@ func TestHandlePrefill_Sandbox(t *testing.T) {
 	}
 	body, _ := json.Marshal(payload)
 
-	req := httptest.NewRequest(http.MethodPost, "/prefill", bytes.NewBuffer(body))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/prefill", bytes.NewBuffer(body))
 	req.Header.Set("Content-Type", "application/json")
 
 	// Inject sandbox context
@@ -57,7 +57,7 @@ func TestHandlePrefill_Sandbox(t *testing.T) {
 func TestHandlePrefill_InvalidRequest(t *testing.T) {
 	apiHandler := &api.API{}
 
-	req := httptest.NewRequest(http.MethodPost, "/prefill", bytes.NewBufferString(`invalid json`))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/prefill", bytes.NewBufferString(`invalid json`))
 	req.Header.Set("Content-Type", "application/json")
 
 	rr := httptest.NewRecorder()
@@ -77,7 +77,7 @@ func TestHandlePrefill_MissingCompanyNumber(t *testing.T) {
 	}
 	body, _ := json.Marshal(payload)
 
-	req := httptest.NewRequest(http.MethodPost, "/prefill", bytes.NewBuffer(body))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/prefill", bytes.NewBuffer(body))
 	req.Header.Set("Content-Type", "application/json")
 
 	rr := httptest.NewRecorder()

@@ -18,11 +18,10 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      // Versioned JSON API and browser auth flows hit the Go server;
+      // everything else is the SPA.
+      '/api': 'http://localhost:8080',
       '/auth': 'http://localhost:8080',
-      '/companies': 'http://localhost:8080',
-      '/filings': 'http://localhost:8080',
-      '/keys': 'http://localhost:8080',
-      '/health': 'http://localhost:8080',
     },
   },
 })

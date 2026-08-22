@@ -43,7 +43,7 @@ func TestE2E_PreviewAccounts_ReturnsHTMLWithExpectedData(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
 
-	resp, err := http.Get(server.URL + "/preview/accounts")
+	resp, err := http.Get(server.URL + "/api/v1/preview/accounts")
 	require.NoError(t, err)
 	defer resp.Body.Close()
 
@@ -74,7 +74,7 @@ func TestE2E_PreviewAccounts_ContainsIXBRLTags(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
 
-	resp, err := http.Get(server.URL + "/preview/accounts")
+	resp, err := http.Get(server.URL + "/api/v1/preview/accounts")
 	require.NoError(t, err)
 	defer resp.Body.Close()
 
@@ -93,7 +93,7 @@ func TestE2E_PreviewAccounts_ContainsFRC2024SchemaRef(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
 
-	resp, err := http.Get(server.URL + "/preview/accounts")
+	resp, err := http.Get(server.URL + "/api/v1/preview/accounts")
 	require.NoError(t, err)
 	defer resp.Body.Close()
 
@@ -113,7 +113,7 @@ func TestE2E_PreviewCHAccounts_ReturnsHTMLWithExpectedData(t *testing.T) {
 	os.Setenv("KEA_TEST_KEY", "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4")
 	defer os.Unsetenv("KEA_TEST_KEY")
 
-	req, err := http.NewRequest(http.MethodGet, server.URL+"/preview/ch-accounts", nil)
+	req, err := http.NewRequest(http.MethodGet, server.URL+"/api/v1/preview/ch-accounts", nil)
 	require.NoError(t, err)
 	req.Header.Set("X-API-Key", "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4")
 
@@ -142,7 +142,7 @@ func TestE2E_PreviewCHAccounts_ExcludePL(t *testing.T) {
 	os.Setenv("KEA_TEST_KEY", "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4")
 	defer os.Unsetenv("KEA_TEST_KEY")
 
-	req, err := http.NewRequest(http.MethodGet, server.URL+"/preview/ch-accounts?include_pl=false", nil)
+	req, err := http.NewRequest(http.MethodGet, server.URL+"/api/v1/preview/ch-accounts?include_pl=false", nil)
 	require.NoError(t, err)
 	req.Header.Set("X-API-Key", "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4")
 
@@ -165,7 +165,7 @@ func TestE2E_PreviewCHAccounts_RequiresAuth(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
 
-	resp, err := http.Get(server.URL + "/preview/ch-accounts")
+	resp, err := http.Get(server.URL + "/api/v1/preview/ch-accounts")
 	require.NoError(t, err)
 	defer resp.Body.Close()
 
@@ -176,7 +176,7 @@ func TestE2E_Health_ReturnsOK(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
 
-	resp, err := http.Get(server.URL + "/health")
+	resp, err := http.Get(server.URL + "/api/v1/health")
 	require.NoError(t, err)
 	defer resp.Body.Close()
 
@@ -192,7 +192,7 @@ func TestE2E_Prefill_ReturnsPrefilledData(t *testing.T) {
 
 	payload := `{"company_number": "12345678"}`
 
-	req := httptest.NewRequest(http.MethodPost, "/prefill", strings.NewReader(payload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/prefill", strings.NewReader(payload))
 	req.Header.Set("Content-Type", "application/json")
 
 	ctx := context.WithValue(req.Context(), api.SandboxContextKey, true)
@@ -251,7 +251,7 @@ func TestE2E_CT600DryRun_ReturnsIXBRL(t *testing.T) {
 		}
 	}`
 
-	req, err := http.NewRequest(http.MethodPost, server.URL+"/filings/ct600", strings.NewReader(payload))
+	req, err := http.NewRequest(http.MethodPost, server.URL+"/api/v1/filings/ct600", strings.NewReader(payload))
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-API-Key", "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4")
@@ -310,7 +310,7 @@ func TestE2E_CT600DryRun_ContainsIXBRLTags(t *testing.T) {
 		}
 	}`
 
-	req, err := http.NewRequest(http.MethodPost, server.URL+"/filings/ct600", strings.NewReader(payload))
+	req, err := http.NewRequest(http.MethodPost, server.URL+"/api/v1/filings/ct600", strings.NewReader(payload))
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-API-Key", "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4")
@@ -346,7 +346,7 @@ func TestE2E_CT600DryRun_InvalidJSON(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
 
-	req, err := http.NewRequest(http.MethodPost, server.URL+"/filings/ct600", strings.NewReader(`{invalid json}`))
+	req, err := http.NewRequest(http.MethodPost, server.URL+"/api/v1/filings/ct600", strings.NewReader(`{invalid json}`))
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-API-Key", "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4")

@@ -36,7 +36,7 @@ func setContext(req *http.Request, isSandbox bool) *http.Request {
 }
 
 func Test_CreateCT600_Live(t *testing.T) {
-	req := httptest.NewRequest(http.MethodPost, "/filings/ct600", bytes.NewBuffer(validCT600Payload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(validCT600Payload))
 	req = setContext(req, false)
 	rec := httptest.NewRecorder()
 
@@ -57,7 +57,7 @@ func Test_CreateCT600_Sandbox_AcceptedImmediate(t *testing.T) {
 		},
 		"credentials": {}
 	}`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/ct600", bytes.NewBuffer(magicPayload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(magicPayload))
 	req = setContext(req, true)
 	rec := httptest.NewRecorder()
 
@@ -78,7 +78,7 @@ func Test_CreateCT600_Sandbox_TimeoutError(t *testing.T) {
 		},
 		"credentials": {}
 	}`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/ct600", bytes.NewBuffer(magicPayload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(magicPayload))
 	req = setContext(req, true)
 	rec := httptest.NewRecorder()
 
@@ -100,7 +100,7 @@ func Test_DryRun_CT600(t *testing.T) {
 		"credentials": {},
 		"dry_run": true
 	}`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/ct600", bytes.NewBuffer(dryRunPayload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(dryRunPayload))
 	req = setContext(req, false)
 	rec := httptest.NewRecorder()
 
@@ -115,7 +115,7 @@ func Test_DryRun_CT600(t *testing.T) {
 func Test_CreateCT600_Bad_Request(t *testing.T) {
 	// Invalid JSON payload
 	invalidPayload := []byte(`{"company_number": "12345678", "utr": "1234567890",`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/ct600", bytes.NewBuffer(invalidPayload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(invalidPayload))
 	req = setContext(req, false)
 	rec := httptest.NewRecorder()
 
@@ -136,7 +136,7 @@ func Disabled_Test_CreateCT600_Validation_Error(t *testing.T) {
 		},
 		"credentials": {}
 	}`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/ct600", bytes.NewBuffer(missingFieldsPayload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(missingFieldsPayload))
 	req = setContext(req, false)
 	rec := httptest.NewRecorder()
 
@@ -159,7 +159,7 @@ func Test_CreateAccounts_Live(t *testing.T) {
 			"government_gateway_password": "456"
 		}
 	}`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/accounts", bytes.NewBuffer(validAccountsPayload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/accounts", bytes.NewBuffer(validAccountsPayload))
 	req = setContext(req, false)
 	rec := httptest.NewRecorder()
 
@@ -172,7 +172,7 @@ func Test_CreateAccounts_Live(t *testing.T) {
 
 func Test_CreateAccounts_Bad_Request(t *testing.T) {
 	invalidPayload := []byte(`{"company_number": "12345678",`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/accounts", bytes.NewBuffer(invalidPayload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/accounts", bytes.NewBuffer(invalidPayload))
 	req = setContext(req, false)
 	rec := httptest.NewRecorder()
 
@@ -191,7 +191,7 @@ func Disabled_Test_CreateAccounts_Validation_Error(t *testing.T) {
 		},
 		"credentials": {}
 	}`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/accounts", bytes.NewBuffer(missingFieldsPayload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/accounts", bytes.NewBuffer(missingFieldsPayload))
 	req = setContext(req, false)
 	rec := httptest.NewRecorder()
 
@@ -212,7 +212,7 @@ func Test_CreateAccounts_DryRun(t *testing.T) {
 		"credentials": {},
 		"dry_run": true
 	}`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/accounts", bytes.NewBuffer(dryRunPayload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/accounts", bytes.NewBuffer(dryRunPayload))
 	req = setContext(req, false)
 	rec := httptest.NewRecorder()
 
@@ -232,7 +232,7 @@ func Test_CreateCHAccounts_Live(t *testing.T) {
 		},
 		"credentials": {}
 	}`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/ch-accounts", bytes.NewBuffer(validPayload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ch-accounts", bytes.NewBuffer(validPayload))
 	req = setContext(req, false)
 	rec := httptest.NewRecorder()
 
@@ -265,7 +265,7 @@ func Test_CreateCHAccounts_Live_WithPL(t *testing.T) {
 			}
 		}
 	}`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/ch-accounts", bytes.NewBuffer(validPayload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ch-accounts", bytes.NewBuffer(validPayload))
 	req = setContext(req, false)
 	rec := httptest.NewRecorder()
 
@@ -288,7 +288,7 @@ func Test_CreateCHAccounts_DryRun(t *testing.T) {
 		"dry_run": true,
 		"include_pl": true
 	}`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/ch-accounts", bytes.NewBuffer(dryRunPayload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ch-accounts", bytes.NewBuffer(dryRunPayload))
 	req = setContext(req, false)
 	rec := httptest.NewRecorder()
 
@@ -303,7 +303,7 @@ func Test_CreateCHAccounts_DryRun(t *testing.T) {
 
 func Test_CreateCHAccounts_Bad_Request(t *testing.T) {
 	invalidPayload := []byte(`{"company_number": "12345678",`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/ch-accounts", bytes.NewBuffer(invalidPayload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ch-accounts", bytes.NewBuffer(invalidPayload))
 	req = setContext(req, false)
 	rec := httptest.NewRecorder()
 
@@ -315,7 +315,7 @@ func Test_CreateCHAccounts_Bad_Request(t *testing.T) {
 }
 
 func Test_Health(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/health", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/health", nil)
 	rec := httptest.NewRecorder()
 
 	apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
@@ -326,7 +326,7 @@ func Test_Health(t *testing.T) {
 }
 
 func Test_ListFilings(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/filings", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/filings", nil)
 	rec := httptest.NewRecorder()
 
 	apiHandler := &API{}
@@ -362,7 +362,7 @@ func Test_GetFilingStatus(t *testing.T) {
 		WithArgs("fil_123").
 		WillReturnRows(rows)
 
-	req := httptest.NewRequest(http.MethodGet, "/filings/fil_123", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/filings/fil_123", nil)
 	req.SetPathValue("filing_id", "fil_123")
 	rec := httptest.NewRecorder()
 
@@ -381,7 +381,7 @@ func Test_GetFilingStatus_DBUnavailable(t *testing.T) {
 	repository.Pool = nil
 	defer func() { repository.Pool = previousPool }()
 
-	req := httptest.NewRequest(http.MethodGet, "/filings/fil_123", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/filings/fil_123", nil)
 	req.SetPathValue("filing_id", "fil_123")
 	rec := httptest.NewRecorder()
 
@@ -393,7 +393,7 @@ func Test_GetFilingStatus_DBUnavailable(t *testing.T) {
 }
 
 func Test_ListDocuments(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/filings/fil_123/documents", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/filings/fil_123/documents", nil)
 	req.SetPathValue("filing_id", "fil_123")
 	rec := httptest.NewRecorder()
 
@@ -515,16 +515,16 @@ func Test_RegisterRoutes(t *testing.T) {
 		method string
 		path   string
 	}{
-		{"GET", "/health"},
-		{"GET", "/filings"},
-		{"POST", "/filings/ct600"},
-		{"POST", "/filings/accounts"},
-		{"POST", "/filings/ch-accounts"},
-		{"GET", "/filings/{filing_id}"},
-		{"GET", "/filings/{filing_id}/documents"},
-		{"GET", "/preview/accounts"},
-		{"GET", "/preview/ch-accounts"},
-		{"POST", "/prefill"},
+		{"GET", "/api/v1/health"},
+		{"GET", "/api/v1/filings"},
+		{"POST", "/api/v1/filings/ct600"},
+		{"POST", "/api/v1/filings/accounts"},
+		{"POST", "/api/v1/filings/ch-accounts"},
+		{"GET", "/api/v1/filings/{filing_id}"},
+		{"GET", "/api/v1/filings/{filing_id}/documents"},
+		{"GET", "/api/v1/preview/accounts"},
+		{"GET", "/api/v1/preview/ch-accounts"},
+		{"POST", "/api/v1/prefill"},
 		{"GET", "/swagger.yaml"},
 		{"GET", "/swagger.yml"},
 		{"GET", "/docs"},
@@ -534,11 +534,11 @@ func Test_RegisterRoutes(t *testing.T) {
 	for _, route := range routes {
 		t.Run(route.method+" "+route.path, func(t *testing.T) {
 			req := httptest.NewRequest(route.method, route.path, nil)
-			if route.path == "/filings/{filing_id}" {
-				req = httptest.NewRequest(route.method, "/filings/fil_test", nil)
+			if route.path == "/api/v1/filings/{filing_id}" {
+				req = httptest.NewRequest(route.method, "/api/v1/filings/fil_test", nil)
 			}
-			if route.path == "/filings/{filing_id}/documents" {
-				req = httptest.NewRequest(route.method, "/filings/fil_test/documents", nil)
+			if route.path == "/api/v1/filings/{filing_id}/documents" {
+				req = httptest.NewRequest(route.method, "/api/v1/filings/fil_test/documents", nil)
 			}
 
 			handler, pattern := mux.Handler(req)
@@ -557,7 +557,7 @@ func Test_CreateAccounts_Sandbox(t *testing.T) {
 		},
 		"credentials": {}
 	}`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/accounts", bytes.NewBuffer(payload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/accounts", bytes.NewBuffer(payload))
 	req = setContext(req, true)
 	rec := httptest.NewRecorder()
 
@@ -577,7 +577,7 @@ func Test_CreateAccounts_Sandbox_TimeoutError(t *testing.T) {
 		},
 		"credentials": {}
 	}`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/accounts", bytes.NewBuffer(payload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/accounts", bytes.NewBuffer(payload))
 	req = setContext(req, true)
 	rec := httptest.NewRecorder()
 
@@ -597,7 +597,7 @@ func Test_CreateCHAccounts_Sandbox(t *testing.T) {
 		},
 		"credentials": {}
 	}`)
-	req := httptest.NewRequest(http.MethodPost, "/filings/ch-accounts", bytes.NewBuffer(payload))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ch-accounts", bytes.NewBuffer(payload))
 	req = setContext(req, true)
 	rec := httptest.NewRecorder()
 

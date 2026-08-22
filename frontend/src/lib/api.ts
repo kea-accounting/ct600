@@ -131,18 +131,18 @@ export async function logout(): Promise<void> {
 // ---------------------------------------------------------------------------
 
 export const listCompanies = async () =>
-  (await api<{ companies: Company[] }>('/companies')).companies
+  (await api<{ companies: Company[] }>('/api/v1/companies')).companies
 
-export const getCompany = (id: string) => api<Company>(`/companies/${id}`)
+export const getCompany = (id: string) => api<Company>(`/api/v1/companies/${id}`)
 
 export const createCompany = (body: CreateCompanyRequest) =>
-  api<Company>('/companies', { method: 'POST', body })
+  api<Company>('/api/v1/companies', { method: 'POST', body })
 
 export const deleteCompany = (id: string) =>
-  api<void>(`/companies/${id}`, { method: 'DELETE' })
+  api<void>(`/api/v1/companies/${id}`, { method: 'DELETE' })
 
 export const prefillCompany = (companyNumber: string) =>
-  api<PrefillResult>('/companies/prefill', {
+  api<PrefillResult>('/api/v1/companies/prefill', {
     method: 'POST',
     body: { company_number: companyNumber },
   })
@@ -152,18 +152,18 @@ export const prefillCompany = (companyNumber: string) =>
 // ---------------------------------------------------------------------------
 
 export const listFilings = async () =>
-  (await api<{ filings: Filing[] }>('/filings')).filings
+  (await api<{ filings: Filing[] }>('/api/v1/filings')).filings
 
-export const getFiling = (filingId: string) => api<Filing>(`/filings/${filingId}`)
+export const getFiling = (filingId: string) => api<Filing>(`/api/v1/filings/${filingId}`)
 
 export const previewFiling = (request: WebCT600Request) =>
-  api<DryRunResult>('/filings/ct600', { method: 'POST', body: { ...request, dry_run: true } })
+  api<DryRunResult>('/api/v1/filings/ct600', { method: 'POST', body: { ...request, dry_run: true } })
 
 export const submitFiling = (
   request: WebCT600Request,
   options: { idempotencyKey: string; fraudHeaders: Record<string, string> },
 ) =>
-  api<SubmitResult>('/filings/ct600', {
+  api<SubmitResult>('/api/v1/filings/ct600', {
     method: 'POST',
     body: { ...request, dry_run: false },
     headers: { 'Idempotency-Key': options.idempotencyKey, ...options.fraudHeaders },
@@ -173,9 +173,9 @@ export const submitFiling = (
 // API keys
 // ---------------------------------------------------------------------------
 
-export const listKeys = async () => (await api<{ keys: ApiKeyInfo[] }>('/keys')).keys
+export const listKeys = async () => (await api<{ keys: ApiKeyInfo[] }>('/api/v1/keys')).keys
 
 export const createKey = (name: string) =>
-  api<ApiKeyCreated>('/keys', { method: 'POST', body: { name } })
+  api<ApiKeyCreated>('/api/v1/keys', { method: 'POST', body: { name } })
 
-export const deleteKey = (id: string) => api<void>(`/keys/${id}`, { method: 'DELETE' })
+export const deleteKey = (id: string) => api<void>(`/api/v1/keys/${id}`, { method: 'DELETE' })

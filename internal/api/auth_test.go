@@ -46,7 +46,7 @@ func TestApiKeyMiddleware(t *testing.T) {
 	}{
 		{
 			name:           "allow /health without key",
-			path:           "/health",
+			path:           "/api/v1/health",
 			apiKey:         "",
 			expectedStatus: http.StatusOK,
 		},
@@ -70,33 +70,33 @@ func TestApiKeyMiddleware(t *testing.T) {
 		},
 		{
 			name:           "allow /preview/accounts without key",
-			path:           "/preview/accounts",
+			path:           "/api/v1/preview/accounts",
 			apiKey:         "",
 			expectedStatus: http.StatusOK,
 		},
 		{
 			name:           "missing key returns 401",
-			path:           "/filings",
+			path:           "/api/v1/filings",
 			apiKey:         "",
 			expectedStatus: http.StatusUnauthorized,
 			expectedBody:   `{"success":false,"error":{"code":"unauthorized","message":"Missing or invalid authorization credentials"}}`,
 		},
 		{
 			name:           "invalid key returns 401",
-			path:           "/filings",
+			path:           "/api/v1/filings",
 			apiKey:         "invalid_key",
 			expectedStatus: http.StatusUnauthorized,
 			expectedBody:   `{"success":false,"error":{"code":"unauthorized","message":"Invalid API Key"}}`,
 		},
 		{
 			name:           "valid live key returns 200 (live context)",
-			path:           "/filings",
+			path:           "/api/v1/filings",
 			apiKey:         testLiveKey,
 			expectedStatus: http.StatusOK,
 		},
 		{
 			name:           "valid sandbox key returns 202 (sandbox context)",
-			path:           "/filings",
+			path:           "/api/v1/filings",
 			apiKey:         testSandboxKey,
 			expectedStatus: http.StatusAccepted,
 		},
@@ -425,7 +425,7 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 
 			middleware := ApiKeyMiddleware(mockClient)(nextHandler)
 
-			req, err := http.NewRequest(http.MethodGet, "/filings", nil)
+			req, err := http.NewRequest(http.MethodGet, "/api/v1/filings", nil)
 			require.NoError(t, err)
 
 			if tt.authHeader != "" {

@@ -21,8 +21,7 @@ import (
 // @version 2.0.0
 // @description API for filing CT600 and Accounts.
 // @host ct600.tallstreet.com
-// @BasePath /
-// @securityDefinitions.apikey ApiKeyAuth
+// @BasePath /api/v1
 // @in header
 // @name X-API-Key
 func main() {
@@ -96,11 +95,10 @@ func main() {
 	}
 	mux.Handle("/", spaHandler(spaDir))
 
-	// Apply Middlewares (outermost first):
-	// SPA intercept -> CORS -> Idempotency -> Session -> API key.
-	// The SPA intercept serves the app shell for browser navigations to routes
-	// that share a path with an API endpoint (e.g. /companies, /filings),
-	// distinguished from API calls by the Accept: text/html header.
+	// Apply Middlewares (outermost first): CORS -> Idempotency -> Session ->
+	// API key. The JSON API lives entirely under /api/v1, so the SPA fallback
+	// on "/" never collides with an endpoint and no Accept-header sniffing is
+	// needed.
 	var handler http.Handler = mux
 	handler = api.ApiKeyMiddleware(workosClient)(handler)
 	handler = api.SessionMiddleware(sessions)(handler)
@@ -113,7 +111,6 @@ func main() {
 	}
 	origins := splitNonEmpty(corsOrigins)
 	handler = api.CORSMiddleware(origins)(handler)
-	handler = spaIntercept(spaHandler(spaDir))(handler)
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -133,39 +130,6 @@ func splitNonEmpty(s string) []string {
 		}
 	}
 	return out
-}
-
-// wantsHTML reports whether the request is a browser navigation expecting an
-// HTML document, as opposed to a JSON API call.
-func wantsHTML(r *http.Request) bool {
-	return strings.Contains(r.Header.Get("Accept"), "text/html")
-}
-
-// isAppRoute reports whether a path is a client-side route of the web app
-// that may collide with an API endpoint path.
-func isAppRoute(path string) bool {
-	return path == "/" ||
-		strings.HasPrefix(path, "/companies") ||
-		strings.HasPrefix(path, "/filings") ||
-		strings.HasPrefix(path, "/keys") ||
-		strings.HasPrefix(path, "/settings") ||
-		strings.HasPrefix(path, "/login") ||
-		strings.HasPrefix(path, "/dashboard")
-}
-
-// spaIntercept serves the SPA shell for browser navigations to app routes so
-// that fetching JSON and rendering pages can share a path.
-func spaIntercept(spa http.Handler) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
-				wantsHTML(r) && isAppRoute(r.URL.Path) {
-				spa.ServeHTTP(w, r)
-				return
-			}
-			next.ServeHTTP(w, r)
-		})
-	}
 }
 
 // spaHandler serves the built React app. Existing files are served as-is;
