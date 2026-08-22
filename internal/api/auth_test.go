@@ -2,10 +2,14 @@ package api
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"testing"
+
+	"kea-api/internal/workos"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -31,7 +35,7 @@ func TestApiKeyMiddleware(t *testing.T) {
 		}
 	})
 
-	middleware := ApiKeyMiddleware(nextHandler)
+	middleware := ApiKeyMiddleware(nil)(nextHandler)
 
 	tests := []struct {
 		name           string
@@ -75,7 +79,7 @@ func TestApiKeyMiddleware(t *testing.T) {
 			path:           "/some/protected/path",
 			apiKey:         "",
 			expectedStatus: http.StatusUnauthorized,
-			expectedBody:   `{"success":false,"error":{"code":"unauthorized","message":"Missing X-API-Key header"}}`,
+			expectedBody:   `{"success":false,"error":{"code":"unauthorized","message":"Missing or invalid authorization credentials"}}`,
 		},
 		{
 			name:           "invalid key returns 401",
@@ -212,3 +216,215 @@ func TestIdempotencyMiddleware(t *testing.T) {
 		assert.Equal(t, `{"success":true}`, rr2.Body.String())
 	})
 }
+
+type mockWorkOSClient struct {
+	validateAPIKeyFn  func(ctx context.Context, key string) (string, error)
+	getOrganizationFn func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error)
+}
+
+func (m *mockWorkOSClient) ValidateAPIKey(ctx context.Context, key string) (string, error) {
+	if m.validateAPIKeyFn != nil {
+		return m.validateAPIKeyFn(ctx, key)
+	}
+	return "", nil
+}
+
+func (m *mockWorkOSClient) GetOrganization(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
+	if m.getOrganizationFn != nil {
+		return m.getOrganizationFn(ctx, orgID)
+	}
+	return nil, nil
+}
+
+func TestApiKeyMiddleware_WorkOS(t *testing.T) {
+	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		isSandbox, ok := r.Context().Value(SandboxContextKey).(bool)
+		if ok && isSandbox {
+			w.WriteHeader(http.StatusAccepted) // Use 202 for sandbox
+		} else {
+			w.WriteHeader(http.StatusOK) // Use 200 for live
+		}
+	})
+
+	tests := []struct {
+		name              string
+		authHeader        string
+		xApiKeyHeader     string
+		validateAPIKeyFn  func(ctx context.Context, key string) (string, error)
+		getOrganizationFn func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error)
+		expectedStatus    int
+		expectedBody      string
+	}{
+		{
+			name:       "valid api key and organization with sufficient credits",
+			authHeader: "Bearer sk_live_validkey",
+			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
+				return "org_123", nil
+			},
+			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
+				return &workos.OrganizationResponse{
+					ID:       "org_123",
+					Name:     "Test Org",
+					Metadata: map[string]string{"credits": "100"},
+				}, nil
+			},
+			expectedStatus: http.StatusOK,
+		},
+		{
+			name:       "valid test api key (sandbox context)",
+			authHeader: "Bearer sk_test_validkey",
+			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
+				return "org_123", nil
+			},
+			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
+				return &workos.OrganizationResponse{
+					ID:       "org_123",
+					Name:     "Test Org",
+					Metadata: map[string]string{"credits": "50"},
+				}, nil
+			},
+			expectedStatus: http.StatusAccepted,
+		},
+		{
+			name:       "valid api key passed via X-API-Key fallback",
+			xApiKeyHeader: "sk_live_validkey",
+			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
+				return "org_123", nil
+			},
+			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
+				return &workos.OrganizationResponse{
+					ID:       "org_123",
+					Name:     "Test Org",
+					Metadata: map[string]string{"credits": "10"},
+				}, nil
+			},
+			expectedStatus: http.StatusOK,
+		},
+		{
+			name:       "invalid api key",
+			authHeader: "Bearer sk_invalid",
+			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
+				return "", errors.New("invalid key")
+			},
+			expectedStatus: http.StatusUnauthorized,
+			expectedBody:   `{"success":false,"error":{"code":"unauthorized","message":"Invalid API Key"}}`,
+		},
+		{
+			name:       "organization not associated (orgID empty)",
+			authHeader: "Bearer sk_valid_but_no_org",
+			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
+				return "", nil
+			},
+			expectedStatus: http.StatusForbidden,
+			expectedBody:   `{"success":false,"error":{"code":"forbidden","message":"API Key is not associated with an organization"}}`,
+		},
+		{
+			name:       "organization retrieval failed",
+			authHeader: "Bearer sk_valid",
+			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
+				return "org_error", nil
+			},
+			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
+				return nil, errors.New("retrieval failed")
+			},
+			expectedStatus: http.StatusForbidden,
+			expectedBody:   `{"success":false,"error":{"code":"forbidden","message":"Failed to retrieve organization details"}}`,
+		},
+		{
+			name:       "organization has no credits metadata",
+			authHeader: "Bearer sk_valid",
+			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
+				return "org_123", nil
+			},
+			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
+				return &workos.OrganizationResponse{
+					ID:       "org_123",
+					Name:     "Test Org",
+					Metadata: map[string]string{},
+				}, nil
+			},
+			expectedStatus: http.StatusPaymentRequired,
+			expectedBody:   `{"success":false,"error":{"code":"insufficient_credits","message":"Organization has no credits metadata"}}`,
+		},
+		{
+			name:       "organization has zero credits",
+			authHeader: "Bearer sk_valid",
+			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
+				return "org_123", nil
+			},
+			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
+				return &workos.OrganizationResponse{
+					ID:       "org_123",
+					Name:     "Test Org",
+					Metadata: map[string]string{"credits": "0"},
+				}, nil
+			},
+			expectedStatus: http.StatusPaymentRequired,
+			expectedBody:   `{"success":false,"error":{"code":"insufficient_credits","message":"Organization has no credits available"}}`,
+		},
+		{
+			name:       "organization has negative credits",
+			authHeader: "Bearer sk_valid",
+			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
+				return "org_123", nil
+			},
+			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
+				return &workos.OrganizationResponse{
+					ID:       "org_123",
+					Name:     "Test Org",
+					Metadata: map[string]string{"credits": "-5"},
+				}, nil
+			},
+			expectedStatus: http.StatusPaymentRequired,
+			expectedBody:   `{"success":false,"error":{"code":"insufficient_credits","message":"Organization has no credits available"}}`,
+		},
+		{
+			name:       "organization has invalid credits string",
+			authHeader: "Bearer sk_valid",
+			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
+				return "org_123", nil
+			},
+			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
+				return &workos.OrganizationResponse{
+					ID:       "org_123",
+					Name:     "Test Org",
+					Metadata: map[string]string{"credits": "abc"},
+				}, nil
+			},
+			expectedStatus: http.StatusPaymentRequired,
+			expectedBody:   `{"success":false,"error":{"code":"insufficient_credits","message":"Organization has no credits available"}}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockClient := &mockWorkOSClient{
+				validateAPIKeyFn:  tt.validateAPIKeyFn,
+				getOrganizationFn: tt.getOrganizationFn,
+			}
+
+			middleware := ApiKeyMiddleware(mockClient)(nextHandler)
+
+			req, err := http.NewRequest(http.MethodGet, "/some/protected/path", nil)
+			require.NoError(t, err)
+
+			if tt.authHeader != "" {
+				req.Header.Set("Authorization", tt.authHeader)
+			}
+			if tt.xApiKeyHeader != "" {
+				req.Header.Set("X-API-Key", tt.xApiKeyHeader)
+			}
+
+			rr := httptest.NewRecorder()
+			middleware.ServeHTTP(rr, req)
+
+			assert.Equal(t, tt.expectedStatus, rr.Code)
+
+			if tt.expectedBody != "" {
+				assert.Equal(t, tt.expectedBody, rr.Body.String())
+				assert.Equal(t, "application/json", rr.Header().Get("Content-Type"))
+			}
+		})
+	}
+}
+

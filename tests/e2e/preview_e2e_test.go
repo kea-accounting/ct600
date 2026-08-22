@@ -33,7 +33,7 @@ func setupTestServer(t *testing.T) *httptest.Server {
 	mux := http.NewServeMux()
 	api.RegisterRoutes(mux, apiHandler)
 
-	handler := api.ApiKeyMiddleware(mux)
+	handler := api.ApiKeyMiddleware(nil)(mux)
 	handler = api.IdempotencyMiddleware(handler)
 
 	return httptest.NewServer(handler)

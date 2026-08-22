@@ -4,12 +4,14 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 
 	"kea-api/internal/api"
 	"kea-api/internal/hmrc"
 	"kea-api/internal/mcp"
 	"kea-api/internal/repository"
 	"kea-api/internal/service"
+	"kea-api/internal/workos"
 )
 
 // @title Kea API
@@ -44,7 +46,12 @@ func main() {
 
 	// Apply Middlewares (Idempotency -> Auth)
 	// Health endpoint bypasses Auth inside ApiKeyMiddleware
-	handler := api.ApiKeyMiddleware(mux)
+	workosApiKey := os.Getenv("WORKOS_API_KEY")
+	var workosClient workos.WorkOSClient
+	if workosApiKey != "" {
+		workosClient = workos.NewClient(workosApiKey, "")
+	}
+	handler := api.ApiKeyMiddleware(workosClient)(mux)
 	handler = api.IdempotencyMiddleware(handler)
 
 	port := ":8080"

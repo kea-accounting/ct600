@@ -8,7 +8,11 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strconv"
+	"strings"
 	"sync"
+
+	"kea-api/internal/workos"
 )
 
 type contextKey string
@@ -17,43 +21,107 @@ const (
 	SandboxContextKey contextKey = "sandbox"
 )
 
-func ApiKeyMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// allow /health path to pass through unauthenticated
-		if r.URL.Path == "/health" || r.URL.Path == "/openapi.yml" || r.URL.Path == "/swagger.yaml" || r.URL.Path == "/swagger.yml" || r.URL.Path == "/docs" || r.URL.Path == "/docs/" || r.URL.Path == "/preview/accounts" || r.URL.Path == "/prefill" {
-			next.ServeHTTP(w, r)
-			return
-		}
+func ApiKeyMiddleware(workosClient workos.WorkOSClient) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// allow /health path to pass through unauthenticated
+			if r.URL.Path == "/health" || r.URL.Path == "/openapi.yml" || r.URL.Path == "/swagger.yaml" || r.URL.Path == "/swagger.yml" || r.URL.Path == "/docs" || r.URL.Path == "/docs/" || r.URL.Path == "/preview/accounts" || r.URL.Path == "/prefill" {
+				next.ServeHTTP(w, r)
+				return
+			}
 
-		apiKey := r.Header.Get("X-API-Key")
-		if apiKey == "" {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte(`{"success":false,"error":{"code":"unauthorized","message":"Missing X-API-Key header"}}`))
-			return
-		}
+			var apiKey string
+			authHeader := r.Header.Get("Authorization")
+			if strings.HasPrefix(authHeader, "Bearer ") {
+				apiKey = strings.TrimPrefix(authHeader, "Bearer ")
+			} else if authHeader != "" {
+				apiKey = authHeader
+			}
 
-		liveKey := os.Getenv("KEA_LIVE_KEY")
-		testKey := os.Getenv("KEA_TEST_KEY")
-		if liveKey == "" {
-			liveKey = "tt_live_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4" // Fallback example
-		}
-		if testKey == "" {
-			testKey = "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4"
-		}
+			if apiKey == "" {
+				apiKey = r.Header.Get("X-API-Key")
+			}
 
-		if apiKey != liveKey && apiKey != testKey {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte(`{"success":false,"error":{"code":"unauthorized","message":"Invalid API Key"}}`))
-			return
-		}
+			if apiKey == "" {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusUnauthorized)
+				w.Write([]byte(`{"success":false,"error":{"code":"unauthorized","message":"Missing or invalid authorization credentials"}}`))
+				return
+			}
 
-		isSandbox := apiKey == testKey
-		ctx := context.WithValue(r.Context(), SandboxContextKey, isSandbox)
+			liveKey := os.Getenv("KEA_LIVE_KEY")
+			testKey := os.Getenv("KEA_TEST_KEY")
+			if liveKey == "" {
+				liveKey = "tt_live_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4" // Fallback example
+			}
+			if testKey == "" {
+				testKey = "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4"
+			}
 
-		next.ServeHTTP(w, r.WithContext(ctx))
-	})
+			// Bypass WorkOS if it is one of the fallback local keys
+			if apiKey == liveKey || apiKey == testKey {
+				isSandbox := apiKey == testKey
+				ctx := context.WithValue(r.Context(), SandboxContextKey, isSandbox)
+				next.ServeHTTP(w, r.WithContext(ctx))
+				return
+			}
+
+			// If WorkOS client is nil (not configured), and key didn't match local keys, it is unauthorized
+			if workosClient == nil {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusUnauthorized)
+				w.Write([]byte(`{"success":false,"error":{"code":"unauthorized","message":"Invalid API Key"}}`))
+				return
+			}
+
+			// Validate key via WorkOS
+			orgID, err := workosClient.ValidateAPIKey(r.Context(), apiKey)
+			if err != nil {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusUnauthorized)
+				w.Write([]byte(`{"success":false,"error":{"code":"unauthorized","message":"Invalid API Key"}}`))
+				return
+			}
+
+			if orgID == "" {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusForbidden)
+				w.Write([]byte(`{"success":false,"error":{"code":"forbidden","message":"API Key is not associated with an organization"}}`))
+				return
+			}
+
+			// Retrieve organization details to verify credits
+			org, err := workosClient.GetOrganization(r.Context(), orgID)
+			if err != nil {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusForbidden)
+				w.Write([]byte(`{"success":false,"error":{"code":"forbidden","message":"Failed to retrieve organization details"}}`))
+				return
+			}
+
+			// Check organization credits in metadata
+			creditsStr, ok := org.Metadata["credits"]
+			if !ok {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusPaymentRequired)
+				w.Write([]byte(`{"success":false,"error":{"code":"insufficient_credits","message":"Organization has no credits metadata"}}`))
+				return
+			}
+
+			credits, err := strconv.Atoi(creditsStr)
+			if err != nil || credits <= 0 {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusPaymentRequired)
+				w.Write([]byte(`{"success":false,"error":{"code":"insufficient_credits","message":"Organization has no credits available"}}`))
+				return
+			}
+
+			isSandbox := strings.Contains(apiKey, "test")
+			ctx := context.WithValue(r.Context(), SandboxContextKey, isSandbox)
+
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
 }
 
 // In-memory idempotency store for demonstration
