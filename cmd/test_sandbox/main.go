@@ -1,38 +1,19 @@
 package main
 
 import (
-	"bufio"
 	"encoding/base64"
 	"fmt"
-	"log"
 	"os"
-	"strings"
 	"time"
 
+	"kea-api/internal/envload"
 	"kea-api/internal/hmrc"
 	"kea-api/internal/models"
 	"kea-api/internal/service"
 )
 
 func main() {
-	// Load .env file
-	if f, err := os.Open(".env"); err == nil {
-		defer f.Close()
-		scanner := bufio.NewScanner(f)
-		for scanner.Scan() {
-			line := strings.TrimSpace(scanner.Text())
-			if line == "" || strings.HasPrefix(line, "#") {
-				continue
-			}
-			parts := strings.SplitN(line, "=", 2)
-			if len(parts) == 2 {
-				os.Setenv(strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1]))
-			}
-		}
-		if err := scanner.Err(); err != nil {
-			log.Fatalf("error reading .env file: %v", err)
-		}
-	}
+	envload.LoadDotEnv()
 
 	gatewayUserID := os.Getenv("HMRC_GATEWAY_USER_ID")
 	gatewayPassword := os.Getenv("HMRC_GATEWAY_PASSWORD")

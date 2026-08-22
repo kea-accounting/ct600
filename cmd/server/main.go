@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"kea-api/internal/api"
+	"kea-api/internal/envload"
 	"kea-api/internal/hmrc"
 	"kea-api/internal/mcp"
 	"kea-api/internal/repository"
@@ -23,8 +24,9 @@ import (
 // @host ct600.tallstreet.com
 // @BasePath /api/v1
 // @in header
-// @name X-API-Key
 func main() {
+	envload.LoadDotEnv()
+
 	// Initialize Dependencies
 	hmrcURL := os.Getenv("HMRC_GATEWAY_URL")
 	if hmrcURL == "" {
@@ -54,17 +56,22 @@ func main() {
 	var workosClient workos.WorkOSClient
 	var authKit workos.AuthKit
 	var sessions *workos.SessionValidator
-	if workosApiKey := os.Getenv("WORKOS_API_KEY"); workosApiKey != "" {
-		clientID := os.Getenv("WORKOS_CLIENT_ID")
-		redirectURI := os.Getenv("WORKOS_REDIRECT_URI")
-		workosClient = workos.NewClient(workosApiKey, clientID, "", redirectURI)
-		if clientID != "" {
-			client := workosClient.(*workos.Client)
-			authKit = client
-			sessions = workos.NewSessionValidator(clientID, client.APIURL())
-		}
-	} else {
+	workosApiKey := os.Getenv("WORKOS_API_KEY")
+	clientID := os.Getenv("WORKOS_CLIENT_ID")
+	switch {
+	case workosApiKey == "":
 		log.Println("WORKOS_API_KEY not set — sign-in and API-key management disabled")
+	case clientID == "":
+		log.Println("WORKOS_CLIENT_ID not set — AuthKit sign-in disabled; set it to enable sign-in/sign-up")
+	default:
+		redirectURI := os.Getenv("WORKOS_REDIRECT_URI")
+		if redirectURI == "" {
+			log.Println("WORKOS_REDIRECT_URI not set — relying on the WorkOS dashboard callback; set it to <your-origin>/auth/callback to be explicit")
+		}
+		workosClient = workos.NewClient(workosApiKey, clientID, "", redirectURI)
+		client := workosClient.(*workos.Client)
+		authKit = client
+		sessions = workos.NewSessionValidator(clientID, client.APIURL())
 	}
 
 	apiHandler := &api.API{
