@@ -1,4 +1,4 @@
-.PHONY: test test-cover html-cover deps docs docs-install frontend-build run
+.PHONY: test test-cover html-cover deps docs docs-install frontend-build run build
 
 test:
 	go test ./...
@@ -28,3 +28,6 @@ frontend-build:
 
 run:
 	go run ./cmd/server
+
+build: frontend-build
+	go build -o bin/server ./cmd/server
