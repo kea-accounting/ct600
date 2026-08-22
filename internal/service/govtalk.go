@@ -9,11 +9,11 @@ import (
 
 // SandboxConfig holds credentials and flags required for HMRC ETS sandbox submissions.
 type SandboxConfig struct {
-	GatewayUserID     string
-	GatewayPassword   string
-	VendorID          string
-	ProductID         string
-	ProductVersion    string
+	GatewayUserID   string
+	GatewayPassword string
+	VendorID        string
+	ProductID       string
+	ProductVersion  string
 }
 
 // GovTalkMessage is the top-level GovTalk XML envelope for CT600 submissions.
@@ -34,17 +34,17 @@ type GovTalkMessage struct {
 
 type GovTalkHeader struct {
 	MessageDetails struct {
-		Class           string `xml:"Class"`
-		Qualifier       string `xml:"Qualifier"`
-		Function        string `xml:"Function"`
-		CorrelationID   string `xml:"CorrelationID"`
-		Transformation  string `xml:"Transformation"`
-		GatewayTest     int    `xml:"GatewayTest,omitempty"`
+		Class          string `xml:"Class"`
+		Qualifier      string `xml:"Qualifier"`
+		Function       string `xml:"Function"`
+		CorrelationID  string `xml:"CorrelationID"`
+		Transformation string `xml:"Transformation"`
+		GatewayTest    int    `xml:"GatewayTest,omitempty"`
 	} `xml:"MessageDetails"`
 	SenderDetails struct {
 		IDAuthentication struct {
-			SenderID       string                  `xml:"SenderID"`
-			Authentication *GovTalkAuthentication  `xml:"Authentication,omitempty"`
+			SenderID       string                 `xml:"SenderID"`
+			Authentication *GovTalkAuthentication `xml:"Authentication,omitempty"`
 		} `xml:"IDAuthentication"`
 	} `xml:"SenderDetails"`
 }
@@ -81,9 +81,9 @@ type GovTalkBody struct {
 }
 
 type IREnvelope struct {
-	XmlName   xml.Name `xml:"IRenvelope"`
-	Xmlns     string   `xml:"xmlns,attr"`
-	IRheader  IRheader `xml:"IRheader"`
+	XmlName   xml.Name  `xml:"IRenvelope"`
+	Xmlns     string    `xml:"xmlns,attr"`
+	IRheader  IRheader  `xml:"IRheader"`
 	TaxReturn TaxReturn `xml:"CompanyTaxReturn"`
 }
 
@@ -91,9 +91,9 @@ type IRheader struct {
 	Keys struct {
 		TaxReference []GovTalkKey `xml:"Key"`
 	} `xml:"Keys"`
-	PeriodEnd      string `xml:"PeriodEnd"`
+	PeriodEnd       string `xml:"PeriodEnd"`
 	DefaultCurrency string `xml:"DefaultCurrency"`
-	Manifest       struct {
+	Manifest        struct {
 		Contains struct {
 			Reference struct {
 				Namespace      string `xml:"Namespace"`
@@ -141,16 +141,16 @@ type TaxReturn struct {
 	CompanyTaxCalculation struct {
 		Income struct {
 			Trading struct {
-				Profits            float64 `xml:"Profits"`
+				Profits              float64 `xml:"Profits"`
 				LossesBroughtForward float64 `xml:"LossesBroughtForward"`
-				NetProfits         float64 `xml:"NetProfits"`
+				NetProfits           float64 `xml:"NetProfits"`
 			} `xml:"Trading"`
 		} `xml:"Income"`
 		ProfitsBeforeOtherDeductions float64 `xml:"ProfitsBeforeOtherDeductions"`
 		ChargesAndReliefs            struct {
 			ProfitsBeforeDonationsAndGroupRelief float64 `xml:"ProfitsBeforeDonationsAndGroupRelief"`
 		} `xml:"ChargesAndReliefs"`
-		ChargeableProfits float64 `xml:"ChargeableProfits"`
+		ChargeableProfits        float64 `xml:"ChargeableProfits"`
 		CorporationTaxChargeable struct {
 			FinancialYearOne struct {
 				Year    string `xml:"Year"`
@@ -161,9 +161,9 @@ type TaxReturn struct {
 				} `xml:"Details"`
 			} `xml:"FinancialYearOne"`
 		} `xml:"CorporationTaxChargeable"`
-		CorporationTax            float64 `xml:"CorporationTax"`
+		CorporationTax              float64 `xml:"CorporationTax"`
 		NetCorporationTaxChargeable float64 `xml:"NetCorporationTaxChargeable"`
-		TaxReliefsAndDeductions   struct {
+		TaxReliefsAndDeductions     struct {
 			TotalReliefsAndDeductions float64 `xml:"TotalReliefsAndDeductions"`
 		} `xml:"TaxReliefsAndDeductions"`
 	} `xml:"CompanyTaxCalculation"`
@@ -184,10 +184,10 @@ type TaxReturn struct {
 }
 
 type AttachedFiles struct {
-	XMLName       xml.Name `xml:"AttachedFiles"`
+	XMLName        xml.Name `xml:"AttachedFiles"`
 	XBRLSubmission struct {
-		XMLName    xml.Name `xml:"XBRLsubmission"`
-		Accounts   *XBRLInstance `xml:"Accounts,omitempty"`
+		XMLName     xml.Name      `xml:"XBRLsubmission"`
+		Accounts    *XBRLInstance `xml:"Accounts,omitempty"`
 		Computation *XBRLInstance `xml:"Computation,omitempty"`
 	} `xml:"XBRLsubmission"`
 }
@@ -234,6 +234,43 @@ func BuildSandboxGovTalkMessage(payload models.CT600Request, ctData *models.CT60
 		if cfg.ProductVersion != "" {
 			msg.GovTalkDetails.ChannelRouting.Channel.Version = cfg.ProductVersion
 		}
+	}
+
+	return encodeWithIRmark(msg)
+}
+
+// BuildRoutedGovTalkMessage builds a CT600 GovTalk envelope routed by the
+// per-filing environment: sandbox sets GatewayTest=1, live leaves it unset.
+// Government Gateway credentials and vendor routing are always injected from
+// the request itself.
+func BuildRoutedGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, ixbrlBase64 string, environment string) ([]byte, error) {
+	msg := buildBaseGovTalkMessage(payload, ctData, ixbrlBase64)
+
+	if environment == models.EnvSandbox {
+		msg.Header.MessageDetails.GatewayTest = 1
+	}
+
+	// Government Gateway credentials authorize the filing.
+	if payload.Credentials.GovernmentGatewayID != "" {
+		msg.Header.SenderDetails.IDAuthentication.SenderID = payload.Credentials.GovernmentGatewayID
+		if payload.Credentials.GovernmentGatewayPassword != "" {
+			msg.Header.SenderDetails.IDAuthentication.Authentication = &GovTalkAuthentication{
+				Method: "clear",
+				Role:   "Principal",
+				Value:  payload.Credentials.GovernmentGatewayPassword,
+			}
+		}
+	}
+
+	// Vendor / product routing.
+	if payload.VendorID != "" {
+		msg.GovTalkDetails.ChannelRouting.Channel.URI = payload.VendorID
+	}
+	if payload.ProductID != "" {
+		msg.GovTalkDetails.ChannelRouting.Channel.Product = payload.ProductID
+	}
+	if payload.ProductVersion != "" {
+		msg.GovTalkDetails.ChannelRouting.Channel.Version = payload.ProductVersion
 	}
 
 	return encodeWithIRmark(msg)

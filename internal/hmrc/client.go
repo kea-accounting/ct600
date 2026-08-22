@@ -39,11 +39,22 @@ type GovTalkResponse struct {
 }
 
 func (c *Client) Submit(xmlPayload []byte) (*GovTalkResponse, error) {
+	return c.SubmitWithHeaders(xmlPayload, nil)
+}
+
+// SubmitWithHeaders posts a GovTalk payload, forwarding any extra headers
+// (e.g. HMRC fraud-prevention Gov-Client-* headers) unchanged.
+func (c *Client) SubmitWithHeaders(xmlPayload []byte, headers http.Header) (*GovTalkResponse, error) {
 	req, err := http.NewRequest(http.MethodPost, c.BaseURL, bytes.NewBuffer(xmlPayload))
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/xml")
+	for name, values := range headers {
+		for _, v := range values {
+			req.Header.Add(name, v)
+		}
+	}
 
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {

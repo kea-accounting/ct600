@@ -76,27 +76,27 @@ func TestApiKeyMiddleware(t *testing.T) {
 		},
 		{
 			name:           "missing key returns 401",
-			path:           "/some/protected/path",
+			path:           "/filings",
 			apiKey:         "",
 			expectedStatus: http.StatusUnauthorized,
 			expectedBody:   `{"success":false,"error":{"code":"unauthorized","message":"Missing or invalid authorization credentials"}}`,
 		},
 		{
 			name:           "invalid key returns 401",
-			path:           "/some/protected/path",
+			path:           "/filings",
 			apiKey:         "invalid_key",
 			expectedStatus: http.StatusUnauthorized,
 			expectedBody:   `{"success":false,"error":{"code":"unauthorized","message":"Invalid API Key"}}`,
 		},
 		{
 			name:           "valid live key returns 200 (live context)",
-			path:           "/some/protected/path",
+			path:           "/filings",
 			apiKey:         testLiveKey,
 			expectedStatus: http.StatusOK,
 		},
 		{
 			name:           "valid sandbox key returns 202 (sandbox context)",
-			path:           "/some/protected/path",
+			path:           "/filings",
 			apiKey:         testSandboxKey,
 			expectedStatus: http.StatusAccepted,
 		},
@@ -236,6 +236,26 @@ func (m *mockWorkOSClient) GetOrganization(ctx context.Context, orgID string) (*
 	return nil, nil
 }
 
+func (m *mockWorkOSClient) CreateOrganization(ctx context.Context, name string, metadata map[string]string) (*workos.OrganizationResponse, error) {
+	return &workos.OrganizationResponse{ID: "org_new", Name: name, Metadata: metadata}, nil
+}
+
+func (m *mockWorkOSClient) CreateOrganizationMembership(ctx context.Context, userID, orgID string) error {
+	return nil
+}
+
+func (m *mockWorkOSClient) CreateAPIKey(ctx context.Context, orgID, name string) (*workos.APIKeyCreateResponse, error) {
+	return &workos.APIKeyCreateResponse{ID: "key_1", Name: name, Value: "sk_secret"}, nil
+}
+
+func (m *mockWorkOSClient) ListAPIKeys(ctx context.Context, orgID string) ([]workos.APIKey, error) {
+	return []workos.APIKey{}, nil
+}
+
+func (m *mockWorkOSClient) DeleteAPIKey(ctx context.Context, keyID string) error {
+	return nil
+}
+
 func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		isSandbox, ok := r.Context().Value(SandboxContextKey).(bool)
@@ -286,7 +306,7 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 			expectedStatus: http.StatusAccepted,
 		},
 		{
-			name:       "valid api key passed via X-API-Key fallback",
+			name:          "valid api key passed via X-API-Key fallback",
 			xApiKeyHeader: "sk_live_validkey",
 			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
 				return "org_123", nil
@@ -405,7 +425,7 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 
 			middleware := ApiKeyMiddleware(mockClient)(nextHandler)
 
-			req, err := http.NewRequest(http.MethodGet, "/some/protected/path", nil)
+			req, err := http.NewRequest(http.MethodGet, "/filings", nil)
 			require.NoError(t, err)
 
 			if tt.authHeader != "" {
@@ -427,4 +447,3 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 		})
 	}
 }
-

@@ -5,28 +5,28 @@ package models
 // date-format variants are pre-computed by BuildAccountsView so the template
 // itself stays logic-free.
 type AccountsView struct {
-	CompanyName         string             `json:"company_name"`
-	CompanyNumber       string             `json:"company_number"`
-	UTR                 string             `json:"utr"`
-	FiledAt             string             `json:"filed_at"`
-	Address             *Address           `json:"address,omitempty"`
-	PrincipalActivities string             `json:"principal_activities"`
-	IsDormant           bool               `json:"is_dormant"`
-	IsPartnerInFirm     bool               `json:"is_partner_in_firm"`
-	DirectorName        string             `json:"director_name"`
-	DirectorStatus      string             `json:"director_status"`
-	ApprovalDate        string             `json:"approval_date"`
-	Dates               AccountsDateFields `json:"dates"`
-	PL                  PLView             `json:"pl"`
-	PLPrior             PLView             `json:"pl_prior"`
-	BS                  BSView             `json:"bs"`
-	BSPrior             BSView             `json:"bs_prior"`
-	AverageEmployees    int                `json:"average_employees"`
-	OffBalanceSheetDisclosure string        `json:"off_balance_sheet_disclosure"`
-	Comp                ComputationsView   `json:"comp"`
-	CT600               *CT600Data         `json:"ct600,omitempty"`
-	IncludePL           bool               `json:"include_pl"`
-	ProductID           string             `json:"product_id"`
+	CompanyName               string             `json:"company_name"`
+	CompanyNumber             string             `json:"company_number"`
+	UTR                       string             `json:"utr"`
+	FiledAt                   string             `json:"filed_at"`
+	Address                   *Address           `json:"address,omitempty"`
+	PrincipalActivities       string             `json:"principal_activities"`
+	IsDormant                 bool               `json:"is_dormant"`
+	IsPartnerInFirm           bool               `json:"is_partner_in_firm"`
+	DirectorName              string             `json:"director_name"`
+	DirectorStatus            string             `json:"director_status"`
+	ApprovalDate              string             `json:"approval_date"`
+	Dates                     AccountsDateFields `json:"dates"`
+	PL                        PLView             `json:"pl"`
+	PLPrior                   PLView             `json:"pl_prior"`
+	BS                        BSView             `json:"bs"`
+	BSPrior                   BSView             `json:"bs_prior"`
+	AverageEmployees          int                `json:"average_employees"`
+	OffBalanceSheetDisclosure string             `json:"off_balance_sheet_disclosure"`
+	Comp                      ComputationsView   `json:"comp"`
+	CT600                     *CT600Data         `json:"ct600,omitempty"`
+	IncludePL                 bool               `json:"include_pl"`
+	ProductID                 string             `json:"product_id"`
 }
 
 // AccountsDateFields carries every date-format variant that the template needs.
@@ -67,24 +67,24 @@ type BSView struct {
 }
 
 type ComputationsView struct {
-	GrossProfit              float64 `json:"gross_profit"`
-	InterestReceived         float64 `json:"interest_received"`
-	DirectorsPension         float64 `json:"directors_pension"`
-	DirectorsRemuneration    float64 `json:"directors_remuneration"`
-	BankCharges              float64 `json:"bank_charges"`
-	Insurance                float64 `json:"insurance"`
-	TravelSubsistence        float64 `json:"travel_subsistence"`
-	AdminExpenses            float64 `json:"admin_expenses"`
-	SundryExpenses           float64 `json:"sundry_expenses"`
-	TotalExpenses            float64 `json:"total_expenses"`
-	ProfitBeforeTax          float64 `json:"profit_before_tax"`
-	LossOnSaleOfFixedAssets  float64 `json:"loss_on_sale_of_fixed_assets"`
-	NonTradeInterestReceived float64 `json:"non_trade_interest_received"`
-	NetCapitalAllowances     float64 `json:"net_capital_allowances"`
-	AdjustedTradingProfit    float64 `json:"adjusted_trading_profit"`
-	NetTradingProfits        float64 `json:"net_trading_profits"`
-	ProfitsFromNonTradingLoan float64 `json:"profits_from_non_trading_loan"`
+	GrossProfit                  float64 `json:"gross_profit"`
+	InterestReceived             float64 `json:"interest_received"`
+	DirectorsPension             float64 `json:"directors_pension"`
+	DirectorsRemuneration        float64 `json:"directors_remuneration"`
+	BankCharges                  float64 `json:"bank_charges"`
+	Insurance                    float64 `json:"insurance"`
+	TravelSubsistence            float64 `json:"travel_subsistence"`
+	AdminExpenses                float64 `json:"admin_expenses"`
+	SundryExpenses               float64 `json:"sundry_expenses"`
+	TotalExpenses                float64 `json:"total_expenses"`
+	ProfitBeforeTax              float64 `json:"profit_before_tax"`
+	LossOnSaleOfFixedAssets      float64 `json:"loss_on_sale_of_fixed_assets"`
+	NonTradeInterestReceived     float64 `json:"non_trade_interest_received"`
+	NetCapitalAllowances         float64 `json:"net_capital_allowances"`
+	AdjustedTradingProfit        float64 `json:"adjusted_trading_profit"`
+	NetTradingProfits            float64 `json:"net_trading_profits"`
+	ProfitsFromNonTradingLoan    float64 `json:"profits_from_non_trading_loan"`
 	ProfitsBeforeOtherDeductions float64 `json:"profits_before_other_deductions"`
-	QualifyingDonations      float64 `json:"qualifying_donations"`
-	TotalProfitsChargeable   float64 `json:"total_profits_chargeable"`
+	QualifyingDonations          float64 `json:"qualifying_donations"`
+	TotalProfitsChargeable       float64 `json:"total_profits_chargeable"`
 }

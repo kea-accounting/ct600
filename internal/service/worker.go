@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"log"
+	"net/http"
 	"time"
 
 	"kea-api/internal/hmrc"
@@ -19,13 +20,20 @@ const (
 	StateRejected     WorkerState = "REJECTED"
 )
 
-// RunPollingCycle starts the background async DSP state machine logic
-func RunPollingCycle(ctx context.Context, filingID string, payload []byte, client *hmrc.Client, ds *repository.FilingStore) error {
+// RunPollingCycle starts the background async DSP state machine logic.
+// An optional extraHeaders set (HMRC fraud-prevention Gov-Client-* headers)
+// is forwarded on the initial submission.
+func RunPollingCycle(ctx context.Context, filingID string, payload []byte, client *hmrc.Client, ds *repository.FilingStore, extraHeaders ...http.Header) error {
 	// 1. Enter Transmitting State
 	ds.UpdateState(ctx, filingID, string(StateTransmitting), "", "")
 
-	// Post the payload to test Gateway
-	resp, err := client.Submit(payload)
+	var headers http.Header
+	if len(extraHeaders) > 0 {
+		headers = extraHeaders[0]
+	}
+
+	// Post the payload to the Gateway
+	resp, err := client.SubmitWithHeaders(payload, headers)
 	if err != nil {
 		ds.UpdateState(ctx, filingID, string(StateRejected), "", "")
 		return err

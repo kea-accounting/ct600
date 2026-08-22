@@ -2,17 +2,22 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"kea-api/internal/models"
 )
 
 type DBExecutor interface {
 	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	Close()
 	Ping(ctx context.Context) error
 }
@@ -46,10 +51,20 @@ func CloseDB() {
 	}
 }
 
-// EnsureSchema creates the necessary tables if they don't exist
-func EnsureSchema(ctx context.Context) error {
-	query := `
-	CREATE TABLE IF NOT EXISTS filings (
+// schemaStatements are applied idempotently at startup.
+var schemaStatements = []string{
+	`CREATE TABLE IF NOT EXISTS companies (
+		id VARCHAR(36) PRIMARY KEY,
+		org_id VARCHAR(64) NOT NULL,
+		company_number VARCHAR(8) NOT NULL,
+		company_name TEXT NOT NULL,
+		utr VARCHAR(10) NOT NULL DEFAULT '',
+		address JSONB,
+		principal_activities TEXT NOT NULL DEFAULT '',
+		created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+		UNIQUE (org_id, company_number)
+	)`,
+	`CREATE TABLE IF NOT EXISTS filings (
 		filing_id VARCHAR(50) PRIMARY KEY,
 		type VARCHAR(20) NOT NULL,
 		company_number VARCHAR(8) NOT NULL,
@@ -62,40 +77,232 @@ func EnsureSchema(ctx context.Context) error {
 		ch_submission_number VARCHAR(255),
 		created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
 		updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-	);
-	`
-	_, err := Pool.Exec(ctx, query)
-	return err
+	)`,
+	`ALTER TABLE filings ADD COLUMN IF NOT EXISTS org_id VARCHAR(64) NOT NULL DEFAULT ''`,
+	`ALTER TABLE filings ADD COLUMN IF NOT EXISTS company_id VARCHAR(36) NOT NULL DEFAULT ''`,
+	`ALTER TABLE filings ADD COLUMN IF NOT EXISTS company_name TEXT NOT NULL DEFAULT ''`,
+	`ALTER TABLE filings ADD COLUMN IF NOT EXISTS environment VARCHAR(10) NOT NULL DEFAULT 'live'`,
+	`CREATE INDEX IF NOT EXISTS idx_filings_org_id ON filings (org_id, created_at DESC)`,
+	`CREATE INDEX IF NOT EXISTS idx_companies_org_id ON companies (org_id)`,
 }
 
-// FilingStore represents the Postgres repository for filings
+// EnsureSchema creates the necessary tables if they don't exist.
+func EnsureSchema(ctx context.Context) error {
+	for _, stmt := range schemaStatements {
+		if _, err := Pool.Exec(ctx, stmt); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// CompanyRecord is the persisted form of a saved company profile.
+type CompanyRecord struct {
+	ID                  string
+	OrgID               string
+	CompanyNumber       string
+	CompanyName         string
+	UTR                 string
+	Address             *models.Address
+	PrincipalActivities string
+	CreatedAt           time.Time
+}
+
+// FilingRecord is the persisted form of a filing.
+type FilingRecord struct {
+	FilingID           string
+	FilingType         string
+	OrgID              string
+	CompanyID          string
+	CompanyNumber      string
+	CompanyName        string
+	UTR                string
+	PeriodEnd          string
+	Environment        string
+	Status             string
+	HMRCStatus         string
+	HMRCCorrelationID  string
+	CHStatus           string
+	CHSubmissionNumber string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+const filingColumns = `filing_id, type, org_id, company_id, company_number, company_name,
+	utr, period_end, environment, status, hmrc_status, hmrc_correlation_id,
+	ch_status, ch_submission_number, created_at, updated_at`
+
+func scanFiling(row interface{ Scan(dest ...any) error }) (*FilingRecord, error) {
+	var f FilingRecord
+	var periodEnd, hmrcStatus, corrID, chStatus, chSub *string
+	err := row.Scan(&f.FilingID, &f.FilingType, &f.OrgID, &f.CompanyID, &f.CompanyNumber, &f.CompanyName,
+		&f.UTR, &periodEnd, &f.Environment, &f.Status, &hmrcStatus, &corrID,
+		&chStatus, &chSub, &f.CreatedAt, &f.UpdatedAt)
+	if err != nil {
+		return nil, err
+	}
+	if periodEnd != nil {
+		f.PeriodEnd = *periodEnd
+	}
+	if hmrcStatus != nil {
+		f.HMRCStatus = *hmrcStatus
+	}
+	if corrID != nil {
+		f.HMRCCorrelationID = *corrID
+	}
+	if chStatus != nil {
+		f.CHStatus = *chStatus
+	}
+	if chSub != nil {
+		f.CHSubmissionNumber = *chSub
+	}
+	return &f, nil
+}
+
+// FilingStore represents the Postgres repository for filings.
 type FilingStore struct{}
 
 func NewFilingStore() *FilingStore {
 	return &FilingStore{}
 }
 
-func (s *FilingStore) CreateFiling(ctx context.Context, filingId, filingType, companyNumber, utr, periodEnd, status string) error {
-	query := `INSERT INTO filings (filing_id, type, company_number, utr, period_end, status) 
-	          VALUES ($1, $2, $3, $4, $5, $6)`
-	_, err := Pool.Exec(ctx, query, filingId, filingType, companyNumber, utr, periodEnd, status)
+// CreateFiling persists a new filing with ownership and routing metadata.
+func (s *FilingStore) CreateFiling(ctx context.Context, filingID, filingType, orgID, companyID, companyNumber, companyName, utr, periodEnd, environment, status string) error {
+	query := `INSERT INTO filings (filing_id, type, org_id, company_id, company_number, company_name, utr, period_end, environment, status)
+	          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`
+	_, err := Pool.Exec(ctx, query, filingID, filingType, orgID, companyID, companyNumber, companyName, utr, periodEnd, environment, status)
 	return err
 }
 
+// UpdateState transitions a filing's state machine status.
 func (s *FilingStore) UpdateState(ctx context.Context, filingId string, status string, hmrcStatus string, hmrcCorrelationId string) error {
 	query := `UPDATE filings SET status = $1, hmrc_status = $2, hmrc_correlation_id = $3, updated_at = CURRENT_TIMESTAMP WHERE filing_id = $4`
 	_, err := Pool.Exec(ctx, query, status, hmrcStatus, hmrcCorrelationId, filingId)
 	return err
 }
 
+// GetState returns the status and HMRC correlation ID for a filing.
 func (s *FilingStore) GetState(ctx context.Context, filingId string) (string, string, error) {
-	var status, hmrcStatus string
+	var status, corrID string
 	var maybeCorrID *string // to handle null correlation_id
 
 	query := `SELECT status, hmrc_correlation_id FROM filings WHERE filing_id = $1`
 	err := Pool.QueryRow(ctx, query, filingId).Scan(&status, &maybeCorrID)
 	if maybeCorrID != nil {
-		hmrcStatus = *maybeCorrID
+		corrID = *maybeCorrID
 	}
-	return status, hmrcStatus, err
+	return status, corrID, err
+}
+
+// GetFiling fetches the full filing record by ID.
+func (s *FilingStore) GetFiling(ctx context.Context, filingID string) (*FilingRecord, error) {
+	row := Pool.QueryRow(ctx, `SELECT `+filingColumns+` FROM filings WHERE filing_id = $1`, filingID)
+	return scanFiling(row)
+}
+
+// ListFilings returns an org's filings, newest first.
+func (s *FilingStore) ListFilings(ctx context.Context, orgID string) ([]FilingRecord, error) {
+	rows, err := Pool.Query(ctx, `SELECT `+filingColumns+` FROM filings WHERE org_id = $1 ORDER BY created_at DESC LIMIT 100`, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var filings []FilingRecord
+	for rows.Next() {
+		f, err := scanFiling(rows)
+		if err != nil {
+			return nil, err
+		}
+		filings = append(filings, *f)
+	}
+	return filings, rows.Err()
+}
+
+// CompanyStore represents the Postgres repository for saved companies.
+type CompanyStore struct{}
+
+func NewCompanyStore() *CompanyStore {
+	return &CompanyStore{}
+}
+
+// CreateCompany persists a new company profile.
+func (s *CompanyStore) CreateCompany(ctx context.Context, c *CompanyRecord) error {
+	var addressJSON []byte
+	if c.Address != nil {
+		var err error
+		addressJSON, err = json.Marshal(c.Address)
+		if err != nil {
+			return err
+		}
+	}
+	query := `INSERT INTO companies (id, org_id, company_number, company_name, utr, address, principal_activities)
+	          VALUES ($1, $2, $3, $4, $5, $6, $7)`
+	_, err := Pool.Exec(ctx, query, c.ID, c.OrgID, c.CompanyNumber, c.CompanyName, c.UTR, addressJSON, c.PrincipalActivities)
+	return err
+}
+
+func scanCompany(row interface{ Scan(dest ...any) error }) (*CompanyRecord, error) {
+	var c CompanyRecord
+	var addressJSON []byte
+	err := row.Scan(&c.ID, &c.OrgID, &c.CompanyNumber, &c.CompanyName, &c.UTR, &addressJSON, &c.PrincipalActivities, &c.CreatedAt)
+	if err != nil {
+		return nil, err
+	}
+	if len(addressJSON) > 0 {
+		var addr models.Address
+		if err := json.Unmarshal(addressJSON, &addr); err == nil {
+			c.Address = &addr
+		}
+	}
+	return &c, nil
+}
+
+// GetCompany fetches a company by ID, scoped to its owning org.
+func (s *CompanyStore) GetCompany(ctx context.Context, orgID, id string) (*CompanyRecord, error) {
+	row := Pool.QueryRow(ctx,
+		`SELECT id, org_id, company_number, company_name, utr, address, principal_activities, created_at
+		 FROM companies WHERE id = $1 AND org_id = $2`, id, orgID)
+	return scanCompany(row)
+}
+
+// GetCompanyByNumber fetches a company by registration number within an org.
+func (s *CompanyStore) GetCompanyByNumber(ctx context.Context, orgID, companyNumber string) (*CompanyRecord, error) {
+	row := Pool.QueryRow(ctx,
+		`SELECT id, org_id, company_number, company_name, utr, address, principal_activities, created_at
+		 FROM companies WHERE org_id = $1 AND company_number = $2`, orgID, companyNumber)
+	return scanCompany(row)
+}
+
+// ListCompanies returns an org's companies, newest first.
+func (s *CompanyStore) ListCompanies(ctx context.Context, orgID string) ([]CompanyRecord, error) {
+	rows, err := Pool.Query(ctx,
+		`SELECT id, org_id, company_number, company_name, utr, address, principal_activities, created_at
+		 FROM companies WHERE org_id = $1 ORDER BY created_at DESC LIMIT 100`, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var companies []CompanyRecord
+	for rows.Next() {
+		c, err := scanCompany(rows)
+		if err != nil {
+			return nil, err
+		}
+		companies = append(companies, *c)
+	}
+	return companies, rows.Err()
+}
+
+// DeleteCompany removes a company profile from an org.
+func (s *CompanyStore) DeleteCompany(ctx context.Context, orgID, id string) error {
+	tag, err := Pool.Exec(ctx, `DELETE FROM companies WHERE id = $1 AND org_id = $2`, id, orgID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
 }

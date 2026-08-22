@@ -3,13 +3,18 @@ package api
 import (
 	"bytes"
 	"context"
-	"kea-api/internal/service"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"testing"
+	"time"
 
+	"kea-api/internal/repository"
+	"kea-api/internal/service"
+
+	"github.com/pashagolub/pgxmock/v4"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 var validCT600Payload = []byte(`{
@@ -334,6 +339,48 @@ func Test_ListFilings(t *testing.T) {
 }
 
 func Test_GetFilingStatus(t *testing.T) {
+	mock, err := pgxmock.NewPool()
+	require.NoError(t, err)
+	defer mock.Close()
+
+	previousPool := repository.Pool
+	repository.Pool = mock
+	defer func() { repository.Pool = previousPool }()
+
+	created := time.Now()
+	periodEnd := "2025-03-31"
+	hmrcStatus := "processing"
+	corrID := "corr_9"
+	rows := pgxmock.NewRows([]string{
+		"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
+		"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
+		"ch_status", "ch_submission_number", "created_at", "updated_at",
+	}).AddRow("fil_123", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd",
+		"1234567890", &periodEnd, "sandbox", "POLLING", &hmrcStatus, &corrID,
+		nil, nil, created, created)
+	mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
+		WithArgs("fil_123").
+		WillReturnRows(rows)
+
+	req := httptest.NewRequest(http.MethodGet, "/filings/fil_123", nil)
+	req.SetPathValue("filing_id", "fil_123")
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{Store: repository.NewFilingStore()}
+	apiHandler.HandleGetFilingStatus(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Contains(t, rec.Body.String(), `"success":true`)
+	assert.Contains(t, rec.Body.String(), `"filing_id":"fil_123"`)
+	assert.Contains(t, rec.Body.String(), `"status":"POLLING"`)
+	assert.Contains(t, rec.Body.String(), `"environment":"sandbox"`)
+}
+
+func Test_GetFilingStatus_DBUnavailable(t *testing.T) {
+	previousPool := repository.Pool
+	repository.Pool = nil
+	defer func() { repository.Pool = previousPool }()
+
 	req := httptest.NewRequest(http.MethodGet, "/filings/fil_123", nil)
 	req.SetPathValue("filing_id", "fil_123")
 	rec := httptest.NewRecorder()
@@ -341,10 +388,8 @@ func Test_GetFilingStatus(t *testing.T) {
 	apiHandler := &API{}
 	apiHandler.HandleGetFilingStatus(rec, req)
 
-	assert.Equal(t, http.StatusOK, rec.Code)
-	assert.Contains(t, rec.Body.String(), `"success":true`)
-	assert.Contains(t, rec.Body.String(), `"filing_id":"fil_123"`)
-	assert.Contains(t, rec.Body.String(), `"status":"pending"`)
+	assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	assert.Contains(t, rec.Body.String(), "db_unavailable")
 }
 
 func Test_ListDocuments(t *testing.T) {

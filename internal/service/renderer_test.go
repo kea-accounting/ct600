@@ -218,7 +218,6 @@ func TestRenderer_GenerateCHAccountsHTML(t *testing.T) {
 	})
 }
 
-
 func TestAccountsFuncMap(t *testing.T) {
 	funcs := accountsFuncMap()
 

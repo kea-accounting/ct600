@@ -1,4 +1,4 @@
-.PHONY: test test-cover html-cover deps docs docs-install
+.PHONY: test test-cover html-cover deps docs docs-install frontend-build run
 
 test:
 	go test ./...
@@ -22,3 +22,9 @@ docs: docs-install
 
 sandbox-test:
 	go run ./cmd/test_sandbox
+
+frontend-build:
+	cd frontend && pnpm install && pnpm build
+
+run:
+	go run ./cmd/server

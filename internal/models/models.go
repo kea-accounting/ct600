@@ -160,6 +160,11 @@ type CT600Request struct {
 	AccountsType  string      `json:"accounts_type,omitempty"`
 	Financials    *Financials `json:"financials,omitempty"`
 	CT600         *CT600Data  `json:"ct600,omitempty"`
+
+	// Submission routing metadata set server-side; never accepted from JSON.
+	ProductID      string `json:"-"`
+	VendorID       string `json:"-"`
+	ProductVersion string `json:"-"`
 }
 
 type AccountsRequest struct {
@@ -192,6 +197,7 @@ type FilingStatusResponse struct {
 	CompanyNumber      string `json:"company_number"`
 	CompanyName        string `json:"company_name"`
 	Status             string `json:"status"`
+	Environment        string `json:"environment,omitempty"`
 	PeriodSplit        bool   `json:"period_split,omitempty"`
 	HMRCStatus         string `json:"hmrc_status,omitempty"`
 	HMRCCorrelationID  string `json:"hmrc_correlation_id,omitempty"`
@@ -223,3 +229,33 @@ type HealthResponse struct {
 	Version   string `json:"version"`
 }
 
+// Environment selects the HMRC gateway a filing is routed to.
+const (
+	EnvSandbox = "sandbox"
+	EnvLive    = "live"
+)
+
+// LiveConfirmation is the literal string a caller must supply to submit a
+// live filing, guarding against accidental real submissions.
+const LiveConfirmation = "FILE_LIVE"
+
+// Company is a saved UK company profile owned by an organization.
+type Company struct {
+	ID                  string   `json:"id"`
+	OrgID               string   `json:"-"`
+	CompanyNumber       string   `json:"company_number"`
+	CompanyName         string   `json:"company_name"`
+	UTR                 string   `json:"utr,omitempty"`
+	Address             *Address `json:"address,omitempty"`
+	PrincipalActivities string   `json:"principal_activities,omitempty"`
+	CreatedAt           string   `json:"created_at"`
+}
+
+// WebCT600Request extends CT600Request with the fields the web app submits:
+// the saved company it files for and the explicit target environment.
+type WebCT600Request struct {
+	CT600Request
+	CompanyID    string `json:"company_id"`
+	Environment  string `json:"environment"`
+	Confirmation string `json:"confirmation,omitempty"`
+}

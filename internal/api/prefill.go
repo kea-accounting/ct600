@@ -70,10 +70,7 @@ func (api *API) HandlePrefill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	client := ch.NewClient()
-
-	// 1. Get Company Profile
-	profile, err := client.GetCompanyProfile(payload.CompanyNumber)
+	resp, err := fetchCompanyPrefill(payload.CompanyNumber)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
 			Success: false,
@@ -82,7 +79,20 @@ func (api *API) HandlePrefill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp := PrefillResponse{
+	writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: resp})
+}
+
+// fetchCompanyPrefill fetches company profile, SIC codes and prior-year
+// iXBRL figures from Companies House for one company number.
+func fetchCompanyPrefill(companyNumber string) (*PrefillResponse, error) {
+	client := ch.NewClient()
+
+	profile, err := client.GetCompanyProfile(companyNumber)
+	if err != nil {
+		return nil, err
+	}
+
+	resp := &PrefillResponse{
 		CompanyName: profile.CompanyName,
 		Address: &models.Address{
 			Line1:      profile.RegisteredOfficeAddress.AddressLine1,
@@ -93,21 +103,16 @@ func (api *API) HandlePrefill(w http.ResponseWriter, r *http.Request) {
 		PrincipalActivities: strings.Join(profile.SICCodes, ", "),
 	}
 
-	// 2. Try to get filing history and prior year accounts
-	filing, err := client.GetLatestAccountsFiling(payload.CompanyNumber)
+	filing, err := client.GetLatestAccountsFiling(companyNumber)
 	if err == nil && filing != nil && filing.Links.DocumentMetadata != "" {
-		// 3. Download the document
-		doc, err := client.DownloadDocument(filing.Links.DocumentMetadata)
-		if err == nil {
-			// 4. Parse iXBRL
-			priorYear, err := ch.ExtractPriorYearFinancials(doc)
-			if err == nil {
+		if doc, err := client.DownloadDocument(filing.Links.DocumentMetadata); err == nil {
+			if priorYear, err := ch.ExtractPriorYearFinancials(doc); err == nil {
 				resp.PriorYear = priorYear
 			}
 		}
 	}
 
-	writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: resp})
+	return resp, nil
 }
 
 func floatPtr(f float64) *float64 {

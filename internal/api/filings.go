@@ -5,21 +5,28 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"regexp"
+	"strings"
 	"time"
 
 	"kea-api/internal/hmrc"
 	"kea-api/internal/models"
 	"kea-api/internal/repository"
 	"kea-api/internal/service"
+	"kea-api/internal/workos"
 )
 
 type API struct {
-	HMRCClient *hmrc.Client
-	Store      *repository.FilingStore
-	Renderer   *service.Renderer
+	HMRCClient   *hmrc.Client
+	Store        *repository.FilingStore
+	Renderer     *service.Renderer
+	Companies    *repository.CompanyStore
+	WorkOSClient workos.WorkOSClient
+	AuthKit      workos.AuthKit
+	Sessions     *workos.SessionValidator
 }
 
 func RegisterRoutes(mux *http.ServeMux, api *API) {
@@ -41,10 +48,39 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 	mux.HandleFunc("GET /docs/", api.HandleServeDocs)
 }
 
+// RegisterWebRoutes mounts the session-authenticated web app API: auth,
+// companies, and API-key management. Filing routes are shared with the
+// API-key surface and live in RegisterRoutes.
+func RegisterWebRoutes(mux *http.ServeMux, api *API) {
+	mux.HandleFunc("GET /auth/login", api.HandleLogin)
+	mux.HandleFunc("GET /auth/callback", api.HandleAuthCallback)
+	mux.HandleFunc("POST /auth/refresh", api.HandleAuthRefresh)
+	mux.HandleFunc("GET /auth/me", api.HandleAuthMe)
+	mux.HandleFunc("POST /auth/logout", api.HandleLogout)
+
+	mux.HandleFunc("GET /companies", requireSession(api.HandleListCompanies))
+	mux.HandleFunc("POST /companies", requireSession(api.HandleCreateCompany))
+	mux.HandleFunc("POST /companies/prefill", requireSession(api.HandlePrefillCompany))
+	mux.HandleFunc("GET /companies/{company_id}", requireSession(api.HandleGetCompany))
+	mux.HandleFunc("DELETE /companies/{company_id}", requireSession(api.HandleDeleteCompany))
+
+	mux.HandleFunc("GET /keys", requireSession(api.HandleListKeys))
+	mux.HandleFunc("POST /keys", requireSession(api.HandleCreateKey))
+	mux.HandleFunc("DELETE /keys/{key_id}", requireSession(api.HandleDeleteKey))
+}
+
 func writeJSON(w http.ResponseWriter, status int, val interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(val)
+}
+
+func apiErr(code, message string) models.ApiResponse {
+	return models.ApiResponse{Success: false, Error: &models.ApiError{Code: code, Message: message}}
+}
+
+func okResponse(data interface{}) models.ApiResponse {
+	return models.ApiResponse{Success: true, Data: data}
 }
 
 // HandleHealth godoc
@@ -64,23 +100,60 @@ func (api *API) HandleHealth(w http.ResponseWriter, r *http.Request) {
 
 // HandleListFilings godoc
 // @Summary List Filings
-// @Description Returns a list of filings
+// @Description Returns the caller's filings, newest first.
 // @Tags Filings
 // @Produce json
 // @Security ApiKeyAuth
 // @Success 200 {object} models.ApiResponse{data=models.FilingListResponse}
 // @Router /filings [get]
 func (api *API) HandleListFilings(w http.ResponseWriter, r *http.Request) {
-	// Simple stub
+	orgID := ""
+	if id := identityFromContext(r); id != nil {
+		orgID = id.OrgID
+	}
+
 	resp := models.FilingListResponse{
 		Filings: []models.FilingStatusResponse{},
 		Pagination: map[string]interface{}{
 			"total":  0,
-			"limit":  20,
+			"limit":  100,
 			"offset": 0,
 		},
 	}
+
+	if api.Store == nil || repository.Pool == nil || orgID == "" {
+		writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: resp})
+		return
+	}
+
+	records, err := api.Store.ListFilings(r.Context(), orgID)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, apiErr("db_error", err.Error()))
+		return
+	}
+
+	for i := range records {
+		resp.Filings = append(resp.Filings, filingRecordToModel(&records[i]))
+	}
+	resp.Pagination["total"] = len(resp.Filings)
 	writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: resp})
+}
+
+func filingRecordToModel(f *repository.FilingRecord) models.FilingStatusResponse {
+	return models.FilingStatusResponse{
+		FilingID:           f.FilingID,
+		FilingType:         f.FilingType,
+		CompanyNumber:      f.CompanyNumber,
+		CompanyName:        f.CompanyName,
+		Status:             f.Status,
+		Environment:        f.Environment,
+		HMRCStatus:         f.HMRCStatus,
+		HMRCCorrelationID:  f.HMRCCorrelationID,
+		CHStatus:           f.CHStatus,
+		CHSubmissionNumber: f.CHSubmissionNumber,
+		CreatedAt:          f.CreatedAt.UTC().Format(time.RFC3339),
+		UpdatedAt:          f.UpdatedAt.UTC().Format(time.RFC3339),
+	}
 }
 
 func processSandbox(companyNumber string) (models.ApiResponse, int, string) {
@@ -112,20 +185,106 @@ func processSandbox(companyNumber string) (models.ApiResponse, int, string) {
 	}
 }
 
+// fraudHeaderNames are the HMRC fraud-prevention headers the browser collects
+// and the backend forwards unchanged on submission.
+var fraudHeaderNames = []string{
+	"Gov-Client-Device-Id",
+	"Gov-Client-Timezone",
+	"Gov-Client-Local-Ips",
+	"Gov-Client-Screens",
+	"Gov-Client-Window-Size",
+	"Gov-Client-Browser-Plugins",
+	"Gov-Client-Browser-Do-Not-Track",
+	"Gov-Client-Browser-Js-User-Agent",
+	"Gov-Client-Multi-Factor",
+	"Gov-Vendor-Certificate-Or-Signature-Exchange",
+}
+
+// collectFraudHeaders gathers the browser-supplied fraud-prevention headers,
+// then injects the connection-derived ones the backend owns.
+func collectFraudHeaders(r *http.Request) http.Header {
+	h := make(http.Header)
+	for _, name := range fraudHeaderNames {
+		if v := r.Header.Get(name); v != "" {
+			h.Set(name, v)
+		}
+	}
+
+	host := r.RemoteAddr
+	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
+		if i := len(fwd); i > 0 {
+			parts := splitForwarded(fwd)
+			if len(parts) > 0 {
+				host = parts[0]
+			}
+		}
+	}
+	if ipOnly := hostWithoutPort(host); ipOnly != "" {
+		h.Set("Gov-Client-Public-IP", ipOnly)
+	}
+	if port := portOnly(host); port != "" {
+		h.Set("Gov-Client-Public-Port", "port="+port)
+	}
+	if id := identityFromContext(r); id != nil && id.Kind == "session" && id.UserID != "" {
+		h.Set("Gov-Client-User-Ids", "os="+id.UserID)
+	}
+	return h
+}
+
+func splitForwarded(v string) []string {
+	var parts []string
+	for _, p := range strings.Split(v, ",") {
+		if t := strings.TrimSpace(p); t != "" {
+			parts = append(parts, t)
+		}
+	}
+	return parts
+}
+
+func hostWithoutPort(hostPort string) string {
+	host, _, err := net.SplitHostPort(hostPort)
+	if err != nil {
+		return hostPort
+	}
+	return host
+}
+
+func portOnly(hostPort string) string {
+	_, port, err := net.SplitHostPort(hostPort)
+	if err != nil {
+		return ""
+	}
+	return port
+}
+
+// resolveEnvironment picks the target HMRC environment for a filing: an
+// explicit per-filing flag wins, then the API-key sandbox context, then live.
+func resolveEnvironment(r *http.Request, explicit string) string {
+	switch explicit {
+	case models.EnvSandbox, models.EnvLive:
+		return explicit
+	}
+	if isSandbox, _ := r.Context().Value(SandboxContextKey).(bool); isSandbox {
+		return models.EnvSandbox
+	}
+	return models.EnvLive
+}
+
 // HandleCreateCT600 godoc
 // @Summary Create CT600 Filing
-// @Description Create a new CT600 tax return filing.
+// @Description Create a new CT600 tax return filing. Web callers add
+// @Description company_id, environment and (for live) confirmation fields.
 // @Tags Filings
 // @Accept json
 // @Produce json
 // @Security ApiKeyAuth
 // @Param Idempotency-Key header string true "Idempotency Key"
-// @Param request body models.CT600Request true "CT600 Filing Request"
+// @Param request body models.WebCT600Request true "CT600 Filing Request"
 // @Success 202 {object} models.ApiResponse
 // @Failure 400 {object} models.ApiResponse
 // @Router /filings/ct600 [post]
 func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
-	var payload models.CT600Request
+	var payload models.WebCT600Request
 	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
 			Success: false,
@@ -136,23 +295,19 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 
 	if payload.DryRun {
 		var ixbrlBase64 string
-		if api.Renderer != nil && payload.CT600 != nil {
-			view := models.AccountsView{
-				CompanyName:   "",
-				CompanyNumber: payload.CompanyNumber,
-				UTR:           payload.UTR,
-				CT600:         payload.CT600,
+		if api.Renderer != nil {
+			companyName := ""
+			if payload.CT600 != nil && payload.CT600.CompanyInfo != nil && payload.CT600.CompanyInfo.CompanyName != nil {
+				companyName = *payload.CT600.CompanyInfo.CompanyName
 			}
-			if payload.CT600.CompanyInfo != nil && payload.CT600.CompanyInfo.CompanyName != nil {
-				view.CompanyName = *payload.CT600.CompanyInfo.CompanyName
+			view, err := models.BuildCT600View(payload.CT600Request, companyName)
+			if err != nil {
+				writeJSON(w, http.StatusBadRequest, models.ApiResponse{
+					Success: false,
+					Error:   &models.ApiError{Code: "invalid_request", Message: err.Error()},
+				})
+				return
 			}
-			if payload.Period.Start != "" {
-				view.Dates.PeriodStart = payload.Period.Start
-			}
-			if payload.Period.End != "" {
-				view.Dates.PeriodEnd = payload.Period.End
-			}
-
 			html, err := api.Renderer.GenerateAccountsHTML(&view)
 			if err != nil {
 				writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
@@ -165,7 +320,7 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 		}
 
 		writeJSON(w, http.StatusOK, models.ApiResponse{
-			Success:     true,
+			Success: true,
 			Data: map[string]interface{}{
 				"dry_run":     true,
 				"validation":  "passed",
@@ -176,41 +331,134 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	isSandbox, _ := r.Context().Value(SandboxContextKey).(bool)
-	if isSandbox {
+	environment := resolveEnvironment(r, payload.Environment)
+
+	// Live filings need an explicit typed confirmation from the web app.
+	if payload.Environment == models.EnvLive && payload.Confirmation != models.LiveConfirmation {
+		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "live_confirmation_required", Message: "Live filings require confirmation=\"FILE_LIVE\""},
+		})
+		return
+	}
+
+	// Magic sandbox company numbers short-circuit with deterministic outcomes.
+	if environment == models.EnvSandbox && (payload.CompanyNumber == "00000004" || payload.CompanyNumber == "00000005") {
 		resp, status, _ := processSandbox(payload.CompanyNumber)
 		writeJSON(w, status, resp)
 		return
 	}
 
-	// 1. Generate core IXBRL
+	// Resolve the caller's organization (session or API key).
+	orgID := ""
+	if id := identityFromContext(r); id != nil {
+		orgID = id.OrgID
+	}
+
+	// Look up the saved company when the web app files against one.
+	companyID := payload.CompanyID
+	companyName := ""
+	if companyID != "" {
+		if api.Companies == nil || repository.Pool == nil {
+			writeJSON(w, http.StatusServiceUnavailable, models.ApiResponse{
+				Success: false,
+				Error:   &models.ApiError{Code: "db_unavailable", Message: "Company store is not configured"},
+			})
+			return
+		}
+		company, err := api.Companies.GetCompany(r.Context(), orgID, companyID)
+		if err != nil {
+			writeJSON(w, http.StatusNotFound, models.ApiResponse{
+				Success: false,
+				Error:   &models.ApiError{Code: "not_found", Message: "Company not found"},
+			})
+			return
+		}
+		if company.CompanyNumber != payload.CompanyNumber {
+			writeJSON(w, http.StatusBadRequest, models.ApiResponse{
+				Success: false,
+				Error:   &models.ApiError{Code: "invalid_request", Message: "company_number does not match the saved company"},
+			})
+			return
+		}
+		companyName = company.CompanyName
+		if payload.UTR == "" {
+			payload.UTR = company.UTR
+		}
+	} else if payload.CT600 != nil && payload.CT600.CompanyInfo != nil && payload.CT600.CompanyInfo.CompanyName != nil {
+		companyName = *payload.CT600.CompanyInfo.CompanyName
+	}
+
+	// 1. Render the combined accounts/computations/CT600 iXBRL document.
 	var ixbrlBase64 string
-	if api.Renderer != nil && payload.CT600 != nil {
-		ixBase, err := api.Renderer.GenerateIXBRL(payload.CT600)
-		if err == nil {
-			ixbrlBase64 = ixBase
+	if api.Renderer != nil {
+		view, err := models.BuildCT600View(payload.CT600Request, companyName)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, models.ApiResponse{
+				Success: false,
+				Error:   &models.ApiError{Code: "invalid_request", Message: err.Error()},
+			})
+			return
+		}
+		if view.CT600 == nil {
+			view.CT600 = &models.CT600Data{}
+		}
+		if view.Comp.TotalProfitsChargeable > 0 {
+			if err := service.CalculateCT600Tax(view.Dates.PeriodStart, view.Dates.PeriodEnd, view.Comp.TotalProfitsChargeable, view.CT600); err != nil {
+				writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
+					Success: false,
+					Error:   &models.ApiError{Code: "tax_calculation_error", Message: err.Error()},
+				})
+				return
+			}
+		}
+		html, err := api.Renderer.GenerateAccountsHTML(&view)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
+				Success: false,
+				Error:   &models.ApiError{Code: "render_error", Message: err.Error()},
+			})
+			return
+		}
+		ixbrlBase64 = base64.StdEncoding.EncodeToString([]byte(html))
+	}
+
+	// 2. Build the GovTalk envelope routed for the chosen environment.
+	payload.ProductID = os.Getenv("HMRC_PRODUCT_ID")
+	payload.VendorID = os.Getenv("HMRC_VENDOR_ID")
+	payload.ProductVersion = os.Getenv("HMRC_PRODUCT_VERSION")
+	xmlPayload, err := service.BuildRoutedGovTalkMessage(payload.CT600Request, payload.CT600, ixbrlBase64, environment)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "render_error", Message: err.Error()},
+		})
+		return
+	}
+
+	// 3. Persistence (skipped when the database is not configured).
+	filingID := fmt.Sprintf("fil_%s_%d", environment, time.Now().UnixNano())
+	if api.Store != nil && repository.Pool != nil {
+		if err := api.Store.CreateFiling(r.Context(), filingID, "ct600", orgID, companyID, payload.CompanyNumber, companyName, payload.UTR, payload.Period.End, environment, string(service.StatePending)); err != nil {
+			writeJSON(w, http.StatusServiceUnavailable, models.ApiResponse{
+				Success: false,
+				Error:   &models.ApiError{Code: "db_unavailable", Message: "Failed to record filing: " + err.Error()},
+			})
+			return
 		}
 	}
 
-	// 2. Build Governor XML Payload
-	xmlPayload, _ := service.BuildGovTalkMessage(payload, payload.CT600, ixbrlBase64)
-
-	// 3. Persistence
-	filingID := fmt.Sprintf("fil_live_%d", time.Now().UnixNano())
-	if api.Store != nil {
-		// Suppress DB errors for unconfigured prototype local servers
-		_ = api.Store.CreateFiling(r.Context(), filingID, "ct600", payload.CompanyNumber, payload.UTR, payload.Period.End, string(service.StatePending))
-	}
-
-	// 4. Fire async dispatcher
-	if api.HMRCClient != nil && api.Store != nil {
-		go service.RunPollingCycle(context.Background(), filingID, xmlPayload, api.HMRCClient, api.Store)
+	// 4. Fire the async dispatcher with the fraud-prevention headers.
+	if api.HMRCClient != nil && api.Store != nil && repository.Pool != nil {
+		go service.RunPollingCycle(context.Background(), filingID, xmlPayload, api.HMRCClient, api.Store, collectFraudHeaders(r))
 	}
 
 	writeJSON(w, http.StatusAccepted, models.ApiResponse{
 		Success: true,
 		Data: map[string]interface{}{
-			"filing_id": filingID,
+			"filing_id":   filingID,
+			"environment": environment,
+			"status":      string(service.StatePending),
 		},
 	})
 }
@@ -331,10 +579,10 @@ func (api *API) HandleCreateCHAccounts(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, models.ApiResponse{
 			Success: true,
 			Data: map[string]interface{}{
-				"dry_run":      true,
-				"validation":   "passed",
-				"filing_type":  "ch-accounts",
-				"include_pl":   payload.IncludePL,
+				"dry_run":     true,
+				"validation":  "passed",
+				"filing_type": "ch-accounts",
+				"include_pl":  payload.IncludePL,
 			},
 			RequestID: "req-dryrun-123",
 		})
@@ -377,7 +625,7 @@ func (api *API) HandleCreateCHAccounts(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-
+// HandleGetFilingStatus godoc
 // @Summary Get Filing Status
 // @Description Retrieve the current status of a filing.
 // @Tags Filings
@@ -389,16 +637,30 @@ func (api *API) HandleCreateCHAccounts(w http.ResponseWriter, r *http.Request) {
 func (api *API) HandleGetFilingStatus(w http.ResponseWriter, r *http.Request) {
 	filingID := r.PathValue("filing_id")
 
-	resp := models.FilingStatusResponse{
-		FilingID:      filingID,
-		FilingType:    "ct600",
-		CompanyNumber: "12345678",
-		Status:        "pending",
-		CreatedAt:     time.Now().UTC().Format(time.RFC3339),
-		UpdatedAt:     time.Now().UTC().Format(time.RFC3339),
+	orgID := ""
+	if id := identityFromContext(r); id != nil {
+		orgID = id.OrgID
 	}
 
-	writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: resp})
+	if api.Store == nil || repository.Pool == nil {
+		writeJSON(w, http.StatusServiceUnavailable, apiErr("db_unavailable", "Filing store is not configured"))
+		return
+	}
+
+	record, err := api.Store.GetFiling(r.Context(), filingID)
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, apiErr("not_found", "Filing not found"))
+		return
+	}
+
+	// Scope to the caller's organization when one is known (session or
+	// validated API key). Unauthenticated local/dev callers see everything.
+	if orgID != "" && record.OrgID != "" && record.OrgID != orgID {
+		writeJSON(w, http.StatusNotFound, apiErr("not_found", "Filing not found"))
+		return
+	}
+
+	writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: filingRecordToModel(record)})
 }
 
 // HandleListDocuments godoc

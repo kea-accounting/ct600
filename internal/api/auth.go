@@ -12,20 +12,137 @@ import (
 	"strings"
 	"sync"
 
+	"kea-api/internal/models"
 	"kea-api/internal/workos"
 )
 
 type contextKey string
 
 const (
-	SandboxContextKey contextKey = "sandbox"
+	SandboxContextKey  contextKey = "sandbox"
+	IdentityContextKey contextKey = "identity"
+	OrgContextKey      contextKey = "org_id"
 )
+
+// Cookie names for the web session.
+const (
+	SessionCookieName = "kea_session"
+	RefreshCookieName = "kea_refresh"
+)
+
+// Identity describes the authenticated caller, whether a signed-in web user
+// or a machine client presenting an API key.
+type Identity struct {
+	Kind   string // "session" or "api_key"
+	UserID string // WorkOS user ID; session only
+	Email  string // session only
+	OrgID  string
+}
+
+// identityFromContext extracts the identity injected by the auth middlewares.
+func identityFromContext(r *http.Request) *Identity {
+	id, _ := r.Context().Value(IdentityContextKey).(*Identity)
+	return id
+}
+
+// requireSession wraps a handler so only signed-in web users may call it.
+func requireSession(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := identityFromContext(r)
+		if id == nil || id.Kind != "session" {
+			writeJSON(w, http.StatusUnauthorized, models.ApiResponse{
+				Success: false,
+				Error:   &models.ApiError{Code: "unauthenticated", Message: "Sign-in required"},
+			})
+			return
+		}
+		next(w, r)
+	}
+}
+
+// SessionMiddleware validates the web session cookie and injects the session
+// identity when present. Requests without a valid cookie pass through
+// unchanged so API-key and public routes keep working.
+func SessionMiddleware(sessions *workos.SessionValidator) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if sessions != nil {
+				if cookie, err := r.Cookie(SessionCookieName); err == nil && cookie.Value != "" {
+					if claims, err := sessions.Validate(cookie.Value); err == nil {
+						id := &Identity{
+							Kind:   "session",
+							UserID: claims.UserID,
+							Email:  claims.Email,
+							OrgID:  claims.OrgID,
+						}
+						ctx := context.WithValue(r.Context(), IdentityContextKey, id)
+						ctx = context.WithValue(ctx, SandboxContextKey, false)
+						next.ServeHTTP(w, r.WithContext(ctx))
+						return
+					}
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// CORSMiddleware allows credentialed cross-origin requests from the origins
+// named in CORS_ORIGINS (comma-separated). Same-origin production traffic is
+// unaffected.
+func CORSMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {
+	allowed := make(map[string]bool, len(allowedOrigins))
+	for _, o := range allowedOrigins {
+		if o != "" {
+			allowed[strings.TrimRight(o, "/")] = true
+		}
+	}
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			origin := r.Header.Get("Origin")
+			if origin != "" && allowed[strings.TrimRight(origin, "/")] {
+				h := w.Header()
+				h.Set("Access-Control-Allow-Origin", origin)
+				h.Set("Access-Control-Allow-Credentials", "true")
+				h.Set("Vary", "Origin")
+				if r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != "" {
+					h.Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+					h.Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key, Idempotency-Key, Gov-Client-Device-Id, Gov-Client-Timezone, Gov-Client-Local-Ips, Gov-Client-Screens, Gov-Client-Window-Size, Gov-Client-Browser-Plugins, Gov-Client-Browser-Do-Not-Track, Gov-Client-Browser-Js-User-Agent")
+					h.Set("Access-Control-Max-Age", "86400")
+					w.WriteHeader(http.StatusNoContent)
+					return
+				}
+			}
+			if r.Method == http.MethodOptions {
+				next.ServeHTTP(w, r)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// apiKeyProtected reports whether a path belongs to the machine API surface
+// guarded by API-key auth. The web-app surface (SPA assets, /auth,
+// /companies, /keys, /prefill) is guarded per-route by requireSession
+// instead, and static assets pass through entirely.
+func apiKeyProtected(path string) bool {
+	return strings.HasPrefix(path, "/filings") ||
+		strings.HasPrefix(path, "/mcp") ||
+		path == "/preview/ch-accounts"
+}
 
 func ApiKeyMiddleware(workosClient workos.WorkOSClient) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// allow /health path to pass through unauthenticated
-			if r.URL.Path == "/health" || r.URL.Path == "/openapi.yml" || r.URL.Path == "/swagger.yaml" || r.URL.Path == "/swagger.yml" || r.URL.Path == "/docs" || r.URL.Path == "/docs/" || r.URL.Path == "/preview/accounts" || r.URL.Path == "/prefill" {
+			// Requests authenticated by a web session skip API-key checks.
+			if id := identityFromContext(r); id != nil && id.Kind == "session" {
+				next.ServeHTTP(w, r)
+				return
+			}
+
+			// Only the machine API surface requires an API key.
+			if !apiKeyProtected(r.URL.Path) {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -118,6 +235,8 @@ func ApiKeyMiddleware(workosClient workos.WorkOSClient) func(http.Handler) http.
 
 			isSandbox := strings.Contains(apiKey, "test")
 			ctx := context.WithValue(r.Context(), SandboxContextKey, isSandbox)
+			ctx = context.WithValue(ctx, OrgContextKey, orgID)
+			ctx = context.WithValue(ctx, IdentityContextKey, &Identity{Kind: "api_key", OrgID: orgID})
 
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
@@ -157,6 +276,12 @@ func (rr *responseRecorder) Write(b []byte) (int, error) {
 func IdempotencyMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		// Session-authenticated auth endpoints manage their own semantics.
+		if strings.HasPrefix(r.URL.Path, "/auth/") {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -223,5 +348,3 @@ func IdempotencyMiddleware(next http.Handler) http.Handler {
 		}
 	})
 }
-
-// Simple rate limiter could also live here

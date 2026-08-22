@@ -1,0 +1,99 @@
+# Web App API Contract
+
+Contract between the Go backend and the React frontend (same origin in production; Vite dev proxy in development). Every JSON response uses the envelope:
+
+```json
+{"success": true|false, "data": {...}, "error": {"code": "...", "message": "..."}, "request_id": "..."}
+```
+
+Error codes: `unauthenticated` (401), `forbidden` (403), `not_found` (404), `invalid_request` (400), `live_confirmation_required` (400), `payment_required` (402), `render_error`/`tax_calculation_error` (500), `db_unavailable` (503).
+
+Auth: httpOnly cookie session (`kea_session`). 401 on any protected route without it. No bearer tokens for web routes.
+
+## Auth
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/auth/login?screen_hint=sign-in\|sign-up` | Browser navigation (not fetch). 302 → WorkOS hosted AuthKit. |
+| GET | `/auth/callback` | Backend-only. Ends with 302 → `/` on success, `/login?error=auth_failed` on failure. |
+| GET | `/auth/me` | `data: {user: {id, email, first_name, last_name}, organization: {id, name}}`. 401 when signed out. |
+| POST | `/auth/logout` | Ends session. `data: {}`. |
+
+## Companies
+
+| Method | Path | Body / Notes |
+|---|---|---|
+| GET | `/companies` | `data: {companies: [Company]}` |
+| POST | `/companies` | `{company_number, company_name?, utr?, address?, principal_activities?}` → 201 `data: Company`. Name/address optional: backend prefills from Companies House when absent. |
+| GET | `/companies/{id}` | `data: Company` |
+| DELETE | `/companies/{id}` | 204, empty body. |
+| POST | `/companies/prefill` | `{company_number}` → `data: {company_name, address?, principal_activities?, prior_year?}` |
+
+```ts
+type Company = {
+  id: string;               // uuid
+  company_number: string;   // 8 chars
+  company_name: string;
+  utr?: string;             // 10 digits
+  address?: { line1?, line2?, line3?, city?, postal_code? };
+  principal_activities?: string;
+  created_at: string;       // RFC3339
+}
+type PriorYear = { fixed_assets?, current_assets?, creditors_within_one_year?, creditors_after_one_year?,
+  share_capital?, members_capital?, profit_and_loss_account?, turnover?, profit_before_tax?,
+  other_income?, staff_costs?, other_operating_expenses?, tax_charge?, profit_for_period? } // all number|null
+```
+
+**Idempotency-Key is required on every POST except `/auth/*` routes and dry-run bodies** — include it on `POST /companies` and `POST /keys` too (any UUID).
+
+## Filings (CT600)
+
+`POST /filings/ct600` — the one submission endpoint for the web app. Body = the existing `CT600Request` plus two fields:
+
+```ts
+type WebCT600Request = CT600Request & {
+  company_id: string;                  // Company.id
+  environment: "sandbox" | "live";     // per-filing; default "sandbox"
+  confirmation?: "FILE_LIVE";          // REQUIRED when environment=="live" else 400 live_confirmation_required
+}
+```
+
+`CT600Request` (unchanged): `{company_number, utr, period: {start, end}, credentials: {government_gateway_id, government_gateway_password, company_auth_code?}, declarant?: {name, status}, dry_run?, first_year?, accounts_type?, financials?, ct600?}`.
+
+- **Dry run**: `dry_run: true` → 200 `data: {dry_run: true, validation: "passed", filing_type: "ct600", ixbrl: <base64 XHTML>}`. No Idempotency-Key needed.
+- **Submit**: `dry_run: false` → 202 `data: {filing_id}`. Requires header `Idempotency-Key: <uuid>` (fresh uuid per submission attempt; same uuid on retry).
+- **Fraud prevention headers** (submit only): frontend sends `Gov-Client-Device-Id`, `Gov-Client-Timezone`, `Gov-Client-Local-Ips` (omit if unobtainable), `Gov-Client-Screens`, `Gov-Client-Window-Size`, `Gov-Client-Browser-Plugins`, `Gov-Client-Browser-Do-Not-Track`, `Gov-Client-Browser-Js-User-Agent`. Backend injects `Gov-Client-Public-IP`, `Gov-Client-Public-Port` (from the connection) and `Gov-Client-User-Ids` (from the session).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/filings` | `data: {filings: [Filing], pagination: {}}` org-scoped |
+| GET | `/filings/{filing_id}` | `data: Filing` |
+
+```ts
+type Filing = {
+  filing_id: string; filing_type: "ct600";
+  company_number: string; company_name: string;
+  environment: "sandbox" | "live";
+  status: "PENDING" | "TRANSMITTING" | "POLLING" | "ACCEPTED" | "REJECTED";
+  hmrc_status?: string; hmrc_correlation_id?: string;
+  created_at: string; updated_at: string;
+}
+```
+
+Frontend polls `GET /filings/{filing_id}` every 5s while status is PENDING/TRANSMITTING/POLLING.
+
+## API Keys
+
+| Method | Path | Body / Notes |
+|---|---|---|
+| GET | `/keys` | `data: {keys: [{id, name, obfuscated_value, created_at, expires_at?, last_used_at?}]}` |
+| POST | `/keys` | `{name}` → 201 `data: {id, name, value}`. `value` shown exactly once. |
+| DELETE | `/keys/{id}` | 204. |
+
+## Preview
+
+No dedicated endpoint: the wizard calls `POST /filings/ct600` with `dry_run: true` and renders the returned base64-decoded iXBRL XHTML in a sandboxed iframe.
+
+## Dev proxy
+
+Vite dev server proxies `/auth`, `/companies`, `/filings`, `/keys`, `/health` to `http://localhost:8080`.
