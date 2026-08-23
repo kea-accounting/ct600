@@ -285,6 +285,8 @@ func resolveEnvironment(r *http.Request, explicit string) string {
 // @Accept json
 // @Produce json
 // @Security ApiKeyAuth
+// @Param Idempotency-Key header string true "Idempotency Key"
+// @Param request body models.WebCT600Request true "CT600 Filing Request"
 // @Success 200 {object} models.ApiSuccessResponse{data=models.CT600DryRunResponse} "Dry run (dry_run: true)"
 // @Success 202 {object} models.ApiSuccessResponse{data=models.FilingCreatedResponse} "Submitted (dry_run: false)"
 // @Failure 400 {object} models.ApiResponse
@@ -479,6 +481,8 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 // @Accept json
 // @Produce json
 // @Security ApiKeyAuth
+// @Param Idempotency-Key header string true "Idempotency Key"
+// @Param request body models.AccountsRequest true "Companies House Accounts Filing Request"
 // @Success 200 {object} models.ApiSuccessResponse{data=models.CHAccountsDryRunResponse} "Dry run (dry_run: true)"
 // @Success 202 {object} models.ApiSuccessResponse{data=models.FilingCreatedResponse} "Submitted (dry_run: false)"
 // @Failure 400 {object} models.ApiResponse
