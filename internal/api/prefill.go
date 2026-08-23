@@ -122,13 +122,25 @@ func fetchCompanyPrefill(companyNumber string) (*PrefillResponse, error) {
 	}
 
 	filing, err := client.GetLatestAccountsFiling(companyNumber)
-	if err == nil && filing != nil && filing.Links.DocumentMetadata != "" {
-		if doc, err := client.DownloadDocument(filing.Links.DocumentMetadata); err == nil {
-			if priorYear, err := ch.ExtractPriorYearFinancials(doc); err == nil {
-				resp.PriorYear = priorYear
-			}
-		}
+	if err != nil {
+		log.Printf("prefill: company %s: no prior-year figures: latest accounts filing lookup failed: %v", companyNumber, err)
+		return resp, nil
 	}
+	if filing == nil || filing.Links.DocumentMetadata == "" {
+		log.Printf("prefill: company %s: no prior-year figures: accounts filing has no document metadata link", companyNumber)
+		return resp, nil
+	}
+	doc, err := client.DownloadDocument(filing.Links.DocumentMetadata)
+	if err != nil {
+		log.Printf("prefill: company %s: no prior-year figures: accounts document download failed: %v", companyNumber, err)
+		return resp, nil
+	}
+	priorYear, err := ch.ExtractPriorYearFinancials(doc)
+	if err != nil {
+		log.Printf("prefill: company %s: no prior-year figures: extracting financials from iXBRL failed: %v", companyNumber, err)
+		return resp, nil
+	}
+	resp.PriorYear = priorYear
 
 	return resp, nil
 }

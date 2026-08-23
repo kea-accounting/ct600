@@ -94,7 +94,10 @@ func (api *API) HandleCreateCompany(w http.ResponseWriter, r *http.Request) {
 
 	// Prefill missing details from Companies House.
 	if payload.CompanyName == "" || payload.Address == nil || payload.PrincipalActivities == "" {
-		if prefill, err := fetchCompanyPrefill(payload.CompanyNumber); err == nil {
+		prefill, err := fetchCompanyPrefill(payload.CompanyNumber)
+		if err != nil {
+			log.Printf("companies create: company %s: Companies House prefill failed: %v", payload.CompanyNumber, err)
+		} else {
 			if payload.CompanyName == "" {
 				payload.CompanyName = prefill.CompanyName
 			}
