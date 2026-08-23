@@ -47,8 +47,6 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 	// Browser-facing documentation stays at the root, outside the versioned API.
 	mux.HandleFunc("GET /swagger.yaml", api.HandleServeOpenAPI)
 	mux.HandleFunc("GET /swagger.yml", api.HandleServeOpenAPI)
-	mux.HandleFunc("GET /docs", api.HandleServeDocs)
-	mux.HandleFunc("GET /docs/", api.HandleServeDocs)
 }
 
 // RegisterWebRoutes mounts the session-authenticated web app API: auth,
@@ -726,30 +724,4 @@ func (api *API) HandleServeOpenAPI(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", contentType)
 	w.WriteHeader(http.StatusOK)
 	w.Write(data)
-}
-func (api *API) HandleServeDocs(w http.ResponseWriter, r *http.Request) {
-	html := `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Kea API - Swagger UI</title>
-  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui.css" />
-</head>
-<body>
-<div id="swagger-ui"></div>
-<script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-bundle.js" crossorigin></script>
-<script>
-  window.onload = () => {
-    window.ui = SwaggerUIBundle({
-      url: '/swagger.yaml',
-      dom_id: '#swagger-ui',
-    });
-  };
-</script>
-</body>
-</html>`
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte(html))
 }
