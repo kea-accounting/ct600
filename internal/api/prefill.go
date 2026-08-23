@@ -126,10 +126,6 @@ func fetchCompanyPrefill(companyNumber string) (*PrefillResponse, error) {
 		log.Printf("prefill: company %s: no prior-year figures: latest accounts filing lookup failed: %v", companyNumber, err)
 		return resp, nil
 	}
-	if filing == nil || filing.Links.DocumentMetadata == "" {
-		log.Printf("prefill: company %s: no prior-year figures: accounts filing has no document metadata link", companyNumber)
-		return resp, nil
-	}
 	doc, err := client.DownloadDocument(filing.Links.DocumentMetadata)
 	if err != nil {
 		log.Printf("prefill: company %s: no prior-year figures: accounts document download failed: %v", companyNumber, err)
