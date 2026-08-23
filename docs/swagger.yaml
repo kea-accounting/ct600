@@ -1233,21 +1233,23 @@ host: ct600.tallstreet.com
 info:
   contact: {}
   description: |-
-    Kea files UK company tax returns and statutory accounts. Three POST endpoints create filings; each produces a different document for a different destination:
+    Kea prepares and submits UK company tax returns and statutory accounts. Three POST endpoints handle accounts: one submits, two produce preview documents:
 
-    | Endpoint | Produces | Destination |
+    | Endpoint | Purpose | Produces |
     | --- | --- | --- |
-    | `POST /filings/ct600` | Combined iXBRL document: statutory accounts + tax computations + CT600 form | HMRC (Government Gateway) |
-    | `POST /filings/accounts` | Combined statutory accounts + tax computations document (no CT600 form) | HMRC |
-    | `POST /filings/ch-accounts` | Companies House accounts report (balance sheet always; profit and loss when `include_pl` is true) | Companies House |
+    | `POST /filings/ct600` | **Submit** — the annual filing to HMRC | Combined iXBRL document: statutory accounts + tax computations + CT600 form |
+    | `POST /filings/accounts` | **Preview only** | Statutory accounts + tax computations document (no CT600 form), returned inline |
+    | `POST /filings/ch-accounts` | **Preview only** | Companies House accounts report: balance sheet always, profit and loss when `include_pl` is true, returned inline |
 
-    **Which endpoint for annual accounts?** A company filing its annual accounts together with its Company Tax return — the usual annual filing — uses `POST /filings/ct600`. The standalone accounts endpoints produce the accounts documents on their own.
+    **Submission goes through `POST /filings/ct600`.** The other two endpoints are strictly for previewing the accounts documents before submission; they never transmit anything. A company filing its annual accounts files them with `POST /filings/ct600` (preview first with `"dry_run": true`).
 
-    **Preview before filing.** Every filing endpoint accepts `"dry_run": true` in the request body: the request is processed but nothing is transmitted. `POST /filings/ct600` returns the full rendered iXBRL document in `data.ixbrl` (base64-encoded XHTML) — exactly what HMRC would receive. The accounts and ch-accounts dry runs return a validation acknowledgement only.
+    **Companies House.** No endpoint submits accounts to Companies House yet. `POST /filings/ch-accounts` previews exactly that document; submission support is planned on this endpoint.
 
-    **Filing flow (CT600).** 1) `POST /filings/ct600` with `"dry_run": true` and review the returned document. 2) POST again with `"dry_run": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries) to submit: returns 202 with a `filing_id`, and the return is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED`.
+    **Preview before filing.** Every filing endpoint accepts `"dry_run": true`: nothing is transmitted. `POST /filings/ct600` returns the full rendered iXBRL document in `data.ixbrl` (base64-encoded XHTML) — exactly what HMRC would receive. The accounts and ch-accounts dry runs return a validation acknowledgement only.
 
-    **Environments.** Keys containing "test" file to the HMRC test gateway; other keys file live. `POST /filings/ct600` additionally accepts an explicit `"environment": "sandbox" | "live"` per filing, and live filings require `"confirmation": "FILE_LIVE"` to guard against accidental real submissions.
+    **Filing flow (CT600).** 1) Preview with `"dry_run": true` and review the returned document. 2) POST again with `"dry_run": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries): returns 202 with a `filing_id`, and the return is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED`.
+
+    **Environments.** Keys containing "test" file to the HMRC test gateway; other keys file live. `POST /filings/ct600` additionally accepts an explicit `"environment": "sandbox" | "live"` per filing, and live filings require `"confirmation": "FILE_LIVE"`.
   title: Kea API
   version: 2.0.0
 paths:
@@ -1328,9 +1330,9 @@ paths:
       consumes:
       - application/json
       description: |-
-        Produce the statutory accounts combined with the tax computations as a single rendered document — the accounts half of the annual filing, without the CT600 form and with no transmission in this version. The document is returned inline in data.html. For the complete annual filing to HMRC (accounts + CT600, actually transmitted), use POST /filings/ct600.
+        Preview only: renders the statutory accounts combined with the tax computations — the accounts document that accompanies a Company Tax return at HMRC, without the CT600 form — and returns it inline in data.html. This endpoint never transmits anything. To actually file, submit the combined return (accounts + CT600) via POST /filings/ct600.
 
-        dry_run true validates the request without rendering anything; it returns a validation acknowledgement only. To preview the fully rendered document, call POST /filings/ct600 with "dry_run": true, which returns the iXBRL document in data.ixbrl (base64 XHTML).
+        dry_run true validates the request without rendering anything and returns a validation acknowledgement only. To preview the full rendered document that HMRC receives, call POST /filings/ct600 with "dry_run": true — the document comes back in data.ixbrl (base64 XHTML).
 
         Send an Idempotency-Key header with every request.
       parameters:
@@ -1362,7 +1364,7 @@ paths:
             $ref: '#/definitions/kea-api_internal_models.ApiResponse'
       security:
       - ApiKeyAuth: []
-      summary: Create Accounts Filing
+      summary: Preview Accounts (HMRC)
       tags:
       - Filings
   /filings/ch-accounts:
@@ -1370,9 +1372,9 @@ paths:
       consumes:
       - application/json
       description: |-
-        Produce the Companies House accounts report — the document a company files at Companies House alongside its HMRC return. The balance sheet is always included; the profit and loss section is included when include_pl is true. No CT600 return is generated and no transmission occurs in this version: the document is returned inline in data.html.
+        Preview only: renders the Companies House accounts report — the document a company files at Companies House alongside its HMRC return. The balance sheet is always included; the profit and loss section is included when include_pl is true. No CT600 return is generated and nothing is transmitted: the document is returned inline in data.html. No endpoint submits accounts to Companies House yet; submission support is planned on this endpoint.
 
-        dry_run true validates the request without rendering anything; it returns a validation acknowledgement only (with filing_type "ch-accounts").
+        dry_run true validates the request without rendering anything and returns a validation acknowledgement only (with filing_type "ch-accounts").
 
         Send an Idempotency-Key header with every request.
       parameters:
@@ -1404,7 +1406,7 @@ paths:
             $ref: '#/definitions/kea-api_internal_models.ApiResponse'
       security:
       - ApiKeyAuth: []
-      summary: Create Companies House Accounts Filing
+      summary: Preview Companies House Accounts
       tags:
       - Filings
   /filings/ct600:

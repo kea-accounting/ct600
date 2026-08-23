@@ -470,10 +470,10 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 }
 
 // HandleCreateAccounts godoc
-// @Summary Create Accounts Filing
-// @Description Produce the statutory accounts combined with the tax computations as a single rendered document — the accounts half of the annual filing, without the CT600 form and with no transmission in this version. The document is returned inline in data.html. For the complete annual filing to HMRC (accounts + CT600, actually transmitted), use POST /filings/ct600.
+// @Summary Preview Accounts (HMRC)
+// @Description Preview only: renders the statutory accounts combined with the tax computations — the accounts document that accompanies a Company Tax return at HMRC, without the CT600 form — and returns it inline in data.html. This endpoint never transmits anything. To actually file, submit the combined return (accounts + CT600) via POST /filings/ct600.
 // @Description
-// @Description dry_run true validates the request without rendering anything; it returns a validation acknowledgement only. To preview the fully rendered document, call POST /filings/ct600 with "dry_run": true, which returns the iXBRL document in data.ixbrl (base64 XHTML).
+// @Description dry_run true validates the request without rendering anything and returns a validation acknowledgement only. To preview the full rendered document that HMRC receives, call POST /filings/ct600 with "dry_run": true — the document comes back in data.ixbrl (base64 XHTML).
 // @Description
 // @Description Send an Idempotency-Key header with every request.
 // @Tags Filings
@@ -561,10 +561,10 @@ func (api *API) HandleCreateAccounts(w http.ResponseWriter, r *http.Request) {
 }
 
 // HandleCreateCHAccounts godoc
-// @Summary Create Companies House Accounts Filing
-// @Description Produce the Companies House accounts report — the document a company files at Companies House alongside its HMRC return. The balance sheet is always included; the profit and loss section is included when include_pl is true. No CT600 return is generated and no transmission occurs in this version: the document is returned inline in data.html.
+// @Summary Preview Companies House Accounts
+// @Description Preview only: renders the Companies House accounts report — the document a company files at Companies House alongside its HMRC return. The balance sheet is always included; the profit and loss section is included when include_pl is true. No CT600 return is generated and nothing is transmitted: the document is returned inline in data.html. No endpoint submits accounts to Companies House yet; submission support is planned on this endpoint.
 // @Description
-// @Description dry_run true validates the request without rendering anything; it returns a validation acknowledgement only (with filing_type "ch-accounts").
+// @Description dry_run true validates the request without rendering anything and returns a validation acknowledgement only (with filing_type "ch-accounts").
 // @Description
 // @Description Send an Idempotency-Key header with every request.
 // @Tags Filings
