@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -21,6 +22,52 @@ func simulateRequest(handler http.HandlerFunc, r *http.Request) (string, error) 
 	return recorder.Body.String(), nil
 }
 
+type ctxKey string
+
+const (
+	mcpIdentityKey ctxKey = "mcp_identity"
+	mcpSandboxKey  ctxKey = "mcp_sandbox"
+)
+
+// sseContextFunc copies the caller's authenticated identity (injected by the
+// API-key middleware into the /mcp HTTP request) into the MCP message context,
+// so tool handlers can scope their work to the caller's organization. Without
+// this, tools re-invoking handlers on a fresh request would run with an empty
+// org identity and defeat the per-org scoping checks.
+func sseContextFunc(ctx context.Context, r *http.Request) context.Context {
+	if id := api.IdentityFromRequest(r); id != nil {
+		ctx = context.WithValue(ctx, mcpIdentityKey, id)
+	}
+	if v, ok := r.Context().Value(api.SandboxContextKey).(bool); ok {
+		ctx = context.WithValue(ctx, mcpSandboxKey, v)
+	}
+	return ctx
+}
+
+// seedRequest carries the authenticated identity from the MCP connection into
+// a fabricated request before it is passed to an API handler, restoring the
+// org-scoping that the API-key middleware would normally provide.
+func seedRequest(ctx context.Context, req *http.Request) *http.Request {
+	rc := req.Context()
+	if id, ok := ctx.Value(mcpIdentityKey).(*api.Identity); ok && id != nil {
+		rc = context.WithValue(rc, api.IdentityContextKey, id)
+		if id.OrgID != "" {
+			rc = context.WithValue(rc, api.OrgContextKey, id.OrgID)
+		}
+	}
+	if v, ok := ctx.Value(mcpSandboxKey).(bool); ok {
+		rc = context.WithValue(rc, api.SandboxContextKey, v)
+	}
+	return req.WithContext(rc)
+}
+
+// newHandlerRequest builds a request suitable for simulateRequest, carrying
+// the MCP connection's authenticated identity.
+func newHandlerRequest(ctx context.Context, method, target string, body io.Reader) *http.Request {
+	req := httptest.NewRequest(method, target, body)
+	return seedRequest(ctx, req)
+}
+
 // RegisterMCPServer initializes the MCP server and registers the tools to interact with the API endpoints.
 func RegisterMCPServer(apiHandler *api.API, mux *http.ServeMux) {
 	// Create MCP server
@@ -34,7 +81,7 @@ func RegisterMCPServer(apiHandler *api.API, mux *http.ServeMux) {
 		mcp.WithDescription("Get the health status of the Kea API."),
 	)
 	s.AddTool(healthTool, func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		req := httptest.NewRequest(http.MethodGet, "/health", nil)
+		req := newHandlerRequest(ctx, http.MethodGet, "/health", nil)
 		respStr, err := simulateRequest(apiHandler.HandleHealth, req)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -47,7 +94,7 @@ func RegisterMCPServer(apiHandler *api.API, mux *http.ServeMux) {
 		mcp.WithDescription("List all filings."),
 	)
 	s.AddTool(listFilingsTool, func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		req := httptest.NewRequest(http.MethodGet, "/filings", nil)
+		req := newHandlerRequest(ctx, http.MethodGet, "/filings", nil)
 		respStr, err := simulateRequest(apiHandler.HandleListFilings, req)
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
@@ -69,7 +116,7 @@ func RegisterMCPServer(apiHandler *api.API, mux *http.ServeMux) {
 			return mcp.NewToolResultError("missing payload"), nil
 		}
 
-		req := httptest.NewRequest(http.MethodPost, "/filings/ct600", strings.NewReader(payloadStr))
+		req := newHandlerRequest(ctx, http.MethodPost, "/filings/ct600", strings.NewReader(payloadStr))
 		req.Header.Set("Content-Type", "application/json")
 		respStr, err := simulateRequest(apiHandler.HandleCreateCT600, req)
 		if err != nil {
@@ -92,7 +139,7 @@ func RegisterMCPServer(apiHandler *api.API, mux *http.ServeMux) {
 			return mcp.NewToolResultError("missing payload"), nil
 		}
 
-		req := httptest.NewRequest(http.MethodPost, "/filings/accounts", strings.NewReader(payloadStr))
+		req := newHandlerRequest(ctx, http.MethodPost, "/filings/accounts", strings.NewReader(payloadStr))
 		req.Header.Set("Content-Type", "application/json")
 		respStr, err := simulateRequest(apiHandler.HandleCreateAccounts, req)
 		if err != nil {
@@ -115,7 +162,7 @@ func RegisterMCPServer(apiHandler *api.API, mux *http.ServeMux) {
 			return mcp.NewToolResultError("missing filing_id"), nil
 		}
 
-		req := httptest.NewRequest(http.MethodGet, "/filings/"+filingID, nil)
+		req := newHandlerRequest(ctx, http.MethodGet, "/filings/"+filingID, nil)
 		req.SetPathValue("filing_id", filingID)
 		respStr, err := simulateRequest(apiHandler.HandleGetFilingStatus, req)
 		if err != nil {
@@ -126,7 +173,7 @@ func RegisterMCPServer(apiHandler *api.API, mux *http.ServeMux) {
 
 	// Add the SSE handlers to the HTTP mux
 	addMoreTools(s, apiHandler)
-	sseServer := server.NewSSEServer(s)
+	sseServer := server.NewSSEServer(s, server.WithSSEContextFunc(sseContextFunc))
 	mux.Handle("/mcp/sse", sseServer.SSEHandler())
 	mux.Handle("/mcp/messages", sseServer.MessageHandler())
 }
@@ -147,7 +194,7 @@ func addMoreTools(s *server.MCPServer, apiHandler *api.API) {
 			return mcp.NewToolResultError("missing filing_id"), nil
 		}
 
-		req := httptest.NewRequest(http.MethodGet, "/filings/"+filingID+"/documents", nil)
+		req := newHandlerRequest(ctx, http.MethodGet, "/filings/"+filingID+"/documents", nil)
 		req.SetPathValue("filing_id", filingID)
 		respStr, err := simulateRequest(apiHandler.HandleListDocuments, req)
 		if err != nil {

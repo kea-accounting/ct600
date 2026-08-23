@@ -6,6 +6,16 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"time"
+)
+
+// Response size caps: legal JSON responses, and iXBRL accounts documents
+// (HMRC caps a filing message at 25MB). Prevents unbounded memory allocation
+// driven by an attacker-chosen company number.
+const (
+	maxJSONBytes     = 1 << 20  // 1 MiB
+	maxDocumentBytes = 25 << 20 // 25 MiB
+	httpTimeout      = 30 * time.Second
 )
 
 type Client struct {
@@ -20,7 +30,7 @@ func NewClient() *Client {
 		BaseURL:     "https://api.company-information.service.gov.uk",
 		DocumentURL: "https://document-api.company-information.service.gov.uk",
 		APIKey:      os.Getenv("COMPANIES_HOUSE_API_KEY"),
-		HTTPClient:  &http.Client{},
+		HTTPClient:  &http.Client{Timeout: httpTimeout},
 	}
 }
 
@@ -67,8 +77,12 @@ func (c *Client) GetCompanyProfile(companyNumber string) (*CompanyProfile, error
 		return nil, fmt.Errorf("companies house API returned status: %d", resp.StatusCode)
 	}
 
+	body, err := readAllLimited(resp.Body, maxJSONBytes)
+	if err != nil {
+		return nil, err
+	}
 	var profile CompanyProfile
-	if err := json.NewDecoder(resp.Body).Decode(&profile); err != nil {
+	if err := json.Unmarshal(body, &profile); err != nil {
 		return nil, err
 	}
 	return &profile, nil
@@ -92,8 +106,12 @@ func (c *Client) GetLatestAccountsFiling(companyNumber string) (*FilingItem, err
 		return nil, fmt.Errorf("companies house API returned status: %d", resp.StatusCode)
 	}
 
+	body, err := readAllLimited(resp.Body, maxJSONBytes)
+	if err != nil {
+		return nil, err
+	}
 	var history FilingHistory
-	if err := json.NewDecoder(resp.Body).Decode(&history); err != nil {
+	if err := json.Unmarshal(body, &history); err != nil {
 		return nil, err
 	}
 
@@ -124,5 +142,19 @@ func (c *Client) DownloadDocument(documentMetadataURL string) ([]byte, error) {
 		return nil, fmt.Errorf("companies house document API returned status: %d", resp.StatusCode)
 	}
 
-	return io.ReadAll(resp.Body)
+	return readAllLimited(resp.Body, maxDocumentBytes)
+}
+
+// readAllLimited reads at most max bytes and errors if the body is larger, so
+// an untrusted upstream cannot force unbounded memory allocation.
+func readAllLimited(r io.Reader, max int64) ([]byte, error) {
+	lr := io.LimitReader(r, max+1)
+	b, err := io.ReadAll(lr)
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(b)) > max {
+		return nil, fmt.Errorf("response body exceeds %d bytes", max)
+	}
+	return b, nil
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net"
 	"net/http"
 	"os"
@@ -131,7 +132,8 @@ func (api *API) HandleListFilings(w http.ResponseWriter, r *http.Request) {
 
 	records, err := api.Store.ListFilings(r.Context(), orgID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, apiErr("db_error", err.Error()))
+		log.Printf("filings list: %v", err)
+		writeJSON(w, http.StatusInternalServerError, apiErr("db_error", "Failed to load filings"))
 		return
 	}
 
@@ -440,12 +442,12 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 3. Persistence (skipped when the database is not configured).
-	filingID := fmt.Sprintf("fil_%s_%d", environment, time.Now().UnixNano())
+	filingID := newFilingID(environment)
 	if api.Store != nil && repository.Pool != nil {
 		if err := api.Store.CreateFiling(r.Context(), filingID, "ct600", orgID, companyID, payload.CompanyNumber, companyName, payload.UTR, payload.Period.End, environment, string(service.StatePending)); err != nil {
 			writeJSON(w, http.StatusServiceUnavailable, models.ApiResponse{
 				Success: false,
-				Error:   &models.ApiError{Code: "db_unavailable", Message: "Failed to record filing: " + err.Error()},
+				Error:   &models.ApiError{Code: "db_unavailable", Message: "Failed to record filing"},
 			})
 			return
 		}
@@ -656,9 +658,10 @@ func (api *API) HandleGetFilingStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Scope to the caller's organization when one is known (session or
-	// validated API key). Unauthenticated local/dev callers see everything.
-	if orgID != "" && record.OrgID != "" && record.OrgID != orgID {
+	// Fail closed: only the owning organization may read a filing. A caller
+	// with no resolved org (unauthenticated, or a bypassed middleware path) is
+	// denied, and org-less records are not readable cross-tenant.
+	if orgID == "" || record.OrgID == "" || record.OrgID != orgID {
 		writeJSON(w, http.StatusNotFound, apiErr("not_found", "Filing not found"))
 		return
 	}

@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"strings"
 
@@ -72,9 +73,10 @@ func (api *API) HandlePrefill(w http.ResponseWriter, r *http.Request) {
 
 	resp, err := fetchCompanyPrefill(payload.CompanyNumber)
 	if err != nil {
+		log.Printf("prefill: company %s: %v", payload.CompanyNumber, err)
 		writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
 			Success: false,
-			Error:   &models.ApiError{Code: "companies_house_error", Message: "Failed to fetch company profile: " + err.Error()},
+			Error:   &models.ApiError{Code: "companies_house_error", Message: "Failed to fetch company profile"},
 		})
 		return
 	}

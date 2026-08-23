@@ -364,6 +364,7 @@ func Test_GetFilingStatus(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/filings/fil_123", nil)
 	req.SetPathValue("filing_id", "fil_123")
+	req = req.WithContext(context.WithValue(req.Context(), IdentityContextKey, &Identity{Kind: "api_key", OrgID: "org_1"}))
 	rec := httptest.NewRecorder()
 
 	apiHandler := &API{Store: repository.NewFilingStore()}

@@ -118,6 +118,8 @@ func main() {
 	}
 	origins := splitNonEmpty(corsOrigins)
 	handler = api.CORSMiddleware(origins)(handler)
+	// Outermost: hardening headers are applied to every response, including 404s.
+	handler = api.SecurityHeadersMiddleware(handler)
 
 	port := os.Getenv("PORT")
 	if port == "" {

@@ -4,21 +4,23 @@ import (
 	"crypto/sha1"
 	"encoding/base64"
 	"errors"
+	"regexp"
 	"strings"
 )
 
+// bodyRe matches a <Body ...> element. It allows an attribute-bearing or
+// whitespace-varying open tag, which the previous substring search ("<Body>")
+// would fail to isolate.
+var bodyRe = regexp.MustCompile(`(?s)<Body\b[^>]*>.*?</Body>`)
+
 func ProcessXMLForIRmark(xmlData string) (string, error) {
-	// 1. Isolate the <Body>
-	bodyStart := strings.Index(xmlData, "<Body>")
-	bodyEnd := strings.Index(xmlData, "</Body>")
-	if bodyStart == -1 || bodyEnd == -1 {
+	// 1. Isolate the <Body> element.
+	bodyStr := bodyRe.FindString(xmlData)
+	if bodyStr == "" {
 		return "", errors.New("could not isolate Body element")
 	}
-	bodyStr := xmlData[bodyStart : bodyEnd+7]
 
-	// 2. Extract <IRmark>
-	// Remove <IRmark Type="generic"></IRmark> or whatever value is inside, preserving whitespace if needed
-	// Simplified regex-like replace for this prototype
+	// 2. Remove the <IRmark> value so the digest is over the body without the marker.
 	c14nStr := removeIRMarkValue(bodyStr)
 
 	// 3. Canonicalize (Mock C14N for testing purposes)

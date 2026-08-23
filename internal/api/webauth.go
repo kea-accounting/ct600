@@ -1,10 +1,12 @@
 package api
 
 import (
-	"kea-api/internal/workos"
+	"crypto/subtle"
 	"log"
 	"net/http"
 	"time"
+
+	"kea-api/internal/workos"
 )
 
 // setSessionCookies stores the AuthKit tokens as httpOnly cookies. The
@@ -16,6 +18,7 @@ func setSessionCookies(w http.ResponseWriter, auth *workos.AuthResponse) {
 		Value:    auth.AccessToken,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
 		Expires:  time.Now().Add(24 * time.Hour),
 	})
@@ -24,6 +27,7 @@ func setSessionCookies(w http.ResponseWriter, auth *workos.AuthResponse) {
 		Value:    auth.RefreshToken,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
 		Expires:  time.Now().Add(30 * 24 * time.Hour),
 	})
@@ -52,7 +56,19 @@ func (api *API) HandleLogin(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("screen_hint") == "sign-up" {
 		hint = "sign-up"
 	}
-	http.Redirect(w, r, api.AuthKit.AuthorizationURL(hint, ""), http.StatusFound)
+	// Bind the redirect to this callback with a random, single-use state nonce
+	// stored in an httpOnly cookie (login CSRF protection).
+	state := randomHex(32)
+	http.SetCookie(w, &http.Cookie{
+		Name:     OAuthStateCookieName,
+		Value:    state,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   600, // 10 minutes, enough for the hosted sign-in round trip
+	})
+	http.Redirect(w, r, api.AuthKit.AuthorizationURL(hint, state), http.StatusFound)
 }
 
 // HandleAuthCallback exchanges the authorization code for a session,
@@ -73,6 +89,28 @@ func (api *API) HandleAuthCallback(w http.ResponseWriter, r *http.Request) {
 		fail()
 		return
 	}
+
+	// Validate the OAuth state nonce against the cookie set at /auth/login.
+	// Without this, an attacker could start a sign-in and force a victim's
+	// browser to complete the code exchange (login CSRF).
+	state := r.URL.Query().Get("state")
+	stateCookie, stateErr := r.Cookie(OAuthStateCookieName)
+	if state == "" || stateErr != nil || stateCookie.Value == "" ||
+		subtle.ConstantTimeCompare([]byte(state), []byte(stateCookie.Value)) != 1 {
+		log.Printf("auth callback: OAuth state validation failed")
+		fail()
+		return
+	}
+
+	// The nonce is single-use: consume it before exchanging the code.
+	http.SetCookie(w, &http.Cookie{
+		Name:     OAuthStateCookieName,
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   true,
+		MaxAge:   -1,
+	})
 
 	auth, err := api.AuthKit.AuthenticateWithCode(r.Context(), code)
 	if err != nil || auth.AccessToken == "" {

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"time"
@@ -9,6 +10,10 @@ import (
 	"kea-api/internal/hmrc"
 	"kea-api/internal/repository"
 )
+
+// pollSem bounds how many filings may poll the HMRC gateway concurrently,
+// protecting this process and HMRC quota from a runaway submission flood.
+var pollSem = make(chan struct{}, 64)
 
 type WorkerState string
 
@@ -24,6 +29,10 @@ const (
 // An optional extraHeaders set (HMRC fraud-prevention Gov-Client-* headers)
 // is forwarded on the initial submission.
 func RunPollingCycle(ctx context.Context, filingID string, payload []byte, client *hmrc.Client, ds *repository.FilingStore, extraHeaders ...http.Header) error {
+	// Bound how many poll cycles run at once (each leaks an outbound poller).
+	pollSem <- struct{}{}
+	defer func() { <-pollSem }()
+
 	// 1. Enter Transmitting State
 	ds.UpdateState(ctx, filingID, string(StateTransmitting), "", "")
 
@@ -48,8 +57,9 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 		pollInterval = 10 * time.Second
 	}
 
-	// 2. Polling Loop
-	for {
+	// 2. Polling Loop — bounded so a stuck submission can't poll forever.
+	const maxPollAttempts = 120
+	for attempt := 0; attempt < maxPollAttempts; attempt++ {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
@@ -79,4 +89,9 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 			pollInterval = time.Duration(pollResp.Header.MessageDetails.PollInterval) * time.Second
 		}
 	}
+
+	// Maximum poll attempts reached without a terminal response: stop polling so
+	// the background goroutine cannot run indefinitely.
+	ds.UpdateState(ctx, filingID, string(StateRejected), "poll_timeout", corrID)
+	return fmt.Errorf("polling exceeded %d attempts for filing %s", maxPollAttempts, filingID)
 }

@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 
 	"kea-api/internal/workos"
@@ -18,7 +19,8 @@ func (api *API) HandleListKeys(w http.ResponseWriter, r *http.Request) {
 
 	keys, err := api.WorkOSClient.ListAPIKeys(r.Context(), id.OrgID)
 	if err != nil {
-		writeJSON(w, http.StatusBadGateway, apiErr("workos_error", err.Error()))
+		log.Printf("keys list: %v", err)
+		writeJSON(w, http.StatusBadGateway, apiErr("workos_error", "Failed to retrieve API keys"))
 		return
 	}
 	if keys == nil {
@@ -53,7 +55,8 @@ func (api *API) HandleCreateKey(w http.ResponseWriter, r *http.Request) {
 
 	key, err := api.WorkOSClient.CreateAPIKey(r.Context(), id.OrgID, payload.Name)
 	if err != nil {
-		writeJSON(w, http.StatusBadGateway, apiErr("workos_error", err.Error()))
+		log.Printf("keys create: %v", err)
+		writeJSON(w, http.StatusBadGateway, apiErr("workos_error", "Failed to create API key"))
 		return
 	}
 	writeJSON(w, http.StatusCreated, okResponse(key))
@@ -85,7 +88,8 @@ func (api *API) HandleDeleteKey(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := api.WorkOSClient.DeleteAPIKey(r.Context(), keyID); err != nil {
-		writeJSON(w, http.StatusBadGateway, apiErr("workos_error", err.Error()))
+		log.Printf("keys delete: %v", err)
+		writeJSON(w, http.StatusBadGateway, apiErr("workos_error", "Failed to delete API key"))
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

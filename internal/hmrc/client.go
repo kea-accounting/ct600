@@ -6,6 +6,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
+)
+
+const (
+	// hmrcMaxResponseBytes caps the HMRC Gateway response body (a GovTalk
+	// envelope is small) to prevent unbounded memory allocation.
+	hmrcMaxResponseBytes = 1 << 20
+	hmrcHTTPTimeout      = 30 * time.Second
 )
 
 type Client struct {
@@ -16,7 +24,7 @@ type Client struct {
 func NewClient(baseURL string) *Client {
 	return &Client{
 		BaseURL:    baseURL,
-		HTTPClient: &http.Client{},
+		HTTPClient: &http.Client{Timeout: hmrcHTTPTimeout},
 	}
 }
 
@@ -62,9 +70,12 @@ func (c *Client) SubmitWithHeaders(xmlPayload []byte, headers http.Header) (*Gov
 	}
 	defer resp.Body.Close()
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, hmrcMaxResponseBytes+1))
 	if err != nil {
 		return nil, err
+	}
+	if len(body) > hmrcMaxResponseBytes {
+		return nil, fmt.Errorf("HMRC response body exceeds %d bytes", hmrcMaxResponseBytes)
 	}
 
 	var govResp GovTalkResponse

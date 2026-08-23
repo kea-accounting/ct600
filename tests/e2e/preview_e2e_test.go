@@ -214,6 +214,9 @@ func TestE2E_CT600DryRun_ReturnsIXBRL(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
 
+	os.Setenv("KEA_TEST_KEY", "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4")
+	defer os.Unsetenv("KEA_TEST_KEY")
+
 	payload := `{
 		"company_number": "99887766",
 		"utr": "9876543210",
@@ -292,6 +295,9 @@ func TestE2E_CT600DryRun_ContainsIXBRLTags(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
 
+	os.Setenv("KEA_TEST_KEY", "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4")
+	defer os.Unsetenv("KEA_TEST_KEY")
+
 	payload := `{
 		"company_number": "11223344",
 		"utr": "1122334455",
@@ -345,6 +351,9 @@ func TestE2E_CT600DryRun_ContainsIXBRLTags(t *testing.T) {
 func TestE2E_CT600DryRun_InvalidJSON(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
+
+	os.Setenv("KEA_TEST_KEY", "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4")
+	defer os.Unsetenv("KEA_TEST_KEY")
 
 	req, err := http.NewRequest(http.MethodPost, server.URL+"/api/v1/filings/ct600", strings.NewReader(`{invalid json}`))
 	require.NoError(t, err)

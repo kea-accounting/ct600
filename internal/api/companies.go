@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -53,7 +54,8 @@ func (api *API) HandleListCompanies(w http.ResponseWriter, r *http.Request) {
 
 	records, err := api.Companies.ListCompanies(r.Context(), id.OrgID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, apiErr("db_error", err.Error()))
+		log.Printf("companies list: %v", err)
+		writeJSON(w, http.StatusInternalServerError, apiErr("db_error", "Failed to load companies"))
 		return
 	}
 
@@ -119,7 +121,8 @@ func (api *API) HandleCreateCompany(w http.ResponseWriter, r *http.Request) {
 		PrincipalActivities: payload.PrincipalActivities,
 	}
 	if err := api.Companies.CreateCompany(r.Context(), record); err != nil {
-		writeJSON(w, http.StatusInternalServerError, apiErr("db_error", err.Error()))
+		log.Printf("companies create: %v", err)
+		writeJSON(w, http.StatusInternalServerError, apiErr("db_error", "Failed to save company"))
 		return
 	}
 	record.CreatedAt = time.Now()

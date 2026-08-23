@@ -3,14 +3,17 @@ package api
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"kea-api/internal/models"
 	"kea-api/internal/workos"
@@ -28,7 +31,34 @@ const (
 const (
 	SessionCookieName = "kea_session"
 	RefreshCookieName = "kea_refresh"
+	// OAuthStateCookieName holds the one-time OAuth state nonce used to bind a
+	// login redirect to its callback (login CSRF protection).
+	OAuthStateCookieName = "kea_oauth_state"
 )
+
+// Dedicated (non-tenant) org identities used for the operator-configured local
+// API keys so a filing made with them is never attributed to — nor readable
+// from — a real organization. They are not valid WorkOS org IDs.
+const (
+	localLiveOrg = "kea-local-live"
+	localTestOrg = "kea-local-test"
+)
+
+// randomHex returns nBytes of cryptographically-random data hex-encoded. It is
+// used for OAuth state nonces and unpredictable filing IDs.
+func randomHex(nBytes int) string {
+	b := make([]byte, nBytes)
+	if _, err := rand.Read(b); err != nil {
+		panic("crypto/rand failed: " + err.Error())
+	}
+	return hex.EncodeToString(b)
+}
+
+// newFilingID returns a filing identifier with a high-entropy component so IDs
+// cannot be enumerated after observing one (previously wall-clock nanoseconds).
+func newFilingID(environment string) string {
+	return fmt.Sprintf("fil_%s_%s", environment, randomHex(12))
+}
 
 // Identity describes the authenticated caller, whether a signed-in web user
 // or a machine client presenting an API key.
@@ -43,6 +73,14 @@ type Identity struct {
 func identityFromContext(r *http.Request) *Identity {
 	id, _ := r.Context().Value(IdentityContextKey).(*Identity)
 	return id
+}
+
+// IdentityFromRequest returns the authenticated identity resolved by the
+// middleware chain, or nil when the request is unauthenticated. It is exported
+// so the MCP transport can propagate the caller's identity into the HTTP
+// handlers it re-invokes (otherwise per-org scoping would be bypassed).
+func IdentityFromRequest(r *http.Request) *Identity {
+	return identityFromContext(r)
 }
 
 // requireSession wraps a handler so only signed-in web users may call it.
@@ -122,6 +160,23 @@ func CORSMiddleware(allowedOrigins []string) func(http.Handler) http.Handler {
 	}
 }
 
+// SecurityHeadersMiddleware sets hardening headers. The SPA gets a CSP;
+// API/MCP responses get MIME-sniffing and framing protection.
+func SecurityHeadersMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/mcp") {
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			w.Header().Set("X-Frame-Options", "DENY")
+		} else {
+			w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			w.Header().Set("X-Frame-Options", "DENY")
+			w.Header().Set("Referrer-Policy", "no-referrer")
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // apiKeyProtected reports whether a path belongs to the machine API surface
 // guarded by API-key auth. The web-app surface (SPA assets, /auth) is guarded
 // per-route by requireSession instead, and static assets pass through
@@ -166,19 +221,23 @@ func ApiKeyMiddleware(workosClient workos.WorkOSClient) func(http.Handler) http.
 				return
 			}
 
-			liveKey := os.Getenv("KEA_LIVE_KEY")
-			testKey := os.Getenv("KEA_TEST_KEY")
-			if liveKey == "" {
-				liveKey = "tt_live_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4" // Fallback example
+			// Operator-configured local API keys for development/sandbox. They must
+			// be set explicitly in the environment: a hardcoded fallback credential
+			// would let anyone who read the source bypass WorkOS auth and submit
+			// live filings. Each key is bound to a dedicated non-tenant org so a
+			// filing made locally is never attributed to, or readable from, a real
+			// organization.
+			if key := os.Getenv("KEA_LIVE_KEY"); key != "" && apiKey == key {
+				ctx := context.WithValue(r.Context(), SandboxContextKey, false)
+				ctx = context.WithValue(ctx, OrgContextKey, localLiveOrg)
+				ctx = context.WithValue(ctx, IdentityContextKey, &Identity{Kind: "api_key", OrgID: localLiveOrg})
+				next.ServeHTTP(w, r.WithContext(ctx))
+				return
 			}
-			if testKey == "" {
-				testKey = "tt_test_k1a2b3c4d5e6_s9x8y7z6w5v4u3t2r1q0p9o8n7m6l5k4"
-			}
-
-			// Bypass WorkOS if it is one of the fallback local keys
-			if apiKey == liveKey || apiKey == testKey {
-				isSandbox := apiKey == testKey
-				ctx := context.WithValue(r.Context(), SandboxContextKey, isSandbox)
+			if key := os.Getenv("KEA_TEST_KEY"); key != "" && apiKey == key {
+				ctx := context.WithValue(r.Context(), SandboxContextKey, true)
+				ctx = context.WithValue(ctx, OrgContextKey, localTestOrg)
+				ctx = context.WithValue(ctx, IdentityContextKey, &Identity{Kind: "api_key", OrgID: localTestOrg})
 				next.ServeHTTP(w, r.WithContext(ctx))
 				return
 			}
@@ -233,6 +292,10 @@ func ApiKeyMiddleware(workosClient workos.WorkOSClient) func(http.Handler) http.
 				return
 			}
 
+			// The environment for a WorkOS-validated key is inferred from the key
+			// value. This is a heuristic (a live key containing "test" would be
+			// misrouted to the sandbox and vice versa); the local env-configured
+			// keys above use an explicit match instead.
 			isSandbox := strings.Contains(apiKey, "test")
 			ctx := context.WithValue(r.Context(), SandboxContextKey, isSandbox)
 			ctx = context.WithValue(ctx, OrgContextKey, orgID)
@@ -243,14 +306,68 @@ func ApiKeyMiddleware(workosClient workos.WorkOSClient) func(http.Handler) http.
 	}
 }
 
-// In-memory idempotency store for demonstration
-var idempotencyStore sync.Map
+// Idempotency responses are cached per tenant (org namespace) for a bounded
+// window: a replay can never receive another tenant's response body, and
+// memory cannot grow without bound. See IdempotencyMiddleware.
+const (
+	idempotencyTTL        = 24 * time.Hour
+	idempotencyMaxEntries = 10_000
+)
 
 type cachedResponse struct {
 	StatusCode int
 	Body       []byte
 	Headers    http.Header
 }
+
+type cachedEntry struct {
+	resp      cachedResponse
+	expiresAt time.Time
+}
+
+type idempotencyCache struct {
+	mu sync.Mutex
+	m  map[string]cachedEntry
+}
+
+func newIdempotencyCache() *idempotencyCache {
+	return &idempotencyCache{m: make(map[string]cachedEntry)}
+}
+
+func (c *idempotencyCache) load(key string) (cachedResponse, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	e, ok := c.m[key]
+	if !ok {
+		return cachedResponse{}, false
+	}
+	if time.Now().After(e.expiresAt) {
+		delete(c.m, key)
+		return cachedResponse{}, false
+	}
+	return e.resp, true
+}
+
+func (c *idempotencyCache) store(key string, resp cachedResponse) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.m) >= idempotencyMaxEntries {
+		// Expire old entries; if still over budget, drop everything to keep
+		// memory bounded rather than letting an untrusted caller grow it.
+		now := time.Now()
+		for k, e := range c.m {
+			if now.After(e.expiresAt) {
+				delete(c.m, k)
+			}
+		}
+		if len(c.m) >= idempotencyMaxEntries {
+			c.m = make(map[string]cachedEntry)
+		}
+	}
+	c.m[key] = cachedEntry{resp: resp, expiresAt: time.Now().Add(idempotencyTTL)}
+}
+
+var idempotencyStore = newIdempotencyCache()
 
 type responseRecorder struct {
 	http.ResponseWriter
@@ -312,14 +429,19 @@ func IdempotencyMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
-		// Generate hash of body and key
+		// Generate a cache key scoped to the caller's organization so a replay
+		// with an identical key+body cannot leak another tenant's response.
+		ns := "anon"
+		if id := identityFromContext(r); id != nil && id.OrgID != "" {
+			ns = id.OrgID
+		}
 		hasher := sha256.New()
+		hasher.Write([]byte(ns))
 		hasher.Write([]byte(idempotencyKey))
 		hasher.Write(bodyBytes)
-		hashStr := hex.EncodeToString(hasher.Sum(nil))
+		cacheKey := ns + "|" + hex.EncodeToString(hasher.Sum(nil))
 
-		if cachedRaw, ok := idempotencyStore.Load(hashStr); ok {
-			cached := cachedRaw.(cachedResponse)
+		if cached, ok := idempotencyStore.load(cacheKey); ok {
 			for k, v := range cached.Headers {
 				w.Header()[k] = v
 			}
@@ -340,7 +462,7 @@ func IdempotencyMiddleware(next http.Handler) http.Handler {
 		next.ServeHTTP(rec, r)
 
 		if rec.statusCode >= 200 && rec.statusCode < 300 {
-			idempotencyStore.Store(hashStr, cachedResponse{
+			idempotencyStore.store(cacheKey, cachedResponse{
 				StatusCode: rec.statusCode,
 				Body:       rec.body.Bytes(),
 				Headers:    rec.Header().Clone(),
