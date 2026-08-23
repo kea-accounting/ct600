@@ -69,12 +69,6 @@ func TestApiKeyMiddleware(t *testing.T) {
 			expectedStatus: http.StatusOK,
 		},
 		{
-			name:           "allow /preview/accounts without key",
-			path:           "/api/v1/preview/accounts",
-			apiKey:         "",
-			expectedStatus: http.StatusOK,
-		},
-		{
 			name:           "missing key returns 401",
 			path:           "/api/v1/filings",
 			apiKey:         "",

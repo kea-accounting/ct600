@@ -22,7 +22,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Returns a list of filings",
+                "description": "Returns the caller's filings, newest first.",
                 "produces": [
                     "application/json"
                 ],
@@ -175,7 +175,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Create a new CT600 tax return filing.",
+                "description": "Create a new CT600 tax return filing. Web callers add\ncompany_id, environment and (for live) confirmation fields.",
                 "consumes": [
                     "application/json"
                 ],
@@ -200,7 +200,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/kea-api_internal_models.CT600Request"
+                            "$ref": "#/definitions/kea-api_internal_models.WebCT600Request"
                         }
                     }
                 ],
@@ -389,62 +389,20 @@ const docTemplate = `{
                     }
                 }
             }
-        },
-        "/preview/accounts": {
-            "get": {
-                "description": "Renders accounts.html with comprehensive mock data so every field in the template can be visually verified without a real filing.",
-                "produces": [
-                    "text/html"
-                ],
-                "tags": [
-                    "Preview"
-                ],
-                "summary": "Preview Accounts",
-                "responses": {
-                    "200": {
-                        "description": "HTML document",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/preview/ch-accounts": {
-            "get": {
-                "security": [
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Renders ch_accounts.html with comprehensive mock data so every field in the template can be visually verified without a real filing.",
-                "produces": [
-                    "text/html"
-                ],
-                "tags": [
-                    "Preview"
-                ],
-                "summary": "Preview Companies House Accounts",
-                "parameters": [
-                    {
-                        "type": "boolean",
-                        "description": "Include P\u0026L section (default: true)",
-                        "name": "include_pl",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "HTML document",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
         }
     },
     "definitions": {
+        "internal_api.PrefillPeriod": {
+            "type": "object",
+            "properties": {
+                "end": {
+                    "type": "string"
+                },
+                "start": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_api.PrefillRequest": {
             "type": "object",
             "properties": {
@@ -461,6 +419,9 @@ const docTemplate = `{
                 },
                 "company_name": {
                     "type": "string"
+                },
+                "period": {
+                    "$ref": "#/definitions/internal_api.PrefillPeriod"
                 },
                 "principal_activities": {
                     "type": "string"
@@ -730,41 +691,6 @@ const docTemplate = `{
                 },
                 "tax_reconciliation": {
                     "$ref": "#/definitions/kea-api_internal_models.TaxReconciliation"
-                }
-            }
-        },
-        "kea-api_internal_models.CT600Request": {
-            "type": "object",
-            "properties": {
-                "accounts_type": {
-                    "type": "string"
-                },
-                "company_number": {
-                    "type": "string"
-                },
-                "credentials": {
-                    "$ref": "#/definitions/kea-api_internal_models.Credentials"
-                },
-                "ct600": {
-                    "$ref": "#/definitions/kea-api_internal_models.CT600Data"
-                },
-                "declarant": {
-                    "$ref": "#/definitions/kea-api_internal_models.Declarant"
-                },
-                "dry_run": {
-                    "type": "boolean"
-                },
-                "financials": {
-                    "$ref": "#/definitions/kea-api_internal_models.Financials"
-                },
-                "first_year": {
-                    "type": "boolean"
-                },
-                "period": {
-                    "$ref": "#/definitions/kea-api_internal_models.Period"
-                },
-                "utr": {
-                    "type": "string"
                 }
             }
         },
@@ -1480,6 +1406,9 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "environment": {
+                    "type": "string"
+                },
                 "filing_id": {
                     "type": "string"
                 },
@@ -2144,13 +2073,50 @@ const docTemplate = `{
                     "type": "number"
                 }
             }
-        }
-    },
-    "securityDefinitions": {
-        "ApiKeyAuth": {
-            "type": "apiKey",
-            "name": "X-API-Key",
-            "in": "header"
+        },
+        "kea-api_internal_models.WebCT600Request": {
+            "type": "object",
+            "properties": {
+                "accounts_type": {
+                    "type": "string"
+                },
+                "company_id": {
+                    "type": "string"
+                },
+                "company_number": {
+                    "type": "string"
+                },
+                "confirmation": {
+                    "type": "string"
+                },
+                "credentials": {
+                    "$ref": "#/definitions/kea-api_internal_models.Credentials"
+                },
+                "ct600": {
+                    "$ref": "#/definitions/kea-api_internal_models.CT600Data"
+                },
+                "declarant": {
+                    "$ref": "#/definitions/kea-api_internal_models.Declarant"
+                },
+                "dry_run": {
+                    "type": "boolean"
+                },
+                "environment": {
+                    "type": "string"
+                },
+                "financials": {
+                    "$ref": "#/definitions/kea-api_internal_models.Financials"
+                },
+                "first_year": {
+                    "type": "boolean"
+                },
+                "period": {
+                    "$ref": "#/definitions/kea-api_internal_models.Period"
+                },
+                "utr": {
+                    "type": "string"
+                }
+            }
         }
     }
 }`
@@ -2159,7 +2125,7 @@ const docTemplate = `{
 var SwaggerInfo = &swag.Spec{
 	Version:          "2.0.0",
 	Host:             "ct600.tallstreet.com",
-	BasePath:         "/",
+	BasePath:         "/api/v1",
 	Schemes:          []string{},
 	Title:            "Kea API",
 	Description:      "API for filing CT600 and Accounts.",

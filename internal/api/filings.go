@@ -40,11 +40,9 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 	mux.HandleFunc("GET "+v1+"/filings/{filing_id}", api.HandleGetFilingStatus)
 	mux.HandleFunc("GET "+v1+"/filings/{filing_id}/documents", api.HandleListDocuments)
 
-	mux.HandleFunc("GET "+v1+"/preview/accounts", api.HandlePreviewAccounts)
-	mux.HandleFunc("GET "+v1+"/preview/ch-accounts", api.HandlePreviewCHAccounts)
 	mux.HandleFunc("POST "+v1+"/prefill", api.HandlePrefill)
 
-	// Browser-facing documentation stays at the root, outside the versioned API.
+	// OpenAPI spec stays at the root, outside the versioned API.
 	mux.HandleFunc("GET /swagger.yaml", api.HandleServeOpenAPI)
 	mux.HandleFunc("GET /swagger.yml", api.HandleServeOpenAPI)
 }

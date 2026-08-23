@@ -493,18 +493,6 @@ func Test_ServeOpenAPI_WithSwaggerHost(t *testing.T) {
 	})
 }
 
-func Test_ServeDocs(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/docs", nil)
-	rec := httptest.NewRecorder()
-
-	apiHandler := &API{}
-	apiHandler.HandleServeDocs(rec, req)
-
-	assert.Equal(t, http.StatusOK, rec.Code)
-	assert.Equal(t, "text/html; charset=utf-8", rec.Header().Get("Content-Type"))
-	assert.Contains(t, rec.Body.String(), "SwaggerUIBundle")
-	assert.Contains(t, rec.Body.String(), "/swagger.yaml")
-}
 
 func Test_RegisterRoutes(t *testing.T) {
 	mux := http.NewServeMux()
@@ -523,13 +511,9 @@ func Test_RegisterRoutes(t *testing.T) {
 		{"POST", "/api/v1/filings/ch-accounts"},
 		{"GET", "/api/v1/filings/{filing_id}"},
 		{"GET", "/api/v1/filings/{filing_id}/documents"},
-		{"GET", "/api/v1/preview/accounts"},
-		{"GET", "/api/v1/preview/ch-accounts"},
 		{"POST", "/api/v1/prefill"},
 		{"GET", "/swagger.yaml"},
 		{"GET", "/swagger.yml"},
-		{"GET", "/docs"},
-		{"GET", "/docs/"},
 	}
 
 	for _, route := range routes {

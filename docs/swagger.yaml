@@ -1,5 +1,12 @@
 basePath: /api/v1
 definitions:
+  internal_api.PrefillPeriod:
+    properties:
+      end:
+        type: string
+      start:
+        type: string
+    type: object
   internal_api.PrefillRequest:
     properties:
       company_number:
@@ -11,6 +18,8 @@ definitions:
         $ref: '#/definitions/kea-api_internal_models.Address'
       company_name:
         type: string
+      period:
+        $ref: '#/definitions/internal_api.PrefillPeriod'
       principal_activities:
         type: string
       prior_year:
@@ -193,29 +202,6 @@ definitions:
         $ref: '#/definitions/kea-api_internal_models.ReliefsAndDeductions'
       tax_reconciliation:
         $ref: '#/definitions/kea-api_internal_models.TaxReconciliation'
-    type: object
-  kea-api_internal_models.CT600Request:
-    properties:
-      accounts_type:
-        type: string
-      company_number:
-        type: string
-      credentials:
-        $ref: '#/definitions/kea-api_internal_models.Credentials'
-      ct600:
-        $ref: '#/definitions/kea-api_internal_models.CT600Data'
-      declarant:
-        $ref: '#/definitions/kea-api_internal_models.Declarant'
-      dry_run:
-        type: boolean
-      financials:
-        $ref: '#/definitions/kea-api_internal_models.Financials'
-      first_year:
-        type: boolean
-      period:
-        $ref: '#/definitions/kea-api_internal_models.Period'
-      utr:
-        type: string
     type: object
   kea-api_internal_models.CapitalAllowances:
     properties:
@@ -738,6 +724,8 @@ definitions:
         type: string
       created_at:
         type: string
+      environment:
+        type: string
       filing_id:
         type: string
       filing_type:
@@ -1212,6 +1200,35 @@ definitions:
         description: "545"
         type: number
     type: object
+  kea-api_internal_models.WebCT600Request:
+    properties:
+      accounts_type:
+        type: string
+      company_id:
+        type: string
+      company_number:
+        type: string
+      confirmation:
+        type: string
+      credentials:
+        $ref: '#/definitions/kea-api_internal_models.Credentials'
+      ct600:
+        $ref: '#/definitions/kea-api_internal_models.CT600Data'
+      declarant:
+        $ref: '#/definitions/kea-api_internal_models.Declarant'
+      dry_run:
+        type: boolean
+      environment:
+        type: string
+      financials:
+        $ref: '#/definitions/kea-api_internal_models.Financials'
+      first_year:
+        type: boolean
+      period:
+        $ref: '#/definitions/kea-api_internal_models.Period'
+      utr:
+        type: string
+    type: object
 host: ct600.tallstreet.com
 info:
   contact: {}
@@ -1221,7 +1238,7 @@ info:
 paths:
   /filings:
     get:
-      description: Returns a list of filings
+      description: Returns the caller's filings, newest first.
       produces:
       - application/json
       responses:
@@ -1369,7 +1386,9 @@ paths:
     post:
       consumes:
       - application/json
-      description: Create a new CT600 tax return filing.
+      description: |-
+        Create a new CT600 tax return filing. Web callers add
+        company_id, environment and (for live) confirmation fields.
       parameters:
       - description: Idempotency Key
         in: header
@@ -1381,7 +1400,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/kea-api_internal_models.CT600Request'
+          $ref: '#/definitions/kea-api_internal_models.WebCT600Request'
       produces:
       - application/json
       responses:
@@ -1447,44 +1466,4 @@ paths:
       summary: Fetch Prefill Data
       tags:
       - Prefill
-  /preview/accounts:
-    get:
-      description: Renders accounts.html with comprehensive mock data so every field
-        in the template can be visually verified without a real filing.
-      produces:
-      - text/html
-      responses:
-        "200":
-          description: HTML document
-          schema:
-            type: string
-      summary: Preview Accounts
-      tags:
-      - Preview
-  /preview/ch-accounts:
-    get:
-      description: Renders ch_accounts.html with comprehensive mock data so every
-        field in the template can be visually verified without a real filing.
-      parameters:
-      - description: 'Include P&L section (default: true)'
-        in: query
-        name: include_pl
-        type: boolean
-      produces:
-      - text/html
-      responses:
-        "200":
-          description: HTML document
-          schema:
-            type: string
-      security:
-      - ApiKeyAuth: []
-      summary: Preview Companies House Accounts
-      tags:
-      - Preview
-securityDefinitions:
-  ApiKeyAuth:
-    in: header
-    name: X-API-Key
-    type: apiKey
 swagger: "2.0"

@@ -183,8 +183,7 @@ func SecurityHeadersMiddleware(next http.Handler) http.Handler {
 // entirely.
 func apiKeyProtected(path string) bool {
 	return strings.HasPrefix(path, "/api/v1/filings") ||
-		strings.HasPrefix(path, "/mcp") ||
-		path == "/api/v1/preview/ch-accounts"
+		strings.HasPrefix(path, "/mcp")
 }
 
 func ApiKeyMiddleware(workosClient workos.WorkOSClient) func(http.Handler) http.Handler {
