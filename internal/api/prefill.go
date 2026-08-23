@@ -19,6 +19,12 @@ type PrefillResponse struct {
 	Address             *models.Address   `json:"address,omitempty"`
 	PrincipalActivities string            `json:"principal_activities,omitempty"`
 	PriorYear           *models.PriorYear `json:"prior_year,omitempty"`
+	Period              *PrefillPeriod    `json:"period,omitempty"`
+}
+
+type PrefillPeriod struct {
+	Start string `json:"start"`
+	End   string `json:"end"`
 }
 
 // HandlePrefill godoc
@@ -66,6 +72,10 @@ func (api *API) HandlePrefill(w http.ResponseWriter, r *http.Request) {
 				FixedAssets:   floatPtr(1000.0),
 				CurrentAssets: floatPtr(500.0),
 			},
+			Period: &PrefillPeriod{
+				Start: "2024-04-01",
+				End:   "2025-03-31",
+			},
 		}
 		writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: resp})
 		return
@@ -103,6 +113,12 @@ func fetchCompanyPrefill(companyNumber string) (*PrefillResponse, error) {
 			PostalCode: profile.RegisteredOfficeAddress.PostalCode,
 		},
 		PrincipalActivities: strings.Join(profile.SICCodes, ", "),
+	}
+	if profile.Accounts.NextAccounts.PeriodStartOn != "" && profile.Accounts.NextAccounts.PeriodEndOn != "" {
+		resp.Period = &PrefillPeriod{
+			Start: profile.Accounts.NextAccounts.PeriodStartOn,
+			End:   profile.Accounts.NextAccounts.PeriodEndOn,
+		}
 	}
 
 	filing, err := client.GetLatestAccountsFiling(companyNumber)

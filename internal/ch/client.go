@@ -43,6 +43,12 @@ type CompanyProfile struct {
 		Locality     string `json:"locality"`
 		PostalCode   string `json:"postal_code"`
 	} `json:"registered_office_address"`
+	Accounts struct {
+		NextAccounts struct {
+			PeriodStartOn string `json:"period_start_on"`
+			PeriodEndOn   string `json:"period_end_on"`
+		} `json:"next_accounts"`
+	} `json:"accounts"`
 	SICCodes []string `json:"sic_codes"`
 }
 
