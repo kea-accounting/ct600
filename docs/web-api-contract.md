@@ -27,7 +27,7 @@ Auth: httpOnly cookie session (`kea_session`). 401 on any protected route withou
 | POST | `/api/v1/companies` | `{company_number, company_name?, utr?, address?, principal_activities?}` → 201 `data: Company`. Name/address optional: backend prefills from Companies House when absent. |
 | GET | `/api/v1/companies/{id}` | `data: Company` |
 | DELETE | `/api/v1/companies/{id}` | 204, empty body. |
-| POST | `/api/v1/companies/prefill` | `{company_number}` → `data: {company_name, address?, principal_activities?, prior_year?}` |
+| POST | `/api/v1/companies/prefill` | `{company_number}` → `data: {company_name, address?, principal_activities?, prior_year?, period?: {start, end}}` |
 
 ```ts
 type Company = {

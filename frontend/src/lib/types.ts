@@ -82,6 +82,7 @@ export interface PrefillResult {
   address?: CompanyAddress
   principal_activities?: string
   prior_year?: PriorYear
+  period?: Period
 }
 
 export type Environment = 'sandbox' | 'live'

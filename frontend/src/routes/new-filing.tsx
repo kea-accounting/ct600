@@ -8,13 +8,20 @@ import {
   SendIcon,
   ShieldAlertIcon,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
-import { listCompanies, previewFiling, submitFiling } from '@/lib/api'
+import { listCompanies, prefillCompany, previewFiling, submitFiling } from '@/lib/api'
 import { buildFraudHeaders } from '@/lib/fraud-headers'
 import { balanceSheetFields, declarantStatuses, profitAndLossFields } from '@/lib/financials'
-import type { BalanceSheet, Environment, Financials, ProfitAndLoss, WebCT600Request } from '@/lib/types'
+import type {
+  BalanceSheet,
+  Environment,
+  Financials,
+  PriorYear,
+  ProfitAndLoss,
+  WebCT600Request,
+} from '@/lib/types'
 import { SandboxBanner } from '@/components/sandbox-banner'
 import {
   AlertDialog,
@@ -47,6 +54,22 @@ import {
 import { cn } from '@/lib/utils'
 
 const steps = ['Company', 'Financials', 'Review & submit'] as const
+const prefillPLKeys = [
+  'turnover',
+  'staff_costs',
+  'other_operating_expenses',
+  'other_income',
+  'tax_charge',
+] as const
+const prefillBSKeys = [
+  'fixed_assets',
+  'current_assets',
+  'creditors_within_one_year',
+  'creditors_after_one_year',
+  'share_capital',
+  'members_capital',
+  'profit_and_loss_account',
+] as const
 
 function toNumber(value: string): number | undefined {
   const trimmed = value.trim()
@@ -60,6 +83,23 @@ function decodeBase64(base64: string): string {
   const bytes = new Uint8Array(binary.length)
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
   return new TextDecoder().decode(bytes)
+}
+
+function applyPriorYearPrefill(
+  existing: Record<string, string>,
+  priorYear: PriorYear | undefined,
+  keys: readonly string[],
+): Record<string, string> {
+  if (!priorYear) return existing
+  const source = priorYear as Record<string, number | null | undefined>
+  const next = { ...existing }
+  for (const key of keys) {
+    if ((next[key] ?? '').trim() !== '') continue
+    const value = source[key]
+    if (value == null) continue
+    next[key] = String(value)
+  }
+  return next
 }
 
 function FieldGrid({
@@ -126,6 +166,14 @@ export function NewFilingPage() {
   const [previewOpen, setPreviewOpen] = useState(false)
 
   const selectedCompany = companies.data?.find((c) => c.id === companyId)
+  const [prefillAppliedForCompany, setPrefillAppliedForCompany] = useState<string | null>(null)
+
+  const prefill = useQuery({
+    queryKey: ['company-prefill', selectedCompany?.company_number],
+    queryFn: () => prefillCompany(selectedCompany!.company_number),
+    enabled: Boolean(selectedCompany?.company_number),
+    staleTime: 5 * 60 * 1000,
+  })
 
   // UTR is prefilled from the company record: if the user hasn't typed
   // anything, fall back to the company's UTR (covers the ?companyId= deep
@@ -137,6 +185,25 @@ export function NewFilingPage() {
     // Drop any manual override so the newly selected company's UTR prefill wins.
     setUtr('')
   }
+
+  useEffect(() => {
+    const companyNumber = selectedCompany?.company_number
+    if (!companyNumber || !prefill.data || prefillAppliedForCompany === companyNumber) return
+
+    if (
+      periodStart === '' &&
+      periodEnd === '' &&
+      prefill.data.period?.start &&
+      prefill.data.period?.end
+    ) {
+      setPeriodStart(prefill.data.period.start)
+      setPeriodEnd(prefill.data.period.end)
+    }
+
+    setPlValues((prev) => applyPriorYearPrefill(prev, prefill.data.prior_year, prefillPLKeys))
+    setBsValues((prev) => applyPriorYearPrefill(prev, prefill.data.prior_year, prefillBSKeys))
+    setPrefillAppliedForCompany(companyNumber)
+  }, [periodEnd, periodStart, prefill.data, prefillAppliedForCompany, selectedCompany?.company_number])
 
   const handleEnvironmentChange = (value: Environment) => {
     setEnvironment(value)
@@ -322,6 +389,17 @@ export function NewFilingPage() {
             />
           </div>
         </div>
+        {selectedCompany?.company_number && (
+          <p className="text-muted-foreground text-xs sm:col-span-2">
+            {prefill.isFetching
+              ? 'Loading Companies House prefill data…'
+              : prefill.isError
+                ? 'Could not load optional Companies House prefill data.'
+                : prefill.data?.prior_year || prefill.data?.period
+                  ? 'Companies House prefill applied where available.'
+                  : ''}
+          </p>
+        )}
       </CardContent>
     </Card>
   ) : step === 1 ? (
