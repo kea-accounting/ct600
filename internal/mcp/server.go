@@ -125,29 +125,6 @@ func RegisterMCPServer(apiHandler *api.API, mux *http.ServeMux) {
 		return mcp.NewToolResultText(respStr), nil
 	})
 
-	// Tool: create_accounts
-	createAccountsTool := mcp.NewTool("create_accounts_filing",
-		mcp.WithDescription("Create a new Accounts filing. Requires a valid JSON string of the AccountsRequest payload."),
-		mcp.WithString("payload",
-			mcp.Required(),
-			mcp.Description("The JSON string of the AccountsRequest payload"),
-		),
-	)
-	s.AddTool(createAccountsTool, func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		payloadStr, err := request.RequireString("payload")
-		if err != nil {
-			return mcp.NewToolResultError("missing payload"), nil
-		}
-
-		req := newHandlerRequest(ctx, http.MethodPost, "/filings/accounts", strings.NewReader(payloadStr))
-		req.Header.Set("Content-Type", "application/json")
-		respStr, err := simulateRequest(apiHandler.HandleCreateAccounts, req)
-		if err != nil {
-			return mcp.NewToolResultError(err.Error()), nil
-		}
-		return mcp.NewToolResultText(respStr), nil
-	})
-
 	// Tool: get_filing_status
 	getFilingStatusTool := mcp.NewTool("get_filing_status",
 		mcp.WithDescription("Get the status of a specific filing."),
