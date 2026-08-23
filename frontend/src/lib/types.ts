@@ -81,6 +81,8 @@ export interface PrefillResult {
   company_name: string
   address?: CompanyAddress
   principal_activities?: string
+  period_start?: string
+  period_end?: string
   prior_year?: PriorYear
 }
 

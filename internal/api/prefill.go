@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"kea-api/internal/ch"
 	"kea-api/internal/models"
@@ -18,6 +19,8 @@ type PrefillResponse struct {
 	CompanyName         string            `json:"company_name"`
 	Address             *models.Address   `json:"address,omitempty"`
 	PrincipalActivities string            `json:"principal_activities,omitempty"`
+	PeriodStart         string            `json:"period_start,omitempty"`
+	PeriodEnd           string            `json:"period_end,omitempty"`
 	PriorYear           *models.PriorYear `json:"prior_year,omitempty"`
 }
 
@@ -62,6 +65,8 @@ func (api *API) HandlePrefill(w http.ResponseWriter, r *http.Request) {
 				PostalCode: "SB1 1SB",
 			},
 			PrincipalActivities: "62012 - Business and domestic software development",
+			PeriodStart:         "2024-01-01",
+			PeriodEnd:           "2024-12-31",
 			PriorYear: &models.PriorYear{
 				FixedAssets:   floatPtr(1000.0),
 				CurrentAssets: floatPtr(500.0),
@@ -103,6 +108,20 @@ func fetchCompanyPrefill(companyNumber string) (*PrefillResponse, error) {
 			PostalCode: profile.RegisteredOfficeAddress.PostalCode,
 		},
 		PrincipalActivities: strings.Join(profile.SICCodes, ", "),
+	}
+
+	if profile.Accounts != nil {
+		if profile.Accounts.NextAccounts != nil && profile.Accounts.NextAccounts.PeriodStartOn != "" && profile.Accounts.NextAccounts.PeriodEndOn != "" {
+			resp.PeriodStart = profile.Accounts.NextAccounts.PeriodStartOn
+			resp.PeriodEnd = profile.Accounts.NextAccounts.PeriodEndOn
+		} else if profile.Accounts.LastAccounts != nil && profile.Accounts.LastAccounts.PeriodEndOn != "" {
+			if lastEnd, err := time.Parse("2006-01-02", profile.Accounts.LastAccounts.PeriodEndOn); err == nil {
+				nextStart := lastEnd.AddDate(0, 0, 1)
+				nextEnd := nextStart.AddDate(1, 0, -1)
+				resp.PeriodStart = nextStart.Format("2006-01-02")
+				resp.PeriodEnd = nextEnd.Format("2006-01-02")
+			}
+		}
 	}
 
 	filing, err := client.GetLatestAccountsFiling(companyNumber)

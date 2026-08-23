@@ -19,7 +19,16 @@ func TestGetCompanyProfile(t *testing.T) {
 					"locality": "London",
 					"postal_code": "TE1 1ST"
 				},
-				"sic_codes": ["12345"]
+				"sic_codes": ["12345"],
+				"accounts": {
+					"next_accounts": {
+						"period_start_on": "2024-04-01",
+						"period_end_on": "2025-03-31"
+					},
+					"last_accounts": {
+						"period_end_on": "2024-03-31"
+					}
+				}
 			}`))
 			return
 		}
@@ -37,6 +46,15 @@ func TestGetCompanyProfile(t *testing.T) {
 
 	if profile.CompanyName != "TEST COMPANY LTD" {
 		t.Errorf("expected company name TEST COMPANY LTD, got %s", profile.CompanyName)
+	}
+	if profile.Accounts == nil || profile.Accounts.NextAccounts == nil {
+		t.Fatalf("expected accounts information to be parsed")
+	}
+	if profile.Accounts.NextAccounts.PeriodStartOn != "2024-04-01" {
+		t.Errorf("expected period start 2024-04-01, got %s", profile.Accounts.NextAccounts.PeriodStartOn)
+	}
+	if profile.Accounts.NextAccounts.PeriodEndOn != "2025-03-31" {
+		t.Errorf("expected period end 2025-03-31, got %s", profile.Accounts.NextAccounts.PeriodEndOn)
 	}
 }
 

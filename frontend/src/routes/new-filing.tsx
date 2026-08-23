@@ -8,10 +8,10 @@ import {
   SendIcon,
   ShieldAlertIcon,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
-import { listCompanies, previewFiling, submitFiling } from '@/lib/api'
+import { listCompanies, prefillCompany, previewFiling, submitFiling } from '@/lib/api'
 import { buildFraudHeaders } from '@/lib/fraud-headers'
 import { balanceSheetFields, declarantStatuses, profitAndLossFields } from '@/lib/financials'
 import type { BalanceSheet, Environment, Financials, ProfitAndLoss, WebCT600Request } from '@/lib/types'
@@ -65,28 +65,40 @@ function decodeBase64(base64: string): string {
 function FieldGrid({
   fields,
   values,
+  priorYearValues,
   onChange,
 }: {
   fields: { key: string; label: string; hint?: string }[]
   values: Record<string, string>
+  priorYearValues?: Record<string, string>
   onChange: (key: string, value: string) => void
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {fields.map((field) => (
-        <div key={field.key} className="grid gap-1.5">
-          <Label htmlFor={field.key}>{field.label}</Label>
-          <Input
-            id={field.key}
-            type="number"
-            step="0.01"
-            inputMode="decimal"
-            value={values[field.key] ?? ''}
-            onChange={(e) => onChange(field.key, e.target.value)}
-          />
-          {field.hint && <p className="text-muted-foreground text-xs">{field.hint}</p>}
-        </div>
-      ))}
+      {fields.map((field) => {
+        const priorVal = priorYearValues ? priorYearValues[field.key] : undefined
+        return (
+          <div key={field.key} className="grid gap-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor={field.key}>{field.label}</Label>
+              {priorVal !== undefined && priorVal !== '' && (
+                <span className="text-xs text-muted-foreground">
+                  Prior year: £{Number(priorVal).toLocaleString()}
+                </span>
+              )}
+            </div>
+            <Input
+              id={field.key}
+              type="number"
+              step="0.01"
+              inputMode="decimal"
+              value={values[field.key] ?? ''}
+              onChange={(e) => onChange(field.key, e.target.value)}
+            />
+            {field.hint && <p className="text-muted-foreground text-xs">{field.hint}</p>}
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -108,6 +120,7 @@ export function NewFilingPage() {
   // Step 2 — financials (kept as raw strings; empty = omitted)
   const [plValues, setPlValues] = useState<Record<string, string>>({})
   const [bsValues, setBsValues] = useState<Record<string, string>>({})
+  const [priorYearValues, setPriorYearValues] = useState<Record<string, string>>({})
   const [averageEmployees, setAverageEmployees] = useState('')
 
   // Step 3 — review & submit
@@ -137,6 +150,31 @@ export function NewFilingPage() {
     // Drop any manual override so the newly selected company's UTR prefill wins.
     setUtr('')
   }
+
+  // Prefill dates & prior year when selected company changes
+  useEffect(() => {
+    if (!selectedCompany) return
+
+    prefillCompany(selectedCompany.company_number)
+      .then((data) => {
+        if (data.period_start) setPeriodStart(data.period_start)
+        if (data.period_end) setPeriodEnd(data.period_end)
+        if (data.prior_year) {
+          const pyMap: Record<string, string> = {}
+          const py = data.prior_year as Record<string, number | null | undefined>
+          for (const key of Object.keys(py)) {
+            const val = py[key]
+            if (val !== null && val !== undefined) {
+              pyMap[key] = String(val)
+            }
+          }
+          setPriorYearValues(pyMap)
+        }
+      })
+      .catch(() => {
+        // Silently catch prefill failures so user can still enter manually
+      })
+  }, [selectedCompany])
 
   const handleEnvironmentChange = (value: Environment) => {
     setEnvironment(value)
@@ -335,6 +373,7 @@ export function NewFilingPage() {
           <FieldGrid
             fields={profitAndLossFields}
             values={plValues}
+            priorYearValues={priorYearValues}
             onChange={(key, value) => setPlValues((prev) => ({ ...prev, [key]: value }))}
           />
         </CardContent>
@@ -347,6 +386,7 @@ export function NewFilingPage() {
           <FieldGrid
             fields={balanceSheetFields}
             values={bsValues}
+            priorYearValues={priorYearValues}
             onChange={(key, value) => setBsValues((prev) => ({ ...prev, [key]: value }))}
           />
           <Separator className="my-4" />

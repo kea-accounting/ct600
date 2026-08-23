@@ -44,6 +44,15 @@ type CompanyProfile struct {
 		PostalCode   string `json:"postal_code"`
 	} `json:"registered_office_address"`
 	SICCodes []string `json:"sic_codes"`
+	Accounts *struct {
+		NextAccounts *struct {
+			PeriodStartOn string `json:"period_start_on"`
+			PeriodEndOn   string `json:"period_end_on"`
+		} `json:"next_accounts"`
+		LastAccounts *struct {
+			PeriodEndOn string `json:"period_end_on"`
+		} `json:"last_accounts"`
+	} `json:"accounts"`
 }
 
 // FilingHistory represents the response from /company/{number}/filing-history
