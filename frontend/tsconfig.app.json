@@ -4,9 +4,11 @@
     "target": "es2023",
     "lib": ["ES2023", "DOM"],
     "module": "esnext",
-    "types": ["vite/client"],
     "allowArbitraryExtensions": true,
     "skipLibCheck": true,
+    // Side-effect imports (CSS) are resolved by Vite, not tsc; TS 6 errors on
+    // them by default even with vite/client's `*.css` wildcard declarations.
+    "noUncheckedSideEffectImports": false,
     "paths": {
       "@/*": ["./src/*"]
     },

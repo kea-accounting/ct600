@@ -1,5 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { createRootRouteWithContext, createRoute, createRouter, redirect } from '@tanstack/react-router'
+import {
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  redirect,
+} from '@tanstack/react-router'
 
 import { authMeOptions } from '@/lib/queries'
 import { RootLayout, RootError } from '@/components/root-layout'
@@ -12,6 +17,7 @@ import { FilingsPage } from '@/routes/filings'
 import { FilingDetailPage } from '@/routes/filing-detail'
 import { NewFilingPage } from '@/routes/new-filing'
 import { ApiKeysPage } from '@/routes/keys'
+import { ApiDocsRoute } from '@/routes/api-docs-route'
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: RootLayout,
@@ -89,8 +95,17 @@ const keysRoute = createRoute({
   component: ApiKeysPage,
 })
 
+// Public API reference rendered by Scalar; the page module is code-split so the
+// reference bundle only loads when this route is visited.
+const docsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/docs',
+  component: ApiDocsRoute,
+})
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  docsRoute,
   indexRoute,
   authedRoute.addChildren([
     companiesRoute,
@@ -109,4 +124,3 @@ interface RouterContext {
 export function createAppRouter(context: RouterContext) {
   return createRouter({ routeTree, context, defaultPreload: 'intent' })
 }
-

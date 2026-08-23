@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Outlet, Link, useRouterState } from '@tanstack/react-router'
 import {
+  BookOpenIcon,
   Building2Icon,
   KeyRoundIcon,
   LandmarkIcon,
@@ -25,6 +26,7 @@ const navLinks = [
   { to: '/companies', label: 'Companies', icon: Building2Icon },
   { to: '/filings', label: 'Filings', icon: ScrollTextIcon },
   { to: '/settings/keys', label: 'API Keys', icon: KeyRoundIcon },
+  { to: '/docs', label: 'API Docs', icon: BookOpenIcon },
 ] as const
 
 function NavLink({

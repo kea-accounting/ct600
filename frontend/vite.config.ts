@@ -17,6 +17,9 @@ export default defineConfig({
     },
   },
   server: {
+    // The API reference route imports docs/swagger.json from outside the
+    // frontend root; allow the dev server to serve it.
+    fs: { allow: ['..'] },
     proxy: {
       // Versioned JSON API and browser auth flows hit the Go server;
       // everything else is the SPA.
