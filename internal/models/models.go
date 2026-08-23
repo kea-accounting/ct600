@@ -187,8 +187,15 @@ type AccountsRequest struct {
 	Financials          *Financials `json:"financials,omitempty"`
 	// Computations are derived from Financials and are not accepted in input JSON.
 	Computations *AccountsComputations `json:"-"`
-	CT600        *CT600Data            `json:"ct600,omitempty"`
-	ProductID    string                `json:"-"`
+	CT600 *CT600Data `json:"ct600,omitempty"`
+
+	// Companies House submission fields: target environment ("sandbox" or
+	// "live"; defaults from the API key) and the explicit confirmation
+	// string required to file live.
+	Environment  string `json:"environment,omitempty"`
+	Confirmation string `json:"confirmation,omitempty"`
+
+	ProductID string `json:"-"`
 }
 
 type FilingStatusResponse struct {
@@ -234,6 +241,10 @@ const (
 	EnvSandbox = "sandbox"
 	EnvLive    = "live"
 )
+
+// LiveCHConfirmation is the literal string a caller must supply to submit a
+// live Companies House filing, guarding against accidental real submissions.
+const LiveCHConfirmation = "FILE_CH_LIVE"
 
 // LiveConfirmation is the literal string a caller must supply to submit a
 // live filing, guarding against accidental real submissions.

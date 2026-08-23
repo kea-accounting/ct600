@@ -1,7 +1,7 @@
 {
     "swagger": "2.0",
     "info": {
-        "description": "Kea prepares and submits UK company tax returns and statutory accounts. Three POST endpoints handle accounts: one submits, two produce preview documents:\n\n| Endpoint | Purpose | Produces |\n| --- | --- | --- |\n| `POST /filings/ct600` | **Submit** — the annual filing to HMRC | Combined iXBRL document: statutory accounts + tax computations + CT600 form |\n| `POST /filings/accounts` | **Preview only** | Statutory accounts + tax computations document (no CT600 form), returned inline |\n| `POST /filings/ch-accounts` | **Preview only** | Companies House accounts report: balance sheet always, profit and loss when `include_pl` is true, returned inline |\n\n**Submission goes through `POST /filings/ct600`.** The other two endpoints are strictly for previewing the accounts documents before submission; they never transmit anything. A company filing its annual accounts files them with `POST /filings/ct600` (preview first with `\"dry_run\": true`).\n\n**Companies House.** No endpoint submits accounts to Companies House yet. `POST /filings/ch-accounts` previews exactly that document; submission support is planned on this endpoint.\n\n**Preview before filing.** Every filing endpoint accepts `\"dry_run\": true`: nothing is transmitted. `POST /filings/ct600` returns the full rendered iXBRL document in `data.ixbrl` (base64-encoded XHTML) — exactly what HMRC would receive. The accounts and ch-accounts dry runs return a validation acknowledgement only.\n\n**Filing flow (CT600).** 1) Preview with `\"dry_run\": true` and review the returned document. 2) POST again with `\"dry_run\": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries): returns 202 with a `filing_id`, and the return is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED`.\n\n**Environments.** Keys containing \"test\" file to the HMRC test gateway; other keys file live. `POST /filings/ct600` additionally accepts an explicit `\"environment\": \"sandbox\" | \"live\"` per filing, and live filings require `\"confirmation\": \"FILE_LIVE\"`.",
+        "description": "Kea prepares and submits UK company tax returns and statutory accounts:\n\n| Endpoint | Purpose | Produces |\n| --- | --- | --- |\n| `POST /filings/ct600` | **Submit** — the annual filing to HMRC | Combined iXBRL document: statutory accounts + tax computations + CT600 form |\n| `POST /filings/accounts` | **Preview only** | Statutory accounts + tax computations document (no CT600 form), returned inline |\n| `POST /filings/ch-accounts` | **Submit** — the annual accounts to Companies House | iXBRL accounts report: balance sheet always, profit and loss when `include_pl` is true |\n\n**HMRC submissions go through `POST /filings/ct600`** — accounts and return in one filing. `POST /filings/accounts` strictly previews the accounts document before that submission; it never transmits anything. **Companies House submissions go through `POST /filings/ch-accounts`**, which requires Companies House presenter credentials to be configured on the server.\n\n**Preview before filing.** Every endpoint accepts `\"dry_run\": true`: nothing is transmitted. ct600 returns the full rendered iXBRL document in `data.ixbrl` (base64 XHTML) — exactly what HMRC would receive. The accounts and ch-accounts dry runs return a validation acknowledgement only.\n\n**Filing flow.** 1) Preview with `\"dry_run\": true` and review the document. 2) POST again with `\"dry_run\": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries): returns 202 with a `filing_id`, and the filing is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED` — the destination's outcome is carried in `hmrc_status` (ct600) or `ch_status` / `ch_submission_number` (ch-accounts).\n\n**Environments.** Keys containing \"test\" file to the test environment; other keys file live. `POST /filings/ct600` accepts an explicit `\"environment\": \"sandbox\" | \"live\"` per filing and requires `\"confirmation\": \"FILE_LIVE\"` to go live. `POST /filings/ch-accounts` takes the same environment field and requires `\"confirmation\": \"FILE_CH_LIVE\"` to go live.",
         "title": "Kea API",
         "contact": {},
         "version": "2.0.0"
@@ -111,7 +111,7 @@
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Preview only: renders the Companies House accounts report — the document a company files at Companies House alongside its HMRC return. The balance sheet is always included; the profit and loss section is included when include_pl is true. No CT600 return is generated and nothing is transmitted: the document is returned inline in data.html. No endpoint submits accounts to Companies House yet; submission support is planned on this endpoint.\n\ndry_run true validates the request without rendering anything and returns a validation acknowledgement only (with filing_type \"ch-accounts\").\n\nSend an Idempotency-Key header with every request.",
+                "description": "Submit the company's annual accounts to Companies House. The accounts report (balance sheet always; profit and loss when include_pl is true) is rendered to iXBRL XHTML, packaged, and transmitted through a Companies House transaction; the response carries a filing_id to poll via GET /filings/{filing_id}.\n\nPreview first: set \"dry_run\": true. The request is validated but nothing is transmitted; the response is a validation acknowledgement (filing_type \"ch-accounts\"). To review the rendered document before filing, use this endpoint with dry_run and inspect the accounts in the web app, or submit directly — the exact rendered document is what gets transmitted.\n\nSubmit: set \"dry_run\": false (or omit it) with an Idempotency-Key header. environment selects the Companies House environment (\"sandbox\" or \"live\"); it defaults from the API key. Live filings require \"confirmation\": \"FILE_CH_LIVE\". Polling reports the Companies House outcome in ch_status and the Companies House transaction reference in ch_submission_number.",
                 "consumes": [
                     "application/json"
                 ],
@@ -121,7 +121,7 @@
                 "tags": [
                     "Filings"
                 ],
-                "summary": "Preview Companies House Accounts",
+                "summary": "File Companies House Accounts",
                 "parameters": [
                     {
                         "type": "string",
@@ -155,6 +155,12 @@
                     },
                     "500": {
                         "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
                         "schema": {
                             "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
                         }
@@ -491,6 +497,9 @@
                 "company_number": {
                     "type": "string"
                 },
+                "confirmation": {
+                    "type": "string"
+                },
                 "credentials": {
                     "$ref": "#/definitions/kea-api_internal_models.Credentials"
                 },
@@ -502,6 +511,10 @@
                 },
                 "dry_run": {
                     "type": "boolean"
+                },
+                "environment": {
+                    "description": "Companies House submission fields: target environment (\"sandbox\" or\n\"live\"; defaults from the API key) and the explicit confirmation\nstring required to file live.",
+                    "type": "string"
                 },
                 "filed_at": {
                     "type": "string"

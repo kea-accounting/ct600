@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"kea-api/internal/ch"
 	"kea-api/internal/hmrc"
 	"kea-api/internal/models"
 	"kea-api/internal/repository"
@@ -22,6 +23,7 @@ import (
 
 type API struct {
 	HMRCClient   *hmrc.Client
+	CHClient     *ch.SubmitClient
 	Store        *repository.FilingStore
 	Renderer     *service.Renderer
 	Companies    *repository.CompanyStore
@@ -561,12 +563,12 @@ func (api *API) HandleCreateAccounts(w http.ResponseWriter, r *http.Request) {
 }
 
 // HandleCreateCHAccounts godoc
-// @Summary Preview Companies House Accounts
-// @Description Preview only: renders the Companies House accounts report — the document a company files at Companies House alongside its HMRC return. The balance sheet is always included; the profit and loss section is included when include_pl is true. No CT600 return is generated and nothing is transmitted: the document is returned inline in data.html. No endpoint submits accounts to Companies House yet; submission support is planned on this endpoint.
+// @Summary File Companies House Accounts
+// @Description Submit the company's annual accounts to Companies House. The accounts report (balance sheet always; profit and loss when include_pl is true) is rendered to iXBRL XHTML, packaged, and transmitted through a Companies House transaction; the response carries a filing_id to poll via GET /filings/{filing_id}.
 // @Description
-// @Description dry_run true validates the request without rendering anything and returns a validation acknowledgement only (with filing_type "ch-accounts").
+// @Description Preview first: set "dry_run": true. The request is validated but nothing is transmitted; the response is a validation acknowledgement (filing_type "ch-accounts"). To review the rendered document before filing, use this endpoint with dry_run and inspect the accounts in the web app, or submit directly — the exact rendered document is what gets transmitted.
 // @Description
-// @Description Send an Idempotency-Key header with every request.
+// @Description Submit: set "dry_run": false (or omit it) with an Idempotency-Key header. environment selects the Companies House environment ("sandbox" or "live"); it defaults from the API key. Live filings require "confirmation": "FILE_CH_LIVE". Polling reports the Companies House outcome in ch_status and the Companies House transaction reference in ch_submission_number.
 // @Tags Filings
 // @Accept json
 // @Produce json
@@ -576,6 +578,7 @@ func (api *API) HandleCreateAccounts(w http.ResponseWriter, r *http.Request) {
 // @Success 202 {object} models.ApiResponse
 // @Failure 400 {object} models.ApiResponse
 // @Failure 500 {object} models.ApiResponse
+// @Failure 503 {object} models.ApiResponse
 // @Router /filings/ch-accounts [post]
 func (api *API) HandleCreateCHAccounts(w http.ResponseWriter, r *http.Request) {
 	var payload models.AccountsRequest
@@ -601,15 +604,35 @@ func (api *API) HandleCreateCHAccounts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	isSandbox, _ := r.Context().Value(SandboxContextKey).(bool)
-	if isSandbox {
+	environment := resolveEnvironment(r, payload.Environment)
+
+	// Magic sandbox company numbers short-circuit with deterministic outcomes.
+	if environment == models.EnvSandbox && (payload.CompanyNumber == "00000004" || payload.CompanyNumber == "00000005") {
 		resp, status, _ := processSandbox(payload.CompanyNumber)
 		writeJSON(w, status, resp)
 		return
 	}
 
-	payload.ProductID = os.Getenv("HMRC_PRODUCT_ID")
+	// Live filings need an explicit typed confirmation.
+	if environment == models.EnvLive && payload.Confirmation != models.LiveCHConfirmation {
+		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "live_confirmation_required", Message: "Live Companies House filings require confirmation=\"FILE_CH_LIVE\""},
+		})
+		return
+	}
 
+	// Companies House submission needs the filing client (OAuth presenter
+	// credentials configured). Preview paths never reach here.
+	if api.CHClient == nil {
+		writeJSON(w, http.StatusServiceUnavailable, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "ch_submission_unavailable", Message: "Companies House submission is not configured on this server"},
+		})
+		return
+	}
+
+	// 1. Render the accounts document exactly as it will be filed.
 	view, err := models.BuildAccountsView(payload)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
@@ -628,11 +651,56 @@ func (api *API) HandleCreateCHAccounts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// 2. Package the document for Companies House.
+	zipPackage, err := ch.BuildAccountsPackage([]byte(renderedHTML), ch.PackageMetadata{
+		CompanyNumber: payload.CompanyNumber,
+		CompanyName:   payload.CompanyName,
+		PeriodStart:   payload.Period.Start,
+		PeriodEnd:     payload.Period.End,
+		AccountsType:  payload.AccountsType,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "render_error", Message: err.Error()},
+		})
+		return
+	}
+
+	// 3. Persistence (skipped when the database is not configured).
+	orgID := ""
+	if id := identityFromContext(r); id != nil {
+		orgID = id.OrgID
+	}
+	filingID := newFilingID(environment)
+	if api.Store != nil && repository.Pool != nil {
+		if err := api.Store.CreateFiling(r.Context(), filingID, "ch-accounts", orgID, "", payload.CompanyNumber, payload.CompanyName, payload.UTR, payload.Period.End, environment, string(service.StatePending)); err != nil {
+			writeJSON(w, http.StatusServiceUnavailable, models.ApiResponse{
+				Success: false,
+				Error:   &models.ApiError{Code: "db_unavailable", Message: "Failed to record filing"},
+			})
+			return
+		}
+	}
+
+	// 4. Fire the async Companies House dispatcher.
+	if api.Store != nil && repository.Pool != nil {
+		go service.RunCHSubmissionCycle(context.Background(), filingID, service.CHSubmission{
+			ZipPackage:    zipPackage,
+			CompanyNumber: payload.CompanyNumber,
+			CompanyName:   payload.CompanyName,
+			PeriodStart:   payload.Period.Start,
+			PeriodEnd:     payload.Period.End,
+			AccountsType:  payload.AccountsType,
+		}, api.CHClient, api.Store)
+	}
+
 	writeJSON(w, http.StatusAccepted, models.ApiResponse{
 		Success: true,
 		Data: map[string]interface{}{
-			"filing_id": fmt.Sprintf("fil_live_ch_%d", time.Now().UnixNano()),
-			"html":      renderedHTML,
+			"filing_id":   filingID,
+			"environment": environment,
+			"status":      string(service.StatePending),
 		},
 	})
 }

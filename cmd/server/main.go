@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"kea-api/internal/api"
+	"kea-api/internal/ch"
 	"kea-api/internal/envload"
 	"kea-api/internal/hmrc"
 	"kea-api/internal/mcp"
@@ -20,23 +21,21 @@ import (
 
 // @title Kea API
 // @version 2.0.0
-// @description Kea prepares and submits UK company tax returns and statutory accounts. Three POST endpoints handle accounts: one submits, two produce preview documents:
+// @description Kea prepares and submits UK company tax returns and statutory accounts:
 // @description
 // @description | Endpoint | Purpose | Produces |
 // @description | --- | --- | --- |
 // @description | `POST /filings/ct600` | **Submit** — the annual filing to HMRC | Combined iXBRL document: statutory accounts + tax computations + CT600 form |
 // @description | `POST /filings/accounts` | **Preview only** | Statutory accounts + tax computations document (no CT600 form), returned inline |
-// @description | `POST /filings/ch-accounts` | **Preview only** | Companies House accounts report: balance sheet always, profit and loss when `include_pl` is true, returned inline |
+// @description | `POST /filings/ch-accounts` | **Submit** — the annual accounts to Companies House | iXBRL accounts report: balance sheet always, profit and loss when `include_pl` is true |
 // @description
-// @description **Submission goes through `POST /filings/ct600`.** The other two endpoints are strictly for previewing the accounts documents before submission; they never transmit anything. A company filing its annual accounts files them with `POST /filings/ct600` (preview first with `"dry_run": true`).
+// @description **HMRC submissions go through `POST /filings/ct600`** — accounts and return in one filing. `POST /filings/accounts` strictly previews the accounts document before that submission; it never transmits anything. **Companies House submissions go through `POST /filings/ch-accounts`**, which requires Companies House presenter credentials to be configured on the server.
 // @description
-// @description **Companies House.** No endpoint submits accounts to Companies House yet. `POST /filings/ch-accounts` previews exactly that document; submission support is planned on this endpoint.
+// @description **Preview before filing.** Every endpoint accepts `"dry_run": true`: nothing is transmitted. ct600 returns the full rendered iXBRL document in `data.ixbrl` (base64 XHTML) — exactly what HMRC would receive. The accounts and ch-accounts dry runs return a validation acknowledgement only.
 // @description
-// @description **Preview before filing.** Every filing endpoint accepts `"dry_run": true`: nothing is transmitted. `POST /filings/ct600` returns the full rendered iXBRL document in `data.ixbrl` (base64-encoded XHTML) — exactly what HMRC would receive. The accounts and ch-accounts dry runs return a validation acknowledgement only.
+// @description **Filing flow.** 1) Preview with `"dry_run": true` and review the document. 2) POST again with `"dry_run": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries): returns 202 with a `filing_id`, and the filing is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED` — the destination's outcome is carried in `hmrc_status` (ct600) or `ch_status` / `ch_submission_number` (ch-accounts).
 // @description
-// @description **Filing flow (CT600).** 1) Preview with `"dry_run": true` and review the returned document. 2) POST again with `"dry_run": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries): returns 202 with a `filing_id`, and the return is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED`.
-// @description
-// @description **Environments.** Keys containing "test" file to the HMRC test gateway; other keys file live. `POST /filings/ct600` additionally accepts an explicit `"environment": "sandbox" | "live"` per filing, and live filings require `"confirmation": "FILE_LIVE"`.
+// @description **Environments.** Keys containing "test" file to the test environment; other keys file live. `POST /filings/ct600` accepts an explicit `"environment": "sandbox" | "live"` per filing and requires `"confirmation": "FILE_LIVE"` to go live. `POST /filings/ch-accounts` takes the same environment field and requires `"confirmation": "FILE_CH_LIVE"` to go live.
 // @host ct600.tallstreet.com
 // @BasePath /api/v1
 // @in header
@@ -53,6 +52,13 @@ func main() {
 	store := repository.NewFilingStore()
 	companies := repository.NewCompanyStore()
 	renderer := service.NewRenderer("templates")
+
+	// Companies House submission client: nil (submission disabled) unless
+	// CH_FILING_ACCESS_TOKEN is configured with an OAuth presenter token.
+	chClient := ch.NewSubmitClient()
+	if chClient == nil {
+		log.Println("CH_FILING_ACCESS_TOKEN not set — Companies House filing disabled (preview only)")
+	}
 
 	// Optional Postgres: when DATABASE_URL is set the filing/company stores
 	// persist; otherwise submission endpoints run without persistence.
@@ -92,6 +98,7 @@ func main() {
 
 	apiHandler := &api.API{
 		HMRCClient:   hmrcClient,
+		CHClient:     chClient,
 		Store:        store,
 		Renderer:     renderer,
 		Companies:    companies,

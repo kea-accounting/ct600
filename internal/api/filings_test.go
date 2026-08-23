@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"kea-api/internal/ch"
 	"kea-api/internal/repository"
 	"kea-api/internal/service"
 
@@ -223,7 +224,7 @@ func Test_CreateAccounts_DryRun(t *testing.T) {
 	assert.Contains(t, rec.Body.String(), `"dry_run":true`)
 }
 
-func Test_CreateCHAccounts_Live(t *testing.T) {
+func Test_CreateCHAccounts_Live_RequiresConfirmation(t *testing.T) {
 	validPayload := []byte(`{
 		"company_number": "12345678",
 		"period": {
@@ -239,19 +240,43 @@ func Test_CreateCHAccounts_Live(t *testing.T) {
 	apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
 	apiHandler.HandleCreateCHAccounts(rec, req)
 
-	assert.Equal(t, http.StatusAccepted, rec.Code)
-	assert.Contains(t, rec.Body.String(), "fil_live_ch_")
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+	assert.Contains(t, rec.Body.String(), "live_confirmation_required")
+	assert.Contains(t, rec.Body.String(), "FILE_CH_LIVE")
 }
 
-func Test_CreateCHAccounts_Live_WithPL(t *testing.T) {
+func Test_CreateCHAccounts_Live_SubmissionNotConfigured(t *testing.T) {
+	payload := []byte(`{
+		"company_number": "12345678",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
+		"credentials": {},
+		"confirmation": "FILE_CH_LIVE"
+	}`)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ch-accounts", bytes.NewBuffer(payload))
+	req = setContext(req, false)
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
+	apiHandler.HandleCreateCHAccounts(rec, req)
+
+	assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	assert.Contains(t, rec.Body.String(), "ch_submission_unavailable")
+}
+
+func Test_CreateCHAccounts_Live_Submit(t *testing.T) {
 	validPayload := []byte(`{
 		"company_number": "12345678",
+		"company_name": "Test Widgets Ltd",
 		"period": {
 			"start": "2024-04-01",
 			"end": "2025-03-31"
 		},
 		"include_pl": true,
 		"credentials": {},
+		"confirmation": "FILE_CH_LIVE",
 		"financials": {
 			"profit_and_loss": {
 				"turnover": 100000.0,
@@ -269,12 +294,49 @@ func Test_CreateCHAccounts_Live_WithPL(t *testing.T) {
 	req = setContext(req, false)
 	rec := httptest.NewRecorder()
 
-	apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
+	apiHandler := &API{
+		Renderer: service.NewRenderer("../../templates"),
+		CHClient: &ch.SubmitClient{BaseURL: "http://ch.invalid"},
+	}
 	apiHandler.HandleCreateCHAccounts(rec, req)
 
 	assert.Equal(t, http.StatusAccepted, rec.Code)
-	assert.Contains(t, rec.Body.String(), "fil_live_ch_")
-	assert.Contains(t, rec.Body.String(), "html")
+	assert.Contains(t, rec.Body.String(), "fil_live_")
+	assert.Contains(t, rec.Body.String(), `"status":"PENDING"`)
+	assert.NotContains(t, rec.Body.String(), `"html"`)
+}
+
+func Test_CreateCHAccounts_Sandbox_Submit(t *testing.T) {
+	validPayload := []byte(`{
+		"company_number": "12345678",
+		"company_name": "Test Widgets Ltd",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
+		"credentials": {},
+		"financials": {
+			"balance_sheet": {
+				"fixed_assets": 10000.0,
+				"current_assets": 50000.0,
+				"creditors_within_one_year": 5000.0
+			}
+		}
+	}`)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ch-accounts", bytes.NewBuffer(validPayload))
+	req = setContext(req, true)
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{
+		Renderer: service.NewRenderer("../../templates"),
+		CHClient: &ch.SubmitClient{BaseURL: "http://ch.invalid"},
+	}
+	apiHandler.HandleCreateCHAccounts(rec, req)
+
+	assert.Equal(t, http.StatusAccepted, rec.Code)
+	assert.Contains(t, rec.Body.String(), "fil_sandbox_")
+	assert.Contains(t, rec.Body.String(), `"environment":"sandbox"`)
+	assert.Contains(t, rec.Body.String(), `"status":"PENDING"`)
 }
 
 func Test_CreateCHAccounts_DryRun(t *testing.T) {

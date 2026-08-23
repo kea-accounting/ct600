@@ -181,6 +181,14 @@ func (s *FilingStore) UpdateState(ctx context.Context, filingId string, status s
 	return err
 }
 
+// UpdateCHState transitions a filing's state machine status with
+// Companies House outcome fields (status detail and submission number).
+func (s *FilingStore) UpdateCHState(ctx context.Context, filingID, status, chStatus, chSubmissionNumber string) error {
+	query := `UPDATE filings SET status = $1, ch_status = $2, ch_submission_number = $3, updated_at = CURRENT_TIMESTAMP WHERE filing_id = $4`
+	_, err := Pool.Exec(ctx, query, status, chStatus, chSubmissionNumber, filingID)
+	return err
+}
+
 // GetState returns the status and HMRC correlation ID for a filing.
 func (s *FilingStore) GetState(ctx context.Context, filingId string) (string, string, error) {
 	var status, corrID string
