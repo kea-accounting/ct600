@@ -1,10 +1,10 @@
 package api
 
 import (
+	"kea-api/internal/workos"
+	"log"
 	"net/http"
 	"time"
-
-	"kea-api/internal/workos"
 )
 
 // setSessionCookies stores the AuthKit tokens as httpOnly cookies. The
@@ -76,20 +76,33 @@ func (api *API) HandleAuthCallback(w http.ResponseWriter, r *http.Request) {
 
 	auth, err := api.AuthKit.AuthenticateWithCode(r.Context(), code)
 	if err != nil || auth.AccessToken == "" {
+		log.Printf("auth callback: code exchange failed: %v", err)
 		fail()
 		return
 	}
-
 	orgID := auth.OrganizationID
+	if orgID == "" {
+		// The user has no org claim in their token: either first sign-in or an
+		// earlier provisioning attempt created the org but failed to attach
+		// them. Reuse an existing membership before provisioning another org,
+		// otherwise every failed attempt leaks a new organization.
+		if memberships, err := api.AuthKit.ListUserMemberships(r.Context(), auth.User.ID); err != nil {
+			log.Printf("auth callback: listing memberships for %s failed: %v", auth.User.ID, err)
+		} else if len(memberships) > 0 {
+			orgID = memberships[0].OrganizationID
+		}
+	}
 	if orgID == "" {
 		// First sign-in: provision a dedicated organization with starter
 		// credits so API-key usage gating has something to check.
 		org, err := api.AuthKit.CreateOrganization(r.Context(), "Org for "+auth.User.Email, map[string]string{"credits": "100"})
 		if err != nil {
+			log.Printf("auth callback: creating organization failed: %v", err)
 			fail()
 			return
 		}
 		if err := api.AuthKit.CreateOrganizationMembership(r.Context(), auth.User.ID, org.ID); err != nil {
+			log.Printf("auth callback: attaching user %s to %s failed: %v", auth.User.ID, org.ID, err)
 			fail()
 			return
 		}

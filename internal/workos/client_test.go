@@ -255,6 +255,42 @@ func TestClient_AuthenticateWithCode(t *testing.T) {
 	assert.Equal(t, "refresh-1", auth.RefreshToken)
 }
 
+func TestClient_CreateOrganizationMembership(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/user_management/organization_memberships", r.URL.Path)
+		assert.Equal(t, http.MethodPost, r.Method)
+		var body map[string]string
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+		assert.Equal(t, "user_1", body["user_id"])
+		assert.Equal(t, "org_new", body["organization_id"])
+		w.WriteHeader(http.StatusCreated)
+	}))
+	defer server.Close()
+
+	client := NewClient("my-secret-key", "client_123", server.URL, "")
+	require.NoError(t, client.CreateOrganizationMembership(context.Background(), "user_1", "org_new"))
+}
+
+func TestClient_ListUserMemberships(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/user_management/organization_memberships", r.URL.Path)
+		assert.Equal(t, "user_1", r.URL.Query().Get("user_id"))
+		_, _ = w.Write([]byte(`{
+			"object": "list",
+			"data": [
+				{"id": "om_1", "organization_id": "org_existing", "user_id": "user_1", "status": "active"}
+			]
+		}`))
+	}))
+	defer server.Close()
+
+	client := NewClient("my-secret-key", "client_123", server.URL, "")
+	memberships, err := client.ListUserMemberships(context.Background(), "user_1")
+	require.NoError(t, err)
+	require.Len(t, memberships, 1)
+	assert.Equal(t, "org_existing", memberships[0].OrganizationID)
+}
+
 func TestAPIKeyInfo_OrganizationID(t *testing.T) {
 	t.Run("org owner wins over legacy field", func(t *testing.T) {
 		k := &APIKeyInfo{Owner: &APIKeyOwner{Type: "organization", ID: "org_owner"}, LegacyOrgID: "org_legacy"}

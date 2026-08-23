@@ -244,6 +244,10 @@ func (m *mockWorkOSClient) CreateOrganizationMembership(ctx context.Context, use
 	return nil
 }
 
+func (m *mockWorkOSClient) ListUserMemberships(ctx context.Context, userID string) ([]workos.OrganizationMembership, error) {
+	return nil, nil
+}
+
 func (m *mockWorkOSClient) CreateAPIKey(ctx context.Context, orgID, name string) (*workos.APIKeyCreateResponse, error) {
 	return &workos.APIKeyCreateResponse{ID: "key_1", Name: name, Value: "sk_secret"}, nil
 }

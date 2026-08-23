@@ -17,6 +17,7 @@ type WorkOSClient interface {
 	GetOrganization(ctx context.Context, orgID string) (*OrganizationResponse, error)
 	CreateOrganization(ctx context.Context, name string, metadata map[string]string) (*OrganizationResponse, error)
 	CreateOrganizationMembership(ctx context.Context, userID, orgID string) error
+	ListUserMemberships(ctx context.Context, userID string) ([]OrganizationMembership, error)
 	CreateAPIKey(ctx context.Context, orgID, name string) (*APIKeyCreateResponse, error)
 	ListAPIKeys(ctx context.Context, orgID string) ([]APIKey, error)
 	DeleteAPIKey(ctx context.Context, keyID string) error
@@ -31,7 +32,7 @@ type AuthKit interface {
 	AuthenticateWithRefreshToken(ctx context.Context, refreshToken string) (*AuthResponse, error)
 	CreateOrganization(ctx context.Context, name string, metadata map[string]string) (*OrganizationResponse, error)
 	CreateOrganizationMembership(ctx context.Context, userID, orgID string) error
-	GetOrganization(ctx context.Context, orgID string) (*OrganizationResponse, error)
+	ListUserMemberships(ctx context.Context, userID string) ([]OrganizationMembership, error)
 	GetUser(ctx context.Context, userID string) (*UserInfo, error)
 }
 
@@ -252,7 +253,29 @@ func (c *Client) CreateOrganization(ctx context.Context, name string, metadata m
 // CreateOrganizationMembership attaches a user to an organization.
 func (c *Client) CreateOrganizationMembership(ctx context.Context, userID, orgID string) error {
 	body := map[string]string{"user_id": userID, "organization_id": orgID}
-	return c.do(ctx, http.MethodPost, "/organization_memberships", body, nil)
+	return c.do(ctx, http.MethodPost, "/user_management/organization_memberships", body, nil)
+}
+
+// OrganizationMembership is the subset of a WorkOS membership the app needs.
+type OrganizationMembership struct {
+	ID             string `json:"id"`
+	OrganizationID string `json:"organization_id"`
+	UserID         string `json:"user_id"`
+	Status         string `json:"status"`
+}
+
+type organizationMembershipListResponse struct {
+	Data []OrganizationMembership `json:"data"`
+}
+
+// ListUserMemberships returns the user's existing organization memberships,
+// used to reuse an already-provisioned org instead of creating another one.
+func (c *Client) ListUserMemberships(ctx context.Context, userID string) ([]OrganizationMembership, error) {
+	var list organizationMembershipListResponse
+	if err := c.do(ctx, http.MethodGet, "/user_management/organization_memberships?user_id="+url.QueryEscape(userID), nil, &list); err != nil {
+		return nil, err
+	}
+	return list.Data, nil
 }
 
 // CreateAPIKey creates an organization-owned API key. The returned value is
