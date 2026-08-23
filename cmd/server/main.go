@@ -28,7 +28,7 @@ import (
 // @description | `POST /filings/ct600` | **Submit** — the annual filing to HMRC | Combined iXBRL document: statutory accounts + tax computations + CT600 form |
 // @description | `POST /filings/ch-accounts` | **Submit** — the annual accounts to Companies House | iXBRL accounts report: balance sheet always, profit and loss when `include_pl` is true |
 // @description
-// @description **HMRC submissions go through `POST /filings/ct600`** — accounts and return in one filing; preview it with `"dry_run": true`. **Companies House submissions go through `POST /filings/ch-accounts`**, which requires Companies House presenter credentials to be configured on the server.
+// @description **HMRC submissions go through `POST /filings/ct600`** — accounts and return in one filing; preview it with `"dry_run": true`. **Companies House submissions go through `POST /filings/ch-accounts`**, which additionally requires a Companies House OAuth bearer token to be configured on the server (`CH_FILING_ACCESS_TOKEN`) — see docs/companies-house-authentication.md for how the token is obtained.
 // @description
 // @description **Preview before filing.** Every endpoint accepts `"dry_run": true`: nothing is transmitted. ct600 returns the full rendered iXBRL document in `data.ixbrl` (base64 XHTML) — exactly what HMRC would receive. The ch-accounts dry run returns a validation acknowledgement only.
 // @description

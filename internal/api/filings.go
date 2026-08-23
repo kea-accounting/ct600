@@ -477,12 +477,14 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 // @Description Preview first: set "dry_run": true. The request is validated but nothing is transmitted; the response is a validation acknowledgement (filing_type "ch-accounts"). To review the rendered document before filing, use this endpoint with dry_run and inspect the accounts in the web app, or submit directly — the exact rendered document is what gets transmitted.
 // @Description
 // @Description Submit: set "dry_run": false (or omit it) with an Idempotency-Key header. environment selects the Companies House environment ("sandbox" or "live"); it defaults from the API key. Live filings require "confirmation": "FILE_CH_LIVE". Polling reports the Companies House outcome in ch_status and the Companies House transaction reference in ch_submission_number.
+// @Description
+// @Description **Authentication.** The request carries no Companies House credentials — CH authentication is a server-side concern, exactly like HMRC credentials are for CT600 except CH uses an OAuth bearer token held by the server: it reads CH_FILING_ACCESS_TOKEN, obtained once by a Companies House user via the CH OAuth 2.0 authorization-code flow (see the Companies House Filing Authentication guide in docs/). Dry runs work without it; submissions fail with 503 ch_submission_unavailable when the server has no token configured.
 // @Tags Filings
 // @Accept json
 // @Produce json
 // @Security ApiKeyAuth
 // @Param Idempotency-Key header string true "Idempotency Key"
-// @Param request body models.AccountsRequest true "Companies House Accounts Filing Request"
+// @Param request body models.CHAccountsRequest true "Companies House Accounts Filing Request"
 // @Success 200 {object} models.ApiSuccessResponse{data=models.CHAccountsDryRunResponse} "Dry run (dry_run: true)"
 // @Success 202 {object} models.ApiSuccessResponse{data=models.FilingCreatedResponse} "Submitted (dry_run: false)"
 // @Failure 400 {object} models.ApiResponse
@@ -490,7 +492,7 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 // @Failure 503 {object} models.ApiResponse
 // @Router /filings/ch-accounts [post]
 func (api *API) HandleCreateCHAccounts(w http.ResponseWriter, r *http.Request) {
-	var payload models.AccountsRequest
+	var payload models.CHAccountsRequest
 	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
 			Success: false,
@@ -541,7 +543,7 @@ func (api *API) HandleCreateCHAccounts(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 1. Render the accounts document exactly as it will be filed.
-	view, err := models.BuildAccountsView(payload)
+	view, err := models.BuildAccountsView(payload.ToAccountsRequest())
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
 			Success: false,

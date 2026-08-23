@@ -154,8 +154,7 @@ func Test_CreateCHAccounts_Live_RequiresConfirmation(t *testing.T) {
 		"period": {
 			"start": "2024-04-01",
 			"end": "2025-03-31"
-		},
-		"credentials": {}
+		}
 	}`)
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ch-accounts", bytes.NewBuffer(validPayload))
 	req = setContext(req, false)
@@ -176,7 +175,6 @@ func Test_CreateCHAccounts_Live_SubmissionNotConfigured(t *testing.T) {
 			"start": "2024-04-01",
 			"end": "2025-03-31"
 		},
-		"credentials": {},
 		"confirmation": "FILE_CH_LIVE"
 	}`)
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ch-accounts", bytes.NewBuffer(payload))
@@ -198,8 +196,6 @@ func Test_CreateCHAccounts_Live_Submit(t *testing.T) {
 			"start": "2024-04-01",
 			"end": "2025-03-31"
 		},
-		"include_pl": true,
-		"credentials": {},
 		"confirmation": "FILE_CH_LIVE",
 		"financials": {
 			"profit_and_loss": {
@@ -238,7 +234,6 @@ func Test_CreateCHAccounts_Sandbox_Submit(t *testing.T) {
 			"start": "2024-04-01",
 			"end": "2025-03-31"
 		},
-		"credentials": {},
 		"financials": {
 			"balance_sheet": {
 				"fixed_assets": 10000.0,
@@ -270,7 +265,6 @@ func Test_CreateCHAccounts_DryRun(t *testing.T) {
 			"start": "2024-04-01",
 			"end": "2025-03-31"
 		},
-		"credentials": {},
 		"dry_run": true,
 		"include_pl": true
 	}`)

@@ -225,6 +225,61 @@ type AccountsRequest struct {
 	ProductID string `json:"-"`
 }
 
+// CHAccountsRequest is the payload for a Companies House accounts filing.
+// Unlike AccountsRequest (used by the HMRC path) it carries no CT600 data
+// and no Government Gateway credentials: CH accounts are standalone accounts
+// authenticated server-side via the Companies House OAuth token, not by
+// anything in the request.
+type CHAccountsRequest struct {
+	CompanyNumber       string      `json:"company_number"`
+	CompanyName         string      `json:"company_name,omitempty"`
+	IsDormant           bool        `json:"is_dormant,omitempty"`
+	IsPartnerInFirm     bool        `json:"is_partner_in_firm,omitempty"`
+	UTR                 string      `json:"utr,omitempty"`
+	Period              Period      `json:"period"`
+	Declarant           *Declarant  `json:"declarant,omitempty"`
+	Address             *Address    `json:"address,omitempty"`
+	PrincipalActivities string      `json:"principal_activities,omitempty"`
+	ApprovalDate        string      `json:"approval_date,omitempty"`
+	FiledAt             string      `json:"filed_at,omitempty"`
+	DryRun              bool        `json:"dry_run,omitempty"`
+	FirstYear           bool        `json:"first_year,omitempty"`
+	AccountsType        string      `json:"accounts_type,omitempty"`
+	IncludePL           bool        `json:"include_pl,omitempty"`
+	Financials          *Financials `json:"financials,omitempty"`
+
+	// Companies House submission fields: target environment ("sandbox" or
+	// "live"; defaults from the API key) and the explicit confirmation
+	// string required to file live.
+	Environment  string `json:"environment,omitempty"`
+	Confirmation string `json:"confirmation,omitempty"`
+}
+
+// ToAccountsRequest maps the CH request onto the shared presentation-model
+// input; the rendering pipeline is shared with the HMRC path.
+func (c CHAccountsRequest) ToAccountsRequest() AccountsRequest {
+	return AccountsRequest{
+		CompanyNumber:       c.CompanyNumber,
+		CompanyName:         c.CompanyName,
+		IsDormant:           c.IsDormant,
+		IsPartnerInFirm:     c.IsPartnerInFirm,
+		UTR:                 c.UTR,
+		Period:              c.Period,
+		Declarant:           c.Declarant,
+		Address:             c.Address,
+		PrincipalActivities: c.PrincipalActivities,
+		ApprovalDate:        c.ApprovalDate,
+		FiledAt:             c.FiledAt,
+		DryRun:              c.DryRun,
+		FirstYear:           c.FirstYear,
+		AccountsType:        c.AccountsType,
+		IncludePL:           c.IncludePL,
+		Financials:          c.Financials,
+		Environment:         c.Environment,
+		Confirmation:        c.Confirmation,
+	}
+}
+
 type FilingStatusResponse struct {
 	FilingID           string `json:"filing_id"`
 	FilingType         string `json:"filing_type"`
