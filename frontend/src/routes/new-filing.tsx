@@ -170,9 +170,30 @@ export function NewFilingPage() {
 
   const prefill = useQuery({
     queryKey: ['company-prefill', selectedCompany?.company_number],
-    queryFn: () => prefillCompany(selectedCompany!.company_number),
+    queryFn: async () => {
+      const companyNumber = selectedCompany!.company_number
+      console.info(`[prefill] fetching Companies House data for ${companyNumber}`)
+      try {
+        const data = await prefillCompany(companyNumber)
+        console.info(
+          '[prefill] response',
+          JSON.stringify({
+            company_name: data.company_name,
+            has_address: data.address != null,
+            principal_activities: data.principal_activities ?? null,
+            period: data.period ?? null,
+            prior_year: data.prior_year ?? null,
+          }),
+        )
+        return data
+      } catch (error) {
+        console.error('[prefill] request failed', error)
+        throw error
+      }
+    },
     enabled: Boolean(selectedCompany?.company_number),
     staleTime: 5 * 60 * 1000,
+    retry: 1,
   })
 
   // UTR is prefilled from the company record: if the user hasn't typed
@@ -188,22 +209,51 @@ export function NewFilingPage() {
 
   useEffect(() => {
     const companyNumber = selectedCompany?.company_number
-    if (!companyNumber || !prefill.data || prefillAppliedForCompany === companyNumber) return
-
-    if (
-      periodStart === '' &&
-      periodEnd === '' &&
-      prefill.data.period?.start &&
-      prefill.data.period?.end
-    ) {
-      setPeriodStart(prefill.data.period.start)
-      setPeriodEnd(prefill.data.period.end)
+    if (!companyNumber) {
+      console.info('[prefill] apply skipped: no company selected')
+      return
+    }
+    if (!prefill.data) {
+      console.info(
+        `[prefill] apply skipped for ${companyNumber}: no data yet (fetching=${prefill.isFetching}, error=${prefill.error ? String(prefill.error) : 'none'})`,
+      )
+      return
+    }
+    if (prefillAppliedForCompany === companyNumber) {
+      console.info(`[prefill] apply skipped for ${companyNumber}: already applied`)
+      return
     }
 
-    setPlValues((prev) => applyPriorYearPrefill(prev, prefill.data.prior_year, prefillPLKeys))
-    setBsValues((prev) => applyPriorYearPrefill(prev, prefill.data.prior_year, prefillBSKeys))
+    const periodApplied =
+      periodStart === '' &&
+      periodEnd === '' &&
+      Boolean(prefill.data.period?.start) &&
+      Boolean(prefill.data.period?.end)
+    if (periodApplied) {
+      setPeriodStart(prefill.data.period!.start)
+      setPeriodEnd(prefill.data.period!.end)
+    }
+
+    const plPrefilled = applyPriorYearPrefill(plValues, prefill.data.prior_year, prefillPLKeys)
+    const bsPrefilled = applyPriorYearPrefill(bsValues, prefill.data.prior_year, prefillBSKeys)
+    console.info(
+      `[prefill] applying for ${companyNumber}`,
+      JSON.stringify({
+        period_applied: periodApplied,
+        period: prefill.data.period ?? null,
+        prior_year: prefill.data.prior_year ?? null,
+        pl_fields_filled: Object.keys(plPrefilled).filter(
+          (k) => plPrefilled[k]?.trim() !== '' && !(plValues[k]?.trim()),
+        ),
+        bs_fields_filled: Object.keys(bsPrefilled).filter(
+          (k) => bsPrefilled[k]?.trim() !== '' && !(bsValues[k]?.trim()),
+        ),
+      }),
+    )
+    setPlValues(plPrefilled)
+    setBsValues(bsPrefilled)
     setPrefillAppliedForCompany(companyNumber)
-  }, [periodEnd, periodStart, prefill.data, prefillAppliedForCompany, selectedCompany?.company_number])
+  }, [periodEnd, periodStart, plValues, bsValues, prefill.data, prefill.isFetching, prefill.error, prefillAppliedForCompany, selectedCompany?.company_number])
 
   const handleEnvironmentChange = (value: Environment) => {
     setEnvironment(value)

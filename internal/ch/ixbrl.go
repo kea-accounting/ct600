@@ -3,6 +3,7 @@ package ch
 import (
 	"bytes"
 	"encoding/xml"
+	"log"
 	"strconv"
 	"strings"
 
@@ -21,6 +22,7 @@ func ExtractPriorYearFinancials(ixbrlData []byte) (*models.PriorYear, error) {
 	var inNonNumeric bool
 	var currentName string
 	var currentContext string
+	var factCount, cyFactCount, numericParseFailures int
 
 	for {
 		t, err := decoder.Token()
@@ -52,9 +54,14 @@ func ExtractPriorYearFinancials(ixbrlData []byte) (*models.PriorYear, error) {
 			}
 		case xml.CharData:
 			if inNonFraction || inNonNumeric {
+				factCount++
 				if strings.Contains(strings.ToUpper(currentContext), "CY") {
+					cyFactCount++
 					valStr := strings.TrimSpace(string(se))
 					val, err := strconv.ParseFloat(valStr, 64)
+					if err != nil {
+						numericParseFailures++
+					}
 					if err == nil {
 						tag := strings.ToLower(currentName)
 						if strings.Contains(tag, "fixedassets") && !strings.Contains(tag, "tangible") {
@@ -103,5 +110,7 @@ func ExtractPriorYearFinancials(ixbrlData []byte) (*models.PriorYear, error) {
 		}
 	}
 
+	log.Printf("ch: ixbrl extraction scanned facts=%d current-year_contexts=%d numeric_parse_failures=%d parsed bytes=%d",
+		factCount, cyFactCount, numericParseFailures, len(ixbrlData))
 	return &priorYear, nil
 }

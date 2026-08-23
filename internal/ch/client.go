@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"time"
@@ -29,7 +30,7 @@ func NewClient() *Client {
 	return &Client{
 		BaseURL:     "https://api.company-information.service.gov.uk",
 		DocumentURL: "https://document-api.company-information.service.gov.uk",
-		APIKey:      os.Getenv("COMPANIES_HOUSE_API_KEY"),
+		APIKey:      os.Getenv("COMPANIES_HOUSE_API_KEY"), // empty key = unauthenticated; CH returns 401
 		HTTPClient:  &http.Client{Timeout: httpTimeout},
 	}
 }
@@ -72,12 +73,15 @@ func (c *Client) GetCompanyProfile(companyNumber string) (*CompanyProfile, error
 		return nil, err
 	}
 	req.SetBasicAuth(c.APIKey, "")
+	log.Printf("ch: GET company profile url=%s key_set=%t", url, c.APIKey != "")
 
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
+		log.Printf("ch: GET company profile url=%s request failed: %v", url, err)
 		return nil, err
 	}
 	defer resp.Body.Close()
+	log.Printf("ch: GET company profile url=%s status=%d", url, resp.StatusCode)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("companies house API returned status: %d", resp.StatusCode)
@@ -101,12 +105,15 @@ func (c *Client) GetLatestAccountsFiling(companyNumber string) (*FilingItem, err
 		return nil, err
 	}
 	req.SetBasicAuth(c.APIKey, "")
+	log.Printf("ch: GET filing history url=%s key_set=%t", url, c.APIKey != "")
 
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
+		log.Printf("ch: GET filing history url=%s request failed: %v", url, err)
 		return nil, err
 	}
 	defer resp.Body.Close()
+	log.Printf("ch: GET filing history url=%s status=%d", url, resp.StatusCode)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("companies house API returned status: %d", resp.StatusCode)
@@ -121,6 +128,10 @@ func (c *Client) GetLatestAccountsFiling(companyNumber string) (*FilingItem, err
 		return nil, err
 	}
 
+	log.Printf("ch: filing history company=%s items=%d", companyNumber, len(history.Items))
+	for i, item := range history.Items {
+		log.Printf("ch: filing history item[%d] category=%s type=%s document_metadata=%q", i, item.Category, item.Type, item.Links.DocumentMetadata)
+	}
 	for _, item := range history.Items {
 		if item.Category == "accounts" && item.Links.DocumentMetadata != "" {
 			return &item, nil
@@ -137,18 +148,25 @@ func (c *Client) DownloadDocument(documentMetadataURL string) ([]byte, error) {
 	}
 	req.SetBasicAuth(c.APIKey, "")
 	req.Header.Set("Accept", "application/xhtml+xml")
+	log.Printf("ch: GET document url=%s key_set=%t", url, c.APIKey != "")
 
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
+		log.Printf("ch: GET document url=%s request failed: %v", url, err)
 		return nil, err
 	}
 	defer resp.Body.Close()
+	log.Printf("ch: GET document url=%s status=%d content_type=%s", url, resp.StatusCode, resp.Header.Get("Content-Type"))
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("companies house document API returned status: %d", resp.StatusCode)
 	}
 
-	return readAllLimited(resp.Body, maxDocumentBytes)
+	doc, err := readAllLimited(resp.Body, maxDocumentBytes)
+	if err == nil {
+		log.Printf("ch: GET document url=%s downloaded bytes=%d", url, len(doc))
+	}
+	return doc, err
 }
 
 // readAllLimited reads at most max bytes and errors if the body is larger, so
