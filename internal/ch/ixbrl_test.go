@@ -152,3 +152,65 @@ func assertField(t *testing.T, name string, val *float64, expected float64) {
 		t.Errorf("expected %s to be %v, got %v", name, expected, *val)
 	}
 }
+
+func TestExtractPriorYearFinancials_ThousandsSeparators(t *testing.T) {
+	ixbrlData := []byte(`
+		<html xmlns:ix="http://www.xbrl.org/2008/inlineXBRL">
+			<body>
+				<ix:nonFraction name="core:CurrentAssets" contextRef="CY_END" format="ixt2:numdotdecimal">67,099</ix:nonFraction>
+				<ix:nonFraction name="core:Turnover" contextRef="CY" format="ixt2:numdotdecimal">1,234,567</ix:nonFraction>
+				<ix:nonFraction name="core:ProfitLossBeforeTax" contextRef="CY_END" format="ixt2:numdotdecimal">(1,234)</ix:nonFraction>
+				<ix:nonFraction name="core:StaffCosts" contextRef="CY" format="ixt2:numdotdecimal">1,234.56</ix:nonFraction>
+			</body>
+		</html>
+	`)
+
+	priorYear, err := ch.ExtractPriorYearFinancials(ixbrlData)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	assertField(t, "CurrentAssets", priorYear.CurrentAssets, 67099)
+	assertField(t, "Turnover", priorYear.Turnover, 1234567)
+	assertField(t, "ProfitBeforeTax", priorYear.ProfitBeforeTax, -1234)
+	assertField(t, "StaffCosts", priorYear.StaffCosts, 1234.56)
+}
+
+func TestExtractPriorYearFinancials_AggregatesDoNotCorruptLineItems(t *testing.T) {
+	ixbrlData := []byte(`
+		<html xmlns:ix="http://www.xbrl.org/2008/inlineXBRL">
+			<body>
+				<ix:nonFraction name="core:CurrentAssets" contextRef="CY_END" format="ixt2:numdotdecimal">67,099</ix:nonFraction>
+				<ix:nonFraction name="core:NetCurrentAssetsLiabilities" contextRef="CY_END" format="ixt2:numdotdecimal">42,685</ix:nonFraction>
+				<ix:nonFraction name="core:TotalAssetsLessCurrentLiabilities" contextRef="CY_END" format="ixt2:numdotdecimal">42,685</ix:nonFraction>
+				<ix:nonFraction name="core:Equity" contextRef="CY_END" format="ixt2:numdotdecimal">42,685</ix:nonFraction>
+			</body>
+		</html>
+	`)
+
+	priorYear, err := ch.ExtractPriorYearFinancials(ixbrlData)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	assertField(t, "CurrentAssets", priorYear.CurrentAssets, 67099)
+}
+
+func TestExtractPriorYearFinancials_CreditorsSplitByContext(t *testing.T) {
+	ixbrlData := []byte(`
+		<html xmlns:ix="http://www.xbrl.org/2008/inlineXBRL">
+			<body>
+				<ix:nonFraction name="core:Creditors" contextRef="CreditorsWithinOneYear_CY_END" format="ixt2:numdotdecimal">24,414</ix:nonFraction>
+				<ix:nonFraction name="core:Creditors" contextRef="CreditorsAfterOneYear_CY_END" format="ixt2:numdotdecimal">3,000</ix:nonFraction>
+			</body>
+		</html>
+	`)
+
+	priorYear, err := ch.ExtractPriorYearFinancials(ixbrlData)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	assertField(t, "CreditorsWithinOneYear", priorYear.CreditorsWithinOneYear, 24414)
+	assertField(t, "CreditorsAfterOneYear", priorYear.CreditorsAfterOneYear, 3000)
+}
