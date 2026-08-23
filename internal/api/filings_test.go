@@ -148,82 +148,6 @@ func Disabled_Test_CreateCT600_Validation_Error(t *testing.T) {
 	assert.Contains(t, rec.Body.String(), "validation_error")
 }
 
-func Test_CreateAccounts_Live(t *testing.T) {
-	validAccountsPayload := []byte(`{
-		"company_number": "12345678",
-		"period": {
-			"start": "2024-04-01",
-			"end": "2025-03-31"
-		},
-		"credentials": {
-			"government_gateway_id": "123",
-			"government_gateway_password": "456"
-		}
-	}`)
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/accounts", bytes.NewBuffer(validAccountsPayload))
-	req = setContext(req, false)
-	rec := httptest.NewRecorder()
-
-	apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
-	apiHandler.HandleCreateAccounts(rec, req)
-
-	assert.Equal(t, http.StatusAccepted, rec.Code)
-	assert.Contains(t, rec.Body.String(), "fil_live_")
-}
-
-func Test_CreateAccounts_Bad_Request(t *testing.T) {
-	invalidPayload := []byte(`{"company_number": "12345678",`)
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/accounts", bytes.NewBuffer(invalidPayload))
-	req = setContext(req, false)
-	rec := httptest.NewRecorder()
-
-	apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
-	apiHandler.HandleCreateAccounts(rec, req)
-
-	assert.Equal(t, http.StatusBadRequest, rec.Code)
-	assert.Contains(t, rec.Body.String(), "invalid_request")
-}
-
-func Disabled_Test_CreateAccounts_Validation_Error(t *testing.T) {
-	missingFieldsPayload := []byte(`{
-		"period": {
-			"start": "2024-04-01",
-			"end": "2025-03-31"
-		},
-		"credentials": {}
-	}`)
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/accounts", bytes.NewBuffer(missingFieldsPayload))
-	req = setContext(req, false)
-	rec := httptest.NewRecorder()
-
-	apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
-	apiHandler.HandleCreateAccounts(rec, req)
-
-	assert.Equal(t, http.StatusBadRequest, rec.Code)
-	assert.Contains(t, rec.Body.String(), "validation_error")
-}
-
-func Test_CreateAccounts_DryRun(t *testing.T) {
-	dryRunPayload := []byte(`{
-		"company_number": "12345678",
-		"period": {
-			"start": "2024-04-01",
-			"end": "2025-03-31"
-		},
-		"credentials": {},
-		"dry_run": true
-	}`)
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/accounts", bytes.NewBuffer(dryRunPayload))
-	req = setContext(req, false)
-	rec := httptest.NewRecorder()
-
-	apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
-	apiHandler.HandleCreateAccounts(rec, req)
-
-	assert.Equal(t, http.StatusOK, rec.Code)
-	assert.Contains(t, rec.Body.String(), `"dry_run":true`)
-}
-
 func Test_CreateCHAccounts_Live_RequiresConfirmation(t *testing.T) {
 	validPayload := []byte(`{
 		"company_number": "12345678",
@@ -569,7 +493,6 @@ func Test_RegisterRoutes(t *testing.T) {
 		{"GET", "/api/v1/health"},
 		{"GET", "/api/v1/filings"},
 		{"POST", "/api/v1/filings/ct600"},
-		{"POST", "/api/v1/filings/accounts"},
 		{"POST", "/api/v1/filings/ch-accounts"},
 		{"GET", "/api/v1/filings/{filing_id}"},
 		{"GET", "/api/v1/filings/{filing_id}/documents"},
@@ -593,46 +516,6 @@ func Test_RegisterRoutes(t *testing.T) {
 			assert.NotEmpty(t, pattern, "pattern should not be empty for %s %s", route.method, route.path)
 		})
 	}
-}
-
-func Test_CreateAccounts_Sandbox(t *testing.T) {
-	payload := []byte(`{
-		"company_number": "00000005",
-		"period": {
-			"start": "2024-04-01",
-			"end": "2025-03-31"
-		},
-		"credentials": {}
-	}`)
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/accounts", bytes.NewBuffer(payload))
-	req = setContext(req, true)
-	rec := httptest.NewRecorder()
-
-	apiHandler := &API{}
-	apiHandler.HandleCreateAccounts(rec, req)
-
-	assert.Equal(t, http.StatusAccepted, rec.Code)
-	assert.Contains(t, rec.Body.String(), `"status":"accepted"`)
-}
-
-func Test_CreateAccounts_Sandbox_TimeoutError(t *testing.T) {
-	payload := []byte(`{
-		"company_number": "00000004",
-		"period": {
-			"start": "2024-04-01",
-			"end": "2025-03-31"
-		},
-		"credentials": {}
-	}`)
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/accounts", bytes.NewBuffer(payload))
-	req = setContext(req, true)
-	rec := httptest.NewRecorder()
-
-	apiHandler := &API{}
-	apiHandler.HandleCreateAccounts(rec, req)
-
-	assert.Equal(t, http.StatusBadGateway, rec.Code)
-	assert.Contains(t, rec.Body.String(), `"success":false`)
 }
 
 func Test_CreateCHAccounts_Sandbox(t *testing.T) {

@@ -1246,12 +1246,11 @@ info:
     | Endpoint | Purpose | Produces |
     | --- | --- | --- |
     | `POST /filings/ct600` | **Submit** — the annual filing to HMRC | Combined iXBRL document: statutory accounts + tax computations + CT600 form |
-    | `POST /filings/accounts` | **Preview only** | Statutory accounts + tax computations document (no CT600 form), returned inline |
     | `POST /filings/ch-accounts` | **Submit** — the annual accounts to Companies House | iXBRL accounts report: balance sheet always, profit and loss when `include_pl` is true |
 
-    **HMRC submissions go through `POST /filings/ct600`** — accounts and return in one filing. `POST /filings/accounts` strictly previews the accounts document before that submission; it never transmits anything. **Companies House submissions go through `POST /filings/ch-accounts`**, which requires Companies House presenter credentials to be configured on the server.
+    **HMRC submissions go through `POST /filings/ct600`** — accounts and return in one filing; preview it with `"dry_run": true`. **Companies House submissions go through `POST /filings/ch-accounts`**, which requires Companies House presenter credentials to be configured on the server.
 
-    **Preview before filing.** Every endpoint accepts `"dry_run": true`: nothing is transmitted. ct600 returns the full rendered iXBRL document in `data.ixbrl` (base64 XHTML) — exactly what HMRC would receive. The accounts and ch-accounts dry runs return a validation acknowledgement only.
+    **Preview before filing.** Every endpoint accepts `"dry_run": true`: nothing is transmitted. ct600 returns the full rendered iXBRL document in `data.ixbrl` (base64 XHTML) — exactly what HMRC would receive. The ch-accounts dry run returns a validation acknowledgement only.
 
     **Filing flow.** 1) Preview with `"dry_run": true` and review the document. 2) POST again with `"dry_run": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries): returns 202 with a `filing_id`, and the filing is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED` — the destination's outcome is carried in `hmrc_status` (ct600) or `ch_status` / `ch_submission_number` (ch-accounts).
 
@@ -1329,48 +1328,6 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: List Documents for a Filing
-      tags:
-      - Filings
-  /filings/accounts:
-    post:
-      consumes:
-      - application/json
-      description: |-
-        Preview only: renders the statutory accounts combined with the tax computations — the accounts document that accompanies a Company Tax return at HMRC, without the CT600 form — and returns it inline in data.html. This endpoint never transmits anything. To actually file, submit the combined return (accounts + CT600) via POST /filings/ct600.
-
-        dry_run true validates the request without rendering anything and returns a validation acknowledgement only. To preview the full rendered document that HMRC receives, call POST /filings/ct600 with "dry_run": true — the document comes back in data.ixbrl (base64 XHTML).
-
-        Send an Idempotency-Key header with every request.
-      parameters:
-      - description: Idempotency Key
-        in: header
-        name: Idempotency-Key
-        required: true
-        type: string
-      - description: Accounts Filing Request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/kea-api_internal_models.AccountsRequest'
-      produces:
-      - application/json
-      responses:
-        "202":
-          description: Accepted
-          schema:
-            $ref: '#/definitions/kea-api_internal_models.ApiResponse'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/kea-api_internal_models.ApiResponse'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/kea-api_internal_models.ApiResponse'
-      security:
-      - ApiKeyAuth: []
-      summary: Preview Accounts (HMRC)
       tags:
       - Filings
   /filings/ch-accounts:

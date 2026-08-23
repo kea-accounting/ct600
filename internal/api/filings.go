@@ -37,7 +37,6 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 	mux.HandleFunc("GET "+v1+"/health", api.HandleHealth)
 	mux.HandleFunc("GET "+v1+"/filings", api.HandleListFilings)
 	mux.HandleFunc("POST "+v1+"/filings/ct600", api.HandleCreateCT600)
-	mux.HandleFunc("POST "+v1+"/filings/accounts", api.HandleCreateAccounts)
 	mux.HandleFunc("POST "+v1+"/filings/ch-accounts", api.HandleCreateCHAccounts)
 	mux.HandleFunc("GET "+v1+"/filings/{filing_id}", api.HandleGetFilingStatus)
 	mux.HandleFunc("GET "+v1+"/filings/{filing_id}/documents", api.HandleListDocuments)
@@ -467,97 +466,6 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 			"filing_id":   filingID,
 			"environment": environment,
 			"status":      string(service.StatePending),
-		},
-	})
-}
-
-// HandleCreateAccounts godoc
-// @Summary Preview Accounts (HMRC)
-// @Description Preview only: renders the statutory accounts combined with the tax computations — the accounts document that accompanies a Company Tax return at HMRC, without the CT600 form — and returns it inline in data.html. This endpoint never transmits anything. To actually file, submit the combined return (accounts + CT600) via POST /filings/ct600.
-// @Description
-// @Description dry_run true validates the request without rendering anything and returns a validation acknowledgement only. To preview the full rendered document that HMRC receives, call POST /filings/ct600 with "dry_run": true — the document comes back in data.ixbrl (base64 XHTML).
-// @Description
-// @Description Send an Idempotency-Key header with every request.
-// @Tags Filings
-// @Accept json
-// @Produce json
-// @Security ApiKeyAuth
-// @Param Idempotency-Key header string true "Idempotency Key"
-// @Param request body models.AccountsRequest true "Accounts Filing Request"
-// @Success 202 {object} models.ApiResponse
-// @Failure 400 {object} models.ApiResponse
-// @Failure 500 {object} models.ApiResponse
-// @Router /filings/accounts [post]
-func (api *API) HandleCreateAccounts(w http.ResponseWriter, r *http.Request) {
-	var payload models.AccountsRequest
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
-			Success: false,
-			Error:   &models.ApiError{Code: "invalid_request", Message: err.Error()},
-		})
-		return
-	}
-
-	if payload.DryRun {
-		writeJSON(w, http.StatusOK, models.ApiResponse{
-			Success: true,
-			Data: map[string]interface{}{
-				"dry_run":     true,
-				"validation":  "passed",
-				"filing_type": "accounts",
-			},
-			RequestID: "req-dryrun-123",
-		})
-		return
-	}
-
-	isSandbox, _ := r.Context().Value(SandboxContextKey).(bool)
-	if isSandbox {
-		resp, status, _ := processSandbox(payload.CompanyNumber)
-		writeJSON(w, status, resp)
-		return
-	}
-
-	payload.ProductID = os.Getenv("HMRC_PRODUCT_ID")
-
-	// Build the presentation model and render the combined accounts document.
-	view, err := models.BuildAccountsView(payload)
-	if err != nil {
-		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
-			Success: false,
-			Error:   &models.ApiError{Code: "invalid_request", Message: err.Error()},
-		})
-		return
-	}
-
-	if view.CT600 == nil {
-		view.CT600 = &models.CT600Data{}
-	}
-	if view.Comp.TotalProfitsChargeable > 0 {
-		err := service.CalculateCT600Tax(view.Dates.PeriodStart, view.Dates.PeriodEnd, view.Comp.TotalProfitsChargeable, view.CT600)
-		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
-				Success: false,
-				Error:   &models.ApiError{Code: "tax_calculation_error", Message: err.Error()},
-			})
-			return
-		}
-	}
-
-	renderedHTML, err := api.Renderer.GenerateAccountsHTML(&view)
-	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
-			Success: false,
-			Error:   &models.ApiError{Code: "render_error", Message: err.Error()},
-		})
-		return
-	}
-
-	writeJSON(w, http.StatusAccepted, models.ApiResponse{
-		Success: true,
-		Data: map[string]interface{}{
-			"filing_id": "fil_live_accounts_123",
-			"html":      renderedHTML,
 		},
 	})
 }
