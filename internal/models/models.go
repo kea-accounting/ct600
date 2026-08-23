@@ -13,6 +13,33 @@ type ApiError struct {
 	Message string `json:"message"`
 }
 
+// ApiSuccessResponse is the envelope for non-error responses (e.g. a 202
+// submission accepted): it deliberately has no error field, so generated
+// docs cannot suggest an error is possible.
+type ApiSuccessResponse struct {
+	Success   bool        `json:"success"`
+	Data      interface{} `json:"data,omitempty"`
+	RequestID string      `json:"request_id,omitempty"`
+}
+
+// CT600DryRunResponse is the data payload of a CT600 dry run.
+type CT600DryRunResponse struct {
+	DryRun     bool   `json:"dry_run"`
+	Validation string `json:"validation"`
+	FilingType string `json:"filing_type"`
+	// Ixbrl is the base64-encoded rendered iXBRL XHTML document.
+	Ixbrl string `json:"ixbrl"`
+}
+
+// CHAccountsDryRunResponse is the data payload of a Companies House accounts
+// dry run.
+type CHAccountsDryRunResponse struct {
+	DryRun     bool   `json:"dry_run"`
+	Validation string `json:"validation"`
+	FilingType string `json:"filing_type"`
+	IncludePL  bool   `json:"include_pl"`
+}
+
 // Common Structs
 type Credentials struct {
 	GovernmentGatewayID       string `json:"government_gateway_id,omitempty"`
@@ -217,6 +244,13 @@ type FilingStatusResponse struct {
 type FilingListResponse struct {
 	Filings    []FilingStatusResponse `json:"filings"`
 	Pagination map[string]interface{} `json:"pagination"`
+}
+
+// FilingCreatedResponse is the data payload of a 202 submission response.
+type FilingCreatedResponse struct {
+	FilingID    string `json:"filing_id"`
+	Environment string `json:"environment"`
+	Status      string `json:"status"`
 }
 
 type DocumentListResponse struct {

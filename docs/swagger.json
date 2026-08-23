@@ -29,7 +29,7 @@
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
                                 },
                                 {
                                     "type": "object",
@@ -63,29 +63,41 @@
                     "Filings"
                 ],
                 "summary": "File Companies House Accounts",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Idempotency Key",
-                        "name": "Idempotency-Key",
-                        "in": "header",
-                        "required": true
-                    },
-                    {
-                        "description": "Companies House Accounts Filing Request",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/kea-api_internal_models.AccountsRequest"
-                        }
-                    }
-                ],
                 "responses": {
-                    "202": {
-                        "description": "Accepted",
+                    "200": {
+                        "description": "Dry run (dry_run: true)",
                         "schema": {
-                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/kea-api_internal_models.CHAccountsDryRunResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "202": {
+                        "description": "Submitted (dry_run: false)",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/kea-api_internal_models.FilingCreatedResponse"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
@@ -127,29 +139,41 @@
                     "Filings"
                 ],
                 "summary": "Create CT600 Filing",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Idempotency Key",
-                        "name": "Idempotency-Key",
-                        "in": "header",
-                        "required": true
-                    },
-                    {
-                        "description": "CT600 Filing Request",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/kea-api_internal_models.WebCT600Request"
-                        }
-                    }
-                ],
                 "responses": {
-                    "202": {
-                        "description": "Accepted",
+                    "200": {
+                        "description": "Dry run (dry_run: true)",
                         "schema": {
-                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/kea-api_internal_models.CT600DryRunResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "202": {
+                        "description": "Submitted (dry_run: false)",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/kea-api_internal_models.FilingCreatedResponse"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
@@ -191,7 +215,7 @@
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
                                 },
                                 {
                                     "type": "object",
@@ -237,7 +261,7 @@
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
                                 },
                                 {
                                     "type": "object",
@@ -303,7 +327,7 @@
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
                                 },
                                 {
                                     "type": "object",
@@ -372,120 +396,6 @@
                 }
             }
         },
-        "kea-api_internal_models.AboutThisReturn": {
-            "type": "object",
-            "properties": {
-                "attached_accounts_and_computations_for_different_period": {
-                    "description": "85",
-                    "type": "boolean"
-                },
-                "attached_accounts_and_computations_for_this_period": {
-                    "description": "80",
-                    "type": "boolean"
-                },
-                "company_part_of_group_not_small": {
-                    "description": "60",
-                    "type": "boolean"
-                },
-                "company_qualifies_for_sme_exemption": {
-                    "description": "75",
-                    "type": "boolean"
-                },
-                "compensating_adjustment_claimed": {
-                    "description": "70",
-                    "type": "boolean"
-                },
-                "estimated_figures": {
-                    "description": "55",
-                    "type": "boolean"
-                },
-                "making_more_than_one_return_now": {
-                    "description": "50",
-                    "type": "boolean"
-                },
-                "notice_of_disclosable_avoidance_schemes": {
-                    "description": "65",
-                    "type": "boolean"
-                },
-                "reason_for_not_attaching_accounts": {
-                    "description": "90",
-                    "type": "string"
-                },
-                "repayments_this_period": {
-                    "description": "40",
-                    "type": "boolean"
-                },
-                "supplementary_pages": {
-                    "$ref": "#/definitions/kea-api_internal_models.SupplementaryPages"
-                }
-            }
-        },
-        "kea-api_internal_models.AccountsRequest": {
-            "type": "object",
-            "properties": {
-                "accounts_type": {
-                    "type": "string"
-                },
-                "address": {
-                    "$ref": "#/definitions/kea-api_internal_models.Address"
-                },
-                "approval_date": {
-                    "type": "string"
-                },
-                "company_name": {
-                    "type": "string"
-                },
-                "company_number": {
-                    "type": "string"
-                },
-                "confirmation": {
-                    "type": "string"
-                },
-                "credentials": {
-                    "$ref": "#/definitions/kea-api_internal_models.Credentials"
-                },
-                "ct600": {
-                    "$ref": "#/definitions/kea-api_internal_models.CT600Data"
-                },
-                "declarant": {
-                    "$ref": "#/definitions/kea-api_internal_models.Declarant"
-                },
-                "dry_run": {
-                    "type": "boolean"
-                },
-                "environment": {
-                    "description": "Companies House submission fields: target environment (\"sandbox\" or\n\"live\"; defaults from the API key) and the explicit confirmation\nstring required to file live.",
-                    "type": "string"
-                },
-                "filed_at": {
-                    "type": "string"
-                },
-                "financials": {
-                    "$ref": "#/definitions/kea-api_internal_models.Financials"
-                },
-                "first_year": {
-                    "type": "boolean"
-                },
-                "include_pl": {
-                    "type": "boolean"
-                },
-                "is_dormant": {
-                    "type": "boolean"
-                },
-                "is_partner_in_firm": {
-                    "type": "boolean"
-                },
-                "period": {
-                    "$ref": "#/definitions/kea-api_internal_models.Period"
-                },
-                "principal_activities": {
-                    "type": "string"
-                },
-                "utr": {
-                    "type": "string"
-                }
-            }
-        },
         "kea-api_internal_models.Address": {
             "type": "object",
             "properties": {
@@ -532,451 +442,50 @@
                 }
             }
         },
-        "kea-api_internal_models.BalanceSheet": {
+        "kea-api_internal_models.ApiSuccessResponse": {
             "type": "object",
             "properties": {
-                "accruals_and_deferred_income": {
-                    "type": "number"
+                "data": {},
+                "request_id": {
+                    "type": "string"
                 },
-                "called_up_share_capital_not_paid": {
-                    "type": "number"
-                },
-                "creditors_after_one_year": {
-                    "type": "number"
-                },
-                "creditors_within_one_year": {
-                    "type": "number"
-                },
-                "current_assets": {
-                    "type": "number"
-                },
-                "fixed_assets": {
-                    "type": "number"
-                },
-                "members_capital": {
-                    "type": "number"
-                },
-                "prior_year": {
-                    "$ref": "#/definitions/kea-api_internal_models.PriorYear"
-                },
-                "profit_and_loss_account": {
-                    "type": "number"
-                },
-                "provisions": {
-                    "type": "number"
-                },
-                "share_capital": {
-                    "type": "number"
+                "success": {
+                    "type": "boolean"
                 }
             }
         },
-        "kea-api_internal_models.BankDetails": {
+        "kea-api_internal_models.CHAccountsDryRunResponse": {
             "type": "object",
             "properties": {
-                "account_number": {
-                    "description": "930",
-                    "type": "string"
-                },
-                "bank_name": {
-                    "description": "920",
-                    "type": "string"
-                },
-                "branch_sort_code": {
-                    "description": "925",
-                    "type": "string"
-                },
-                "building_society_reference": {
-                    "description": "940",
-                    "type": "string"
-                },
-                "name_of_account": {
-                    "description": "935",
-                    "type": "string"
-                }
-            }
-        },
-        "kea-api_internal_models.CT600Data": {
-            "type": "object",
-            "properties": {
-                "about_this_return": {
-                    "$ref": "#/definitions/kea-api_internal_models.AboutThisReturn"
-                },
-                "capital_allowances": {
-                    "$ref": "#/definitions/kea-api_internal_models.CapitalAllowances"
-                },
-                "chargeable_gains": {
-                    "$ref": "#/definitions/kea-api_internal_models.ChargeableGains"
-                },
-                "company_info": {
-                    "$ref": "#/definitions/kea-api_internal_models.CompanyInfo"
-                },
-                "declaration": {
-                    "$ref": "#/definitions/kea-api_internal_models.Declaration"
-                },
-                "deductions_and_reliefs": {
-                    "$ref": "#/definitions/kea-api_internal_models.DeductionsAndReliefs"
-                },
-                "extra_fields": {
-                    "$ref": "#/definitions/kea-api_internal_models.ExtraFields"
-                },
-                "income": {
-                    "$ref": "#/definitions/kea-api_internal_models.Income"
-                },
-                "indicators": {
-                    "$ref": "#/definitions/kea-api_internal_models.Indicators"
-                },
-                "information_about_enhanced_expenditure": {
-                    "$ref": "#/definitions/kea-api_internal_models.InformationAboutEnhancedExpenditure"
-                },
-                "losses_deficits_and_excess_amounts": {
-                    "$ref": "#/definitions/kea-api_internal_models.LossesDeficitsAndExcessAmounts"
-                },
-                "overpayments_and_repayments": {
-                    "$ref": "#/definitions/kea-api_internal_models.OverpaymentsAndRepayments"
-                },
-                "reliefs_and_deductions": {
-                    "$ref": "#/definitions/kea-api_internal_models.ReliefsAndDeductions"
-                },
-                "tax_reconciliation": {
-                    "$ref": "#/definitions/kea-api_internal_models.TaxReconciliation"
-                }
-            }
-        },
-        "kea-api_internal_models.CapitalAllowances": {
-            "type": "object",
-            "properties": {
-                "annual_investment_allowance": {
-                    "description": "690",
-                    "type": "number"
-                },
-                "business_premises_renovation_allowance": {
-                    "description": "715",
-                    "type": "number"
-                },
-                "business_premises_renovation_balancing": {
-                    "description": "720",
-                    "type": "number"
-                },
-                "designated_environmentally_friendly_machinery": {
-                    "description": "765",
-                    "type": "number"
-                },
-                "electric_charge_points_allowance": {
-                    "description": "713",
-                    "type": "number"
-                },
-                "electric_charge_points_balancing": {
-                    "description": "714",
-                    "type": "number"
-                },
-                "enterprise_zones_allowance": {
-                    "description": "721",
-                    "type": "number"
-                },
-                "enterprise_zones_balancing": {
-                    "description": "722",
-                    "type": "number"
-                },
-                "machinery_and_plant_first_year_allowance_claimed": {
-                    "description": "760",
-                    "type": "number"
-                },
-                "machinery_and_plant_main_pool_allowance": {
-                    "description": "705",
-                    "type": "number"
-                },
-                "machinery_and_plant_main_pool_balancing": {
-                    "description": "710",
-                    "type": "number"
-                },
-                "machinery_and_plant_on_long_life_assets": {
-                    "description": "770",
-                    "type": "number"
-                },
-                "machinery_and_plant_special_rate_allowance_allowance": {
-                    "description": "693",
-                    "type": "number"
-                },
-                "machinery_and_plant_special_rate_allowance_balancing": {
-                    "description": "694",
-                    "type": "number"
-                },
-                "machinery_and_plant_special_rate_pool_allowance": {
-                    "description": "695",
-                    "type": "number"
-                },
-                "machinery_and_plant_special_rate_pool_balancing": {
-                    "description": "700",
-                    "type": "number"
-                },
-                "machinery_and_plant_super_deduction_allowance": {
-                    "description": "Capital Allowances",
-                    "type": "number"
-                },
-                "machinery_and_plant_super_deduction_balancing": {
-                    "description": "Balancing Charges",
-                    "type": "number"
-                },
-                "other_allowances_and_charges_allowance": {
-                    "description": "725",
-                    "type": "number"
-                },
-                "other_allowances_and_charges_balancing": {
-                    "description": "730",
-                    "type": "number"
-                },
-                "other_machinery_and_plant": {
-                    "description": "775",
-                    "type": "number"
-                },
-                "qualifying_annual_investment_allowance": {
-                    "description": "Qualifying expenditure",
-                    "type": "number"
-                },
-                "qualifying_business_premises_renovation": {
-                    "description": "740",
-                    "type": "number"
-                },
-                "qualifying_business_premises_renovation_balancing": {
-                    "description": "745",
-                    "type": "number"
-                },
-                "qualifying_electric_charge_points": {
-                    "description": "737",
-                    "type": "number"
-                },
-                "qualifying_electric_charge_points_balancing": {
-                    "description": "738",
-                    "type": "number"
-                },
-                "qualifying_enterprise_zones": {
-                    "description": "746",
-                    "type": "number"
-                },
-                "qualifying_enterprise_zones_balancing": {
-                    "description": "747",
-                    "type": "number"
-                },
-                "qualifying_expenditure_machinery_and_plant_special_rate": {
-                    "description": "773",
-                    "type": "number"
-                },
-                "qualifying_expenditure_machinery_and_plant_super_deduction": {
-                    "description": "772",
-                    "type": "number"
-                },
-                "qualifying_expenditure_structures_and_buildings": {
-                    "description": "771",
-                    "type": "number"
-                },
-                "qualifying_machinery_and_plant_special_rate_allowance": {
-                    "description": "743",
-                    "type": "number"
-                },
-                "qualifying_machinery_and_plant_special_rate_allowance_balancing": {
-                    "description": "744",
-                    "type": "number"
-                },
-                "qualifying_machinery_and_plant_super_deduction": {
-                    "description": "741",
-                    "type": "number"
-                },
-                "qualifying_machinery_and_plant_super_deduction_balancing": {
-                    "description": "742",
-                    "type": "number"
-                },
-                "qualifying_other_allowances_and_charges": {
-                    "description": "750",
-                    "type": "number"
-                },
-                "qualifying_other_allowances_and_charges_balancing": {
-                    "description": "755",
-                    "type": "number"
-                },
-                "qualifying_structures_and_buildings": {
-                    "description": "736",
-                    "type": "number"
-                },
-                "qualifying_zero_emissions_cars": {
-                    "description": "751",
-                    "type": "number"
-                },
-                "qualifying_zero_emissions_cars_balancing": {
-                    "description": "752",
-                    "type": "number"
-                },
-                "qualifying_zero_emissions_goods_vehicles": {
-                    "description": "748",
-                    "type": "number"
-                },
-                "qualifying_zero_emissions_goods_vehicles_balancing": {
-                    "description": "749",
-                    "type": "number"
-                },
-                "structures_and_buildings_allowance": {
-                    "description": "711",
-                    "type": "number"
-                },
-                "zero_emissions_cars_allowance": {
-                    "description": "726",
-                    "type": "number"
-                },
-                "zero_emissions_cars_balancing": {
-                    "description": "727",
-                    "type": "number"
-                },
-                "zero_emissions_goods_vehicles_allowance": {
-                    "description": "723",
-                    "type": "number"
-                },
-                "zero_emissions_goods_vehicles_balancing": {
-                    "description": "724",
-                    "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.ChargeableGains": {
-            "type": "object",
-            "properties": {
-                "allowable_losses_including_brought_forward": {
-                    "description": "215",
-                    "type": "number"
-                },
-                "gross_chargeable_gains": {
-                    "description": "210",
-                    "type": "number"
-                },
-                "net_chargeable_gains": {
-                    "description": "220",
-                    "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.CompanyInfo": {
-            "type": "object",
-            "properties": {
-                "company_name": {
-                    "description": "1",
-                    "type": "string"
-                },
-                "type_of_company": {
-                    "description": "4",
-                    "type": "string"
-                }
-            }
-        },
-        "kea-api_internal_models.Credentials": {
-            "type": "object",
-            "properties": {
-                "company_auth_code": {
-                    "type": "string"
-                },
-                "government_gateway_id": {
-                    "type": "string"
-                },
-                "government_gateway_password": {
-                    "type": "string"
-                }
-            }
-        },
-        "kea-api_internal_models.Declarant": {
-            "type": "object",
-            "properties": {
-                "name": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                }
-            }
-        },
-        "kea-api_internal_models.Declaration": {
-            "type": "object",
-            "properties": {
-                "company_name": {
-                    "description": "950",
-                    "type": "string"
-                },
-                "date": {
-                    "description": "980",
-                    "type": "string"
-                },
-                "nominated_person_address": {
-                    "description": "960",
-                    "type": "string"
-                },
-                "nominated_person_name": {
-                    "description": "955",
-                    "type": "string"
-                },
-                "nominated_person_reference": {
-                    "description": "965",
-                    "type": "string"
-                }
-            }
-        },
-        "kea-api_internal_models.DeductionsAndReliefs": {
-            "type": "object",
-            "properties": {
-                "amounts_carried_back_from_later_periods_included": {
-                    "description": "280",
+                "dry_run": {
                     "type": "boolean"
                 },
-                "capital_allowances_for_management": {
-                    "description": "255",
-                    "type": "number"
+                "filing_type": {
+                    "type": "string"
                 },
-                "carried_forward_non_trade_deficits": {
-                    "description": "263",
-                    "type": "number"
+                "include_pl": {
+                    "type": "boolean"
                 },
-                "group_relief": {
-                    "description": "310",
-                    "type": "number"
+                "validation": {
+                    "type": "string"
+                }
+            }
+        },
+        "kea-api_internal_models.CT600DryRunResponse": {
+            "type": "object",
+            "properties": {
+                "dry_run": {
+                    "type": "boolean"
                 },
-                "group_relief_for_carried_forward_losses": {
-                    "description": "312",
-                    "type": "number"
+                "filing_type": {
+                    "type": "string"
                 },
-                "losses_brought_forward_against_investment_income": {
-                    "description": "225",
-                    "type": "number"
+                "ixbrl": {
+                    "description": "Ixbrl is the base64-encoded rendered iXBRL XHTML document.",
+                    "type": "string"
                 },
-                "losses_on_unquoted_shares": {
-                    "description": "240",
-                    "type": "number"
-                },
-                "management_expenses": {
-                    "description": "245",
-                    "type": "number"
-                },
-                "non_trade_capital_allowances": {
-                    "description": "290",
-                    "type": "number"
-                },
-                "non_trade_deficits_brought_forward": {
-                    "description": "230",
-                    "type": "number"
-                },
-                "non_trade_deficits_for_this_period": {
-                    "description": "260",
-                    "type": "number"
-                },
-                "non_trading_losses_on_intangible_fixed_assets": {
-                    "description": "265",
-                    "type": "number"
-                },
-                "qualifying_donations": {
-                    "description": "305",
-                    "type": "number"
-                },
-                "trading_losses_carried_forward": {
-                    "description": "285",
-                    "type": "number"
-                },
-                "trading_losses_of_this_or_later_period": {
-                    "description": "275",
-                    "type": "number"
+                "validation": {
+                    "type": "string"
                 }
             }
         },
@@ -1008,316 +517,17 @@
                 }
             }
         },
-        "kea-api_internal_models.ExtraFields": {
+        "kea-api_internal_models.FilingCreatedResponse": {
             "type": "object",
             "properties": {
-                "arepaymentisdueforthisreturnperiod": {
-                    "description": "40",
-                    "type": "number"
+                "environment": {
+                    "type": "string"
                 },
-                "avec_and_vgec_credit": {
-                    "description": "541",
-                    "type": "number"
+                "filing_id": {
+                    "type": "string"
                 },
-                "avec_and_vgec_surrendered_to_this_company": {
-                    "description": "614",
-                    "type": "number"
-                },
-                "charging_at_small_profit_rate_or_marginal_relief": {
-                    "description": "Fields not captured elsewhere",
-                    "type": "boolean"
-                },
-                "charitiesandcommunityamateursportsclubscascs": {
-                    "description": "115",
-                    "type": "number"
-                },
-                "claimorreliefaffectinganearlierperiod": {
-                    "description": "45",
-                    "type": "number"
-                },
-                "companypartofagroupthatisnotsmall": {
-                    "description": "60",
-                    "type": "number"
-                },
-                "companyqualifiesforsmeexemption": {
-                    "description": "75",
-                    "type": "number"
-                },
-                "compensatingadjustmentclaimed": {
-                    "description": "70",
-                    "type": "number"
-                },
-                "corporationtax": {
-                    "description": "430",
-                    "type": "number"
-                },
-                "corporationtaxchargeable": {
-                    "description": "440",
-                    "type": "number"
-                },
-                "creativeindustries": {
-                    "description": "96",
-                    "type": "number"
-                },
-                "creatives_additional_information_form_submitted": {
-                    "description": "658",
-                    "type": "boolean"
-                },
-                "creativescoreexpenditure": {
-                    "description": "663",
-                    "type": "number"
-                },
-                "crossborderroyalties": {
-                    "description": "130",
-                    "type": "number"
-                },
-                "disclosureoftaxavoidanceschemes": {
-                    "description": "140",
-                    "type": "number"
-                },
-                "eglpayable": {
-                    "description": "502",
-                    "type": "number"
-                },
-                "electricitygeneratorlevyeglexceptionalgenerationreceipts": {
-                    "description": "987",
-                    "type": "number"
-                },
-                "energyoilandgasprofitslevyeogplamountsliable": {
-                    "description": "986",
-                    "type": "number"
-                },
-                "eogplpayable": {
-                    "description": "501",
-                    "type": "number"
-                },
-                "freeportsandinvestmentzones": {
-                    "description": "143",
-                    "type": "number"
-                },
-                "fullexpensing": {
-                    "description": "733",
-                    "type": "number"
-                },
-                "fullexpensing_688": {
-                    "description": "688",
-                    "type": "number"
-                },
-                "fullexpensing_689": {
-                    "description": "689",
-                    "type": "number"
-                },
-                "fullexpensing_734": {
-                    "description": "734",
-                    "type": "number"
-                },
-                "groupandconsortium": {
-                    "description": "106",
-                    "type": "number"
-                },
-                "hasmadecrossborderroyaltypayments": {
-                    "description": "645",
-                    "type": "number"
-                },
-                "haswrittendownorsoldintangibleassets": {
-                    "description": "640",
-                    "type": "number"
-                },
-                "iattachaccountsandcomputationsforadifferentperiod": {
-                    "description": "85",
-                    "type": "number"
-                },
-                "incomefromapropertybusiness": {
-                    "description": "190",
-                    "type": "number"
-                },
-                "insurance": {
-                    "description": "110",
-                    "type": "number"
-                },
-                "iswithinagrouppaymentsarrangementfortheperiod": {
-                    "description": "635",
-                    "type": "number"
-                },
-                "loansandarrangementstoparticipatorsbyclosecompanies": {
-                    "description": "95",
-                    "type": "number"
-                },
-                "makingmorethanonereturnforthiscompanynow": {
-                    "description": "50",
-                    "type": "number"
-                },
-                "netcorporationtaxliability": {
-                    "description": "475",
-                    "type": "number"
-                },
-                "niemployer": {
-                    "description": "7",
-                    "type": "number"
-                },
-                "nitradingactivity": {
-                    "description": "5",
-                    "type": "number"
-                },
-                "northernirelandform": {
-                    "description": "125",
-                    "type": "number"
-                },
-                "notcurrentlyused": {
-                    "description": "535",
-                    "type": "number"
-                },
-                "noticeofdisclosableavoidanceschemes": {
-                    "description": "65",
-                    "type": "number"
-                },
-                "numberof51groupcompanies": {
-                    "description": "625",
-                    "type": "number"
-                },
-                "numberofassociatedcompaniesinthefirstfinancialyear": {
-                    "description": "327",
-                    "type": "boolean"
-                },
-                "numberofassociatedcompaniesinthesecondfinancialyear": {
-                    "description": "328",
-                    "type": "boolean"
-                },
-                "numberofassociatedcompaniesinthisperiod": {
-                    "description": "326",
-                    "type": "boolean"
-                },
-                "payableaudiovisualexpenditurecreditandvideogamesexpenditurecredit": {
-                    "description": "886",
-                    "type": "number"
-                },
-                "profitsbeforequalifyingdonationsandgrouprelief": {
-                    "description": "300",
-                    "type": "number"
-                },
-                "putanxinbox455ifbox450includesanunderlyingratereliefclaim": {
-                    "description": "455",
-                    "type": "boolean"
-                },
-                "putanxinbox653iftheclaimismadebyanrdintensivesme": {
-                    "description": "653",
-                    "type": "boolean"
-                },
-                "putanxinbox655iftheclaimismadebyalargecompany": {
-                    "description": "655",
-                    "type": "boolean"
-                },
-                "rd_additional_information_form_submitted": {
-                    "description": "657",
-                    "type": "boolean"
-                },
-                "rd_claim_notification_form_submitted": {
-                    "description": "656",
-                    "type": "boolean"
-                },
-                "rd_payable_credit_condition_applicable": {
-                    "description": "943",
-                    "type": "boolean"
-                },
-                "rdexpenditurequalifyingforsmerdintensivesmerelief": {
-                    "description": "659",
-                    "type": "number"
-                },
-                "researchanddevelopment": {
-                    "description": "142",
-                    "type": "number"
-                },
-                "residentialpropertydevelopertaxrpdt": {
-                    "description": "144",
-                    "type": "number"
-                },
-                "residentialpropertydevelopertaxrpdtpayable": {
-                    "description": "497",
-                    "type": "number"
-                },
-                "restitutiontax": {
-                    "description": "141",
-                    "type": "number"
-                },
-                "ringfencesupplementarychargeincluded": {
-                    "description": "590",
-                    "type": "number"
-                },
-                "selfassessmentoftaxpayable": {
-                    "description": "528",
-                    "type": "number"
-                },
-                "sme": {
-                    "description": "6",
-                    "type": "number"
-                },
-                "specialcircumstances": {
-                    "description": "8",
-                    "type": "number"
-                },
-                "supplementarychargeinrespectofringfencetrades": {
-                    "description": "135",
-                    "type": "number"
-                },
-                "taxchargeable": {
-                    "description": "510",
-                    "type": "number"
-                },
-                "taxoutstanding": {
-                    "description": "600",
-                    "type": "number"
-                },
-                "taxoverpaidincludingsurplusorpayablecredits": {
-                    "description": "605",
-                    "type": "number"
-                },
-                "thejointnoticeisattached": {
-                    "description": "905",
-                    "type": "number"
-                },
-                "thisreturncontainsestimatedfigures": {
-                    "description": "55",
-                    "type": "number"
-                },
-                "tonnagetax": {
-                    "description": "120",
-                    "type": "number"
-                },
-                "totalofdeductionsandreliefs": {
-                    "description": "295",
-                    "type": "number"
-                },
-                "totalreliefsanddeductionintermsoftax": {
-                    "description": "470",
-                    "type": "number"
-                },
-                "totalturnoverfromtrade": {
-                    "description": "145",
-                    "type": "number"
-                },
-                "tradinglossesbroughtforwardsetagainsttradingprofits": {
-                    "description": "160",
-                    "type": "number"
-                },
-                "ukpropertybusinesslossesforthisorpreviousaccountingperiod": {
-                    "description": "250",
-                    "type": "number"
-                },
-                "willfollow": {
-                    "description": "910",
-                    "type": "number"
-                },
-                "yesgoods": {
-                    "description": "618",
-                    "type": "number"
-                },
-                "yesgoods_616": {
-                    "description": "616",
-                    "type": "number"
-                },
-                "yesgoods_617": {
-                    "description": "617",
-                    "type": "number"
+                "status": {
+                    "type": "string"
                 }
             }
         },
@@ -1380,29 +590,6 @@
                 }
             }
         },
-        "kea-api_internal_models.Financials": {
-            "type": "object",
-            "properties": {
-                "average_employees": {
-                    "type": "integer"
-                },
-                "balance_sheet": {
-                    "$ref": "#/definitions/kea-api_internal_models.BalanceSheet"
-                },
-                "losses": {
-                    "$ref": "#/definitions/kea-api_internal_models.Losses"
-                },
-                "profit_and_loss": {
-                    "$ref": "#/definitions/kea-api_internal_models.ProfitAndLoss"
-                },
-                "property_income": {
-                    "$ref": "#/definitions/kea-api_internal_models.PropertyIncome"
-                },
-                "tax_adjustments": {
-                    "$ref": "#/definitions/kea-api_internal_models.TaxAdjustments"
-                }
-            }
-        },
         "kea-api_internal_models.HealthResponse": {
             "type": "object",
             "properties": {
@@ -1413,292 +600,6 @@
                     "type": "string"
                 },
                 "version": {
-                    "type": "string"
-                }
-            }
-        },
-        "kea-api_internal_models.Income": {
-            "type": "object",
-            "properties": {
-                "annual_payments_not_otherwise_charged": {
-                    "description": "175",
-                    "type": "number"
-                },
-                "bank_interest_and_non_trading_profits": {
-                    "description": "170",
-                    "type": "number"
-                },
-                "banks_and_other_financial_concerns": {
-                    "description": "150",
-                    "type": "boolean"
-                },
-                "income_not_under_any_other_heading": {
-                    "description": "205",
-                    "type": "number"
-                },
-                "income_tax_deducted": {
-                    "description": "185",
-                    "type": "number"
-                },
-                "net_of_carrying_back_deficit": {
-                    "description": "172",
-                    "type": "number"
-                },
-                "non_exempt_dividends_from_non_uk_resident": {
-                    "description": "180",
-                    "type": "number"
-                },
-                "non_trading_gains_on_intangible_fixed_assets": {
-                    "description": "195",
-                    "type": "number"
-                },
-                "tonnage_tax_profits": {
-                    "description": "200",
-                    "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.Indicators": {
-            "type": "object",
-            "properties": {
-                "claim_made_by_large_company": {
-                    "description": "655",
-                    "type": "boolean"
-                },
-                "claim_made_by_sme": {
-                    "description": "650",
-                    "type": "boolean"
-                },
-                "eat_out_to_help_out_scheme": {
-                    "description": "647",
-                    "type": "number"
-                },
-                "export_no_neither": {
-                    "description": "618",
-                    "type": "boolean"
-                },
-                "export_yes_goods": {
-                    "description": "616",
-                    "type": "boolean"
-                },
-                "export_yes_services": {
-                    "description": "617",
-                    "type": "boolean"
-                },
-                "franked_investment_income": {
-                    "description": "620",
-                    "type": "number"
-                },
-                "made_cross_border_royalty_payments": {
-                    "description": "645",
-                    "type": "boolean"
-                },
-                "number_of_51_percent_group_companies": {
-                    "description": "625",
-                    "type": "integer"
-                },
-                "should_have_made_instalment_payments_large": {
-                    "description": "630",
-                    "type": "boolean"
-                },
-                "should_have_made_instalment_payments_very_large": {
-                    "description": "631",
-                    "type": "boolean"
-                },
-                "within_a_group_payments_arrangement": {
-                    "description": "635",
-                    "type": "boolean"
-                },
-                "written_down_or_sold_intangible_assets": {
-                    "description": "640",
-                    "type": "boolean"
-                }
-            }
-        },
-        "kea-api_internal_models.InformationAboutEnhancedExpenditure": {
-            "type": "object",
-            "properties": {
-                "creative_enhanced_expenditure": {
-                    "description": "665",
-                    "type": "number"
-                },
-                "r_and_d_and_creative_enhanced_expenditure": {
-                    "description": "670",
-                    "type": "number"
-                },
-                "r_and_d_enhanced_expenditure": {
-                    "description": "660",
-                    "type": "number"
-                },
-                "r_and_d_enhanced_expenditure_sme_work_subcontracted": {
-                    "description": "675",
-                    "type": "number"
-                },
-                "total_enhanced_expenditure": {
-                    "description": "685",
-                    "type": "number"
-                },
-                "vaccines_research_expenditure": {
-                    "description": "680",
-                    "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.Losses": {
-            "type": "object",
-            "properties": {
-                "brought_forward": {
-                    "type": "number"
-                },
-                "property_losses_brought_forward": {
-                    "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.LossesDeficitsAndExcessAmounts": {
-            "type": "object",
-            "properties": {
-                "capital_losses": {
-                    "description": "825",
-                    "type": "number"
-                },
-                "group_relief_ni_trading_losses_against_ni_profits": {
-                    "description": "857",
-                    "type": "number"
-                },
-                "group_relief_ni_trading_losses_against_uk_profits": {
-                    "description": "856",
-                    "type": "number"
-                },
-                "group_relief_uk_losses_against_ni_profits": {
-                    "description": "858",
-                    "type": "number"
-                },
-                "losses_from_miscellaneous_transactions": {
-                    "description": "820",
-                    "type": "number"
-                },
-                "losses_of_trades_wholly_or_partly_in_uk": {
-                    "description": "780",
-                    "type": "number"
-                },
-                "losses_of_trades_wholly_or_partly_in_uk_max_for_group_relief": {
-                    "description": "785",
-                    "type": "number"
-                },
-                "losses_of_trades_wholly_outside_uk": {
-                    "description": "790",
-                    "type": "number"
-                },
-                "management_expenses_amount": {
-                    "description": "850",
-                    "type": "number"
-                },
-                "management_expenses_max_for_group_relief": {
-                    "description": "855",
-                    "type": "number"
-                },
-                "non_trade_capital_allowances_max_for_group_relief": {
-                    "description": "840",
-                    "type": "number"
-                },
-                "non_trade_deficits_on_loan_relationships": {
-                    "description": "795",
-                    "type": "number"
-                },
-                "non_trade_deficits_on_loan_relationships_max_for_group_relief": {
-                    "description": "800",
-                    "type": "number"
-                },
-                "non_trading_losses_on_intangible_fixed_assets_amount": {
-                    "description": "830",
-                    "type": "number"
-                },
-                "non_trading_losses_on_intangible_fixed_assets_max_for_group_relief": {
-                    "description": "835",
-                    "type": "number"
-                },
-                "overseas_property_business_losses": {
-                    "description": "815",
-                    "type": "number"
-                },
-                "qualifying_donations_max_for_group_relief": {
-                    "description": "845",
-                    "type": "number"
-                },
-                "uk_property_business_losses_amount": {
-                    "description": "805",
-                    "type": "number"
-                },
-                "uk_property_business_losses_max_for_group_relief": {
-                    "description": "810",
-                    "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.OverpaymentsAndRepayments": {
-            "type": "object",
-            "properties": {
-                "amount_surrendered": {
-                    "description": "900",
-                    "type": "number"
-                },
-                "bank_details": {
-                    "$ref": "#/definitions/kea-api_internal_models.BankDetails"
-                },
-                "joint_notice_attached": {
-                    "description": "905",
-                    "type": "boolean"
-                },
-                "joint_notice_will_follow": {
-                    "description": "910",
-                    "type": "boolean"
-                },
-                "payable_capital_allowances_first_year_tax_credit": {
-                    "description": "895",
-                    "type": "number"
-                },
-                "payable_creative_tax_credit": {
-                    "description": "885",
-                    "type": "number"
-                },
-                "payable_land_remediation_or_life_assurance_tax_credit": {
-                    "description": "890",
-                    "type": "number"
-                },
-                "payable_research_and_development_expenditure_credit": {
-                    "description": "880",
-                    "type": "number"
-                },
-                "payable_research_and_development_tax_credit": {
-                    "description": "875",
-                    "type": "number"
-                },
-                "repayment_of_corporation_tax": {
-                    "description": "865",
-                    "type": "number"
-                },
-                "repayment_of_income_tax": {
-                    "description": "870",
-                    "type": "number"
-                },
-                "small_repayments": {
-                    "description": "860",
-                    "type": "boolean"
-                },
-                "stop_repayment_until_notice": {
-                    "description": "915",
-                    "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.Period": {
-            "type": "object",
-            "properties": {
-                "end": {
-                    "type": "string"
-                },
-                "start": {
                     "type": "string"
                 }
             }
@@ -1748,321 +649,6 @@
                 },
                 "turnover": {
                     "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.ProfitAndLoss": {
-            "type": "object",
-            "properties": {
-                "cost_of_sales": {
-                    "type": "number"
-                },
-                "depreciation": {
-                    "type": "number"
-                },
-                "other_income": {
-                    "type": "number"
-                },
-                "other_operating_expenses": {
-                    "type": "number"
-                },
-                "staff_costs": {
-                    "type": "number"
-                },
-                "tax_charge": {
-                    "type": "number"
-                },
-                "turnover": {
-                    "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.PropertyIncome": {
-            "type": "object",
-            "properties": {
-                "property_expenses": {
-                    "type": "number"
-                },
-                "property_finance_costs": {
-                    "type": "number"
-                },
-                "rental_income": {
-                    "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.ReliefsAndDeductions": {
-            "type": "object",
-            "properties": {
-                "advance_corporation_tax": {
-                    "description": "465",
-                    "type": "number"
-                },
-                "amount_carried_back_from_later_period": {
-                    "description": "460",
-                    "type": "boolean"
-                },
-                "cjrs_and_job_support_scheme_entitlement": {
-                    "description": "472",
-                    "type": "number"
-                },
-                "cjrs_and_job_support_scheme_received": {
-                    "description": "471",
-                    "type": "number"
-                },
-                "cjrs_overpayment_already_assessed": {
-                    "description": "473",
-                    "type": "number"
-                },
-                "community_investment_relief": {
-                    "description": "445",
-                    "type": "number"
-                },
-                "double_taxation_relief": {
-                    "description": "450",
-                    "type": "number"
-                },
-                "other_coronavirus_overpayments": {
-                    "description": "474",
-                    "type": "number"
-                },
-                "underlying_rate_relief_claim": {
-                    "description": "455",
-                    "type": "boolean"
-                }
-            }
-        },
-        "kea-api_internal_models.SupplementaryPages": {
-            "type": "object",
-            "properties": {
-                "ct600_a": {
-                    "description": "95",
-                    "type": "boolean"
-                },
-                "ct600_b": {
-                    "description": "100",
-                    "type": "boolean"
-                },
-                "ct600_c": {
-                    "description": "105",
-                    "type": "boolean"
-                },
-                "ct600_d": {
-                    "description": "110",
-                    "type": "boolean"
-                },
-                "ct600_e": {
-                    "description": "115",
-                    "type": "boolean"
-                },
-                "ct600_f": {
-                    "description": "120",
-                    "type": "boolean"
-                },
-                "ct600_g": {
-                    "description": "125",
-                    "type": "boolean"
-                },
-                "ct600_h": {
-                    "description": "130",
-                    "type": "boolean"
-                },
-                "ct600_i": {
-                    "description": "135",
-                    "type": "boolean"
-                },
-                "ct600_j": {
-                    "description": "140",
-                    "type": "boolean"
-                },
-                "ct600_k": {
-                    "description": "141",
-                    "type": "boolean"
-                },
-                "ct600_l": {
-                    "description": "142",
-                    "type": "boolean"
-                },
-                "ct600_m": {
-                    "description": "143",
-                    "type": "boolean"
-                }
-            }
-        },
-        "kea-api_internal_models.TaxAdjustments": {
-            "type": "object",
-            "properties": {
-                "capital_allowances": {
-                    "type": "number"
-                },
-                "depreciation_addback": {
-                    "type": "number"
-                },
-                "disallowable_expenses": {
-                    "type": "number"
-                },
-                "other_additions": {
-                    "type": "number"
-                },
-                "other_deductions": {
-                    "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.TaxReconciliation": {
-            "type": "object",
-            "properties": {
-                "bank_levy_payable": {
-                    "description": "495",
-                    "type": "number"
-                },
-                "bank_surcharge_payable": {
-                    "description": "496",
-                    "type": "number"
-                },
-                "capital_allowances_first_year_tax_credit": {
-                    "description": "565",
-                    "type": "number"
-                },
-                "capital_allowances_first_year_tax_credit_payable": {
-                    "description": "580",
-                    "type": "number"
-                },
-                "cfc_tax_and_bank_levy_payable": {
-                    "description": "500",
-                    "type": "number"
-                },
-                "cfc_tax_payable": {
-                    "description": "490",
-                    "type": "number"
-                },
-                "completed_box_a70": {
-                    "description": "485",
-                    "type": "boolean"
-                },
-                "coronavirus_support_schemes_overpayment_now_due": {
-                    "description": "526",
-                    "type": "number"
-                },
-                "creative_tax_credit": {
-                    "description": "535 not currently used",
-                    "type": "number"
-                },
-                "group_tax_refunds_surrendered_to_this_company": {
-                    "description": "610",
-                    "type": "number"
-                },
-                "income_tax_deducted_from_gross_income": {
-                    "description": "515",
-                    "type": "number"
-                },
-                "income_tax_repayable_to_company": {
-                    "description": "520",
-                    "type": "number"
-                },
-                "land_remediation_or_life_assurance_payable": {
-                    "description": "575",
-                    "type": "number"
-                },
-                "land_remediation_tax_credit": {
-                    "description": "550",
-                    "type": "number"
-                },
-                "life_assurance_company_tax_credit": {
-                    "description": "555",
-                    "type": "number"
-                },
-                "ni_corporation_tax_included": {
-                    "description": "586",
-                    "type": "boolean"
-                },
-                "r_and_d_expenditure_credits_surrendered": {
-                    "description": "615",
-                    "type": "number"
-                },
-                "research_and_development_credit": {
-                    "description": "530",
-                    "type": "number"
-                },
-                "restitution_tax": {
-                    "description": "527",
-                    "type": "number"
-                },
-                "ring_fence_corporation_tax_included": {
-                    "description": "585",
-                    "type": "boolean"
-                },
-                "self_assessment_before_restitution_and_coronavirus": {
-                    "description": "525",
-                    "type": "number"
-                },
-                "supplementary_charge_payable": {
-                    "description": "505",
-                    "type": "number"
-                },
-                "surplus_r_and_d_or_creative_tax_credit_payable": {
-                    "description": "570",
-                    "type": "number"
-                },
-                "tax_already_paid": {
-                    "description": "595",
-                    "type": "number"
-                },
-                "tax_payable_on_loans_to_participators": {
-                    "description": "480",
-                    "type": "number"
-                },
-                "total_land_remediation_and_life_assurance": {
-                    "description": "560",
-                    "type": "number"
-                },
-                "total_of_r_and_d_credit_and_creative_tax_credit": {
-                    "description": "545",
-                    "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.WebCT600Request": {
-            "type": "object",
-            "properties": {
-                "accounts_type": {
-                    "type": "string"
-                },
-                "company_id": {
-                    "type": "string"
-                },
-                "company_number": {
-                    "type": "string"
-                },
-                "confirmation": {
-                    "type": "string"
-                },
-                "credentials": {
-                    "$ref": "#/definitions/kea-api_internal_models.Credentials"
-                },
-                "ct600": {
-                    "$ref": "#/definitions/kea-api_internal_models.CT600Data"
-                },
-                "declarant": {
-                    "$ref": "#/definitions/kea-api_internal_models.Declarant"
-                },
-                "dry_run": {
-                    "type": "boolean"
-                },
-                "environment": {
-                    "type": "string"
-                },
-                "financials": {
-                    "$ref": "#/definitions/kea-api_internal_models.Financials"
-                },
-                "first_year": {
-                    "type": "boolean"
-                },
-                "period": {
-                    "$ref": "#/definitions/kea-api_internal_models.Period"
-                },
-                "utr": {
-                    "type": "string"
                 }
             }
         }

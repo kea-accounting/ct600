@@ -35,7 +35,7 @@ type PrefillPeriod struct {
 // @Accept json
 // @Produce json
 // @Param request body PrefillRequest true "Prefill Request"
-// @Success 200 {object} models.ApiResponse{data=PrefillResponse}
+// @Success 200 {object} models.ApiSuccessResponse{data=PrefillResponse}
 // @Failure 400 {object} models.ApiResponse
 // @Failure 500 {object} models.ApiResponse
 // @Router /prefill [post]

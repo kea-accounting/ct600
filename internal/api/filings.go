@@ -105,7 +105,7 @@ func (api *API) HandleHealth(w http.ResponseWriter, r *http.Request) {
 // @Tags Filings
 // @Produce json
 // @Security ApiKeyAuth
-// @Success 200 {object} models.ApiResponse{data=models.FilingListResponse}
+// @Success 200 {object} models.ApiSuccessResponse{data=models.FilingListResponse}
 // @Router /filings [get]
 func (api *API) HandleListFilings(w http.ResponseWriter, r *http.Request) {
 	orgID := ""
@@ -169,19 +169,19 @@ func processSandbox(companyNumber string) (models.ApiResponse, int, string) {
 	case "00000005":
 		return models.ApiResponse{
 			Success: true,
-			Data: map[string]interface{}{
-				"request_id": "req-123",
-				"filing_id":  id,
-				"status":     "accepted",
+			Data: models.FilingCreatedResponse{
+				FilingID:    id,
+				Environment: models.EnvSandbox,
+				Status:      "accepted",
 			},
 		}, http.StatusAccepted, id
 	default:
 		return models.ApiResponse{
 			Success: true,
-			Data: map[string]interface{}{
-				"request_id": "req-123",
-				"filing_id":  id,
-				"status":     "submitted",
+			Data: models.FilingCreatedResponse{
+				FilingID:    id,
+				Environment: models.EnvSandbox,
+				Status:      "submitted",
 			},
 		}, http.StatusAccepted, id
 	}
@@ -285,9 +285,8 @@ func resolveEnvironment(r *http.Request, explicit string) string {
 // @Accept json
 // @Produce json
 // @Security ApiKeyAuth
-// @Param Idempotency-Key header string true "Idempotency Key"
-// @Param request body models.WebCT600Request true "CT600 Filing Request"
-// @Success 202 {object} models.ApiResponse
+// @Success 200 {object} models.ApiSuccessResponse{data=models.CT600DryRunResponse} "Dry run (dry_run: true)"
+// @Success 202 {object} models.ApiSuccessResponse{data=models.FilingCreatedResponse} "Submitted (dry_run: false)"
 // @Failure 400 {object} models.ApiResponse
 // @Router /filings/ct600 [post]
 func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
@@ -328,11 +327,11 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 
 		writeJSON(w, http.StatusOK, models.ApiResponse{
 			Success: true,
-			Data: map[string]interface{}{
-				"dry_run":     true,
-				"validation":  "passed",
-				"filing_type": "ct600",
-				"ixbrl":       ixbrlBase64,
+			Data: models.CT600DryRunResponse{
+				DryRun:     true,
+				Validation: "passed",
+				FilingType: "ct600",
+				Ixbrl:      ixbrlBase64,
 			},
 		})
 		return
@@ -459,13 +458,12 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 	if api.HMRCClient != nil && api.Store != nil && repository.Pool != nil {
 		go service.RunPollingCycle(context.Background(), filingID, xmlPayload, api.HMRCClient, api.Store, collectFraudHeaders(r))
 	}
-
 	writeJSON(w, http.StatusAccepted, models.ApiResponse{
 		Success: true,
-		Data: map[string]interface{}{
-			"filing_id":   filingID,
-			"environment": environment,
-			"status":      string(service.StatePending),
+		Data: models.FilingCreatedResponse{
+			FilingID:    filingID,
+			Environment: environment,
+			Status:      string(service.StatePending),
 		},
 	})
 }
@@ -481,9 +479,8 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 // @Accept json
 // @Produce json
 // @Security ApiKeyAuth
-// @Param Idempotency-Key header string true "Idempotency Key"
-// @Param request body models.AccountsRequest true "Companies House Accounts Filing Request"
-// @Success 202 {object} models.ApiResponse
+// @Success 200 {object} models.ApiSuccessResponse{data=models.CHAccountsDryRunResponse} "Dry run (dry_run: true)"
+// @Success 202 {object} models.ApiSuccessResponse{data=models.FilingCreatedResponse} "Submitted (dry_run: false)"
 // @Failure 400 {object} models.ApiResponse
 // @Failure 500 {object} models.ApiResponse
 // @Failure 503 {object} models.ApiResponse
@@ -501,13 +498,12 @@ func (api *API) HandleCreateCHAccounts(w http.ResponseWriter, r *http.Request) {
 	if payload.DryRun {
 		writeJSON(w, http.StatusOK, models.ApiResponse{
 			Success: true,
-			Data: map[string]interface{}{
-				"dry_run":     true,
-				"validation":  "passed",
-				"filing_type": "ch-accounts",
-				"include_pl":  payload.IncludePL,
+			Data: models.CHAccountsDryRunResponse{
+				DryRun:     true,
+				Validation: "passed",
+				FilingType: "ch-accounts",
+				IncludePL:  payload.IncludePL,
 			},
-			RequestID: "req-dryrun-123",
 		})
 		return
 	}
@@ -602,13 +598,12 @@ func (api *API) HandleCreateCHAccounts(w http.ResponseWriter, r *http.Request) {
 			AccountsType:  payload.AccountsType,
 		}, api.CHClient, api.Store)
 	}
-
 	writeJSON(w, http.StatusAccepted, models.ApiResponse{
 		Success: true,
-		Data: map[string]interface{}{
-			"filing_id":   filingID,
-			"environment": environment,
-			"status":      string(service.StatePending),
+		Data: models.FilingCreatedResponse{
+			FilingID:    filingID,
+			Environment: environment,
+			Status:      string(service.StatePending),
 		},
 	})
 }
@@ -620,7 +615,7 @@ func (api *API) HandleCreateCHAccounts(w http.ResponseWriter, r *http.Request) {
 // @Produce json
 // @Security ApiKeyAuth
 // @Param filing_id path string true "Filing ID"
-// @Success 200 {object} models.ApiResponse{data=models.FilingStatusResponse}
+// @Success 200 {object} models.ApiSuccessResponse{data=models.FilingStatusResponse}
 // @Router /filings/{filing_id} [get]
 func (api *API) HandleGetFilingStatus(w http.ResponseWriter, r *http.Request) {
 	filingID := r.PathValue("filing_id")
@@ -659,7 +654,7 @@ func (api *API) HandleGetFilingStatus(w http.ResponseWriter, r *http.Request) {
 // @Produce json
 // @Security ApiKeyAuth
 // @Param filing_id path string true "Filing ID"
-// @Success 200 {object} models.ApiResponse{data=models.DocumentListResponse}
+// @Success 200 {object} models.ApiSuccessResponse{data=models.DocumentListResponse}
 // @Router /filings/{filing_id}/documents [get]
 func (api *API) HandleListDocuments(w http.ResponseWriter, r *http.Request) {
 	filingID := r.PathValue("filing_id")
