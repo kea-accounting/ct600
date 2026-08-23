@@ -64,7 +64,7 @@ func newFilingID(environment string) string {
 // or a machine client presenting an API key.
 type Identity struct {
 	Kind   string // "session" or "api_key"
-	UserID string // WorkOS user ID; session only
+	UserID string // WorkOS user ID; session, or a user-owned API key
 	Email  string // session only
 	OrgID  string
 }
@@ -249,8 +249,10 @@ func ApiKeyMiddleware(workosClient workos.WorkOSClient) func(http.Handler) http.
 				return
 			}
 
-			// Validate key via WorkOS
-			orgID, err := workosClient.ValidateAPIKey(r.Context(), apiKey)
+			// Validate key via WorkOS. The validated record carries the
+			// owner: org-owned keys resolve to the organization, user-owned
+			// keys also carry the WorkOS user they were issued to.
+			keyInfo, err := workosClient.ValidateAPIKey(r.Context(), apiKey)
 			if err != nil {
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(http.StatusUnauthorized)
@@ -258,6 +260,7 @@ func ApiKeyMiddleware(workosClient workos.WorkOSClient) func(http.Handler) http.
 				return
 			}
 
+			orgID := keyInfo.OrganizationID()
 			if orgID == "" {
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(http.StatusForbidden)
@@ -282,7 +285,6 @@ func ApiKeyMiddleware(workosClient workos.WorkOSClient) func(http.Handler) http.
 				w.Write([]byte(`{"success":false,"error":{"code":"insufficient_credits","message":"Organization has no credits metadata"}}`))
 				return
 			}
-
 			credits, err := strconv.Atoi(creditsStr)
 			if err != nil || credits <= 0 {
 				w.Header().Set("Content-Type", "application/json")
@@ -298,7 +300,11 @@ func ApiKeyMiddleware(workosClient workos.WorkOSClient) func(http.Handler) http.
 			isSandbox := strings.Contains(apiKey, "test")
 			ctx := context.WithValue(r.Context(), SandboxContextKey, isSandbox)
 			ctx = context.WithValue(ctx, OrgContextKey, orgID)
-			ctx = context.WithValue(ctx, IdentityContextKey, &Identity{Kind: "api_key", OrgID: orgID})
+			userID := ""
+			if keyInfo.Owner != nil && keyInfo.Owner.Type == "user" {
+				userID = keyInfo.Owner.ID
+			}
+			ctx = context.WithValue(ctx, IdentityContextKey, &Identity{Kind: "api_key", UserID: userID, OrgID: orgID})
 
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})

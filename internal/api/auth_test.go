@@ -212,16 +212,16 @@ func TestIdempotencyMiddleware(t *testing.T) {
 }
 
 type mockWorkOSClient struct {
-	validateAPIKeyFn     func(ctx context.Context, key string) (string, error)
+	validateAPIKeyFn     func(ctx context.Context, key string) (*workos.APIKeyInfo, error)
 	getOrganizationFn    func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error)
 	updateOrganizationFn func(ctx context.Context, orgID, name string) (*workos.OrganizationResponse, error)
 }
 
-func (m *mockWorkOSClient) ValidateAPIKey(ctx context.Context, key string) (string, error) {
+func (m *mockWorkOSClient) ValidateAPIKey(ctx context.Context, key string) (*workos.APIKeyInfo, error) {
 	if m.validateAPIKeyFn != nil {
 		return m.validateAPIKeyFn(ctx, key)
 	}
-	return "", nil
+	return &workos.APIKeyInfo{}, nil
 }
 
 func (m *mockWorkOSClient) GetOrganization(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
@@ -276,7 +276,7 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 		name              string
 		authHeader        string
 		xApiKeyHeader     string
-		validateAPIKeyFn  func(ctx context.Context, key string) (string, error)
+		validateAPIKeyFn  func(ctx context.Context, key string) (*workos.APIKeyInfo, error)
 		getOrganizationFn func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error)
 		expectedStatus    int
 		expectedBody      string
@@ -284,8 +284,8 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 		{
 			name:       "valid api key and organization with sufficient credits",
 			authHeader: "Bearer sk_live_validkey",
-			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
-				return "org_123", nil
+			validateAPIKeyFn: func(ctx context.Context, key string) (*workos.APIKeyInfo, error) {
+				return &workos.APIKeyInfo{Owner: &workos.APIKeyOwner{Type: "organization", ID: "org_123"}}, nil
 			},
 			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
 				return &workos.OrganizationResponse{
@@ -299,8 +299,8 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 		{
 			name:       "valid test api key (sandbox context)",
 			authHeader: "Bearer sk_test_validkey",
-			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
-				return "org_123", nil
+			validateAPIKeyFn: func(ctx context.Context, key string) (*workos.APIKeyInfo, error) {
+				return &workos.APIKeyInfo{Owner: &workos.APIKeyOwner{Type: "organization", ID: "org_123"}}, nil
 			},
 			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
 				return &workos.OrganizationResponse{
@@ -314,8 +314,8 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 		{
 			name:          "valid api key passed via X-API-Key fallback",
 			xApiKeyHeader: "sk_live_validkey",
-			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
-				return "org_123", nil
+			validateAPIKeyFn: func(ctx context.Context, key string) (*workos.APIKeyInfo, error) {
+				return &workos.APIKeyInfo{Owner: &workos.APIKeyOwner{Type: "organization", ID: "org_123"}}, nil
 			},
 			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
 				return &workos.OrganizationResponse{
@@ -329,8 +329,8 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 		{
 			name:       "invalid api key",
 			authHeader: "Bearer sk_invalid",
-			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
-				return "", errors.New("invalid key")
+			validateAPIKeyFn: func(ctx context.Context, key string) (*workos.APIKeyInfo, error) {
+				return nil, errors.New("invalid key")
 			},
 			expectedStatus: http.StatusUnauthorized,
 			expectedBody:   `{"success":false,"error":{"code":"unauthorized","message":"Invalid API Key"}}`,
@@ -338,8 +338,8 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 		{
 			name:       "organization not associated (orgID empty)",
 			authHeader: "Bearer sk_valid_but_no_org",
-			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
-				return "", nil
+			validateAPIKeyFn: func(ctx context.Context, key string) (*workos.APIKeyInfo, error) {
+				return &workos.APIKeyInfo{Owner: &workos.APIKeyOwner{Type: "organization", ID: ""}}, nil
 			},
 			expectedStatus: http.StatusForbidden,
 			expectedBody:   `{"success":false,"error":{"code":"forbidden","message":"API Key is not associated with an organization"}}`,
@@ -347,8 +347,8 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 		{
 			name:       "organization retrieval failed",
 			authHeader: "Bearer sk_valid",
-			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
-				return "org_error", nil
+			validateAPIKeyFn: func(ctx context.Context, key string) (*workos.APIKeyInfo, error) {
+				return &workos.APIKeyInfo{Owner: &workos.APIKeyOwner{Type: "organization", ID: "org_error"}}, nil
 			},
 			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
 				return nil, errors.New("retrieval failed")
@@ -359,8 +359,8 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 		{
 			name:       "organization has no credits metadata",
 			authHeader: "Bearer sk_valid",
-			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
-				return "org_123", nil
+			validateAPIKeyFn: func(ctx context.Context, key string) (*workos.APIKeyInfo, error) {
+				return &workos.APIKeyInfo{Owner: &workos.APIKeyOwner{Type: "organization", ID: "org_123"}}, nil
 			},
 			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
 				return &workos.OrganizationResponse{
@@ -375,8 +375,8 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 		{
 			name:       "organization has zero credits",
 			authHeader: "Bearer sk_valid",
-			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
-				return "org_123", nil
+			validateAPIKeyFn: func(ctx context.Context, key string) (*workos.APIKeyInfo, error) {
+				return &workos.APIKeyInfo{Owner: &workos.APIKeyOwner{Type: "organization", ID: "org_123"}}, nil
 			},
 			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
 				return &workos.OrganizationResponse{
@@ -391,8 +391,8 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 		{
 			name:       "organization has negative credits",
 			authHeader: "Bearer sk_valid",
-			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
-				return "org_123", nil
+			validateAPIKeyFn: func(ctx context.Context, key string) (*workos.APIKeyInfo, error) {
+				return &workos.APIKeyInfo{Owner: &workos.APIKeyOwner{Type: "organization", ID: "org_123"}}, nil
 			},
 			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
 				return &workos.OrganizationResponse{
@@ -407,8 +407,8 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 		{
 			name:       "organization has invalid credits string",
 			authHeader: "Bearer sk_valid",
-			validateAPIKeyFn: func(ctx context.Context, key string) (string, error) {
-				return "org_123", nil
+			validateAPIKeyFn: func(ctx context.Context, key string) (*workos.APIKeyInfo, error) {
+				return &workos.APIKeyInfo{Owner: &workos.APIKeyOwner{Type: "organization", ID: "org_123"}}, nil
 			},
 			getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
 				return &workos.OrganizationResponse{
@@ -452,4 +452,39 @@ func TestApiKeyMiddleware_WorkOS(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestApiKeyMiddleware_UserOwnedKeyCarriesUserID(t *testing.T) {
+	var gotIdentity *Identity
+	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotIdentity = identityFromContext(r)
+		w.WriteHeader(http.StatusOK)
+	})
+
+	mockClient := &mockWorkOSClient{
+		validateAPIKeyFn: func(ctx context.Context, key string) (*workos.APIKeyInfo, error) {
+			return &workos.APIKeyInfo{
+				ID: "key_1",
+				Owner: &workos.APIKeyOwner{
+					Type:           "user",
+					ID:             "user_1",
+					OrganizationID: "org_123",
+				},
+			}, nil
+		},
+		getOrganizationFn: func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error) {
+			return &workos.OrganizationResponse{ID: "org_123", Metadata: map[string]string{"credits": "10"}}, nil
+		},
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/filings", nil)
+	req.Header.Set("Authorization", "Bearer sk_user_key")
+	rr := httptest.NewRecorder()
+
+	ApiKeyMiddleware(mockClient)(nextHandler).ServeHTTP(rr, req)
+
+	require.NotNil(t, gotIdentity)
+	assert.Equal(t, "user_1", gotIdentity.UserID)
+	assert.Equal(t, "org_123", gotIdentity.OrgID)
+	assert.Equal(t, "api_key", gotIdentity.Kind)
 }

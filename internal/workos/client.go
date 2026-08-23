@@ -13,7 +13,7 @@ import (
 
 // WorkOSClient defines the interface for interacting with the WorkOS API.
 type WorkOSClient interface {
-	ValidateAPIKey(ctx context.Context, key string) (string, error)
+	ValidateAPIKey(ctx context.Context, key string) (*APIKeyInfo, error)
 	GetOrganization(ctx context.Context, orgID string) (*OrganizationResponse, error)
 	CreateOrganization(ctx context.Context, name string, metadata map[string]string) (*OrganizationResponse, error)
 	UpdateOrganization(ctx context.Context, orgID, name string) (*OrganizationResponse, error)
@@ -209,23 +209,23 @@ func (c *Client) do(ctx context.Context, method, path string, body interface{}, 
 }
 
 // ValidateAPIKey calls WorkOS to check if the user-provided API key is valid
-// and returns the owning organization ID.
-func (c *Client) ValidateAPIKey(ctx context.Context, key string) (string, error) {
+// and returns the validated key record, which carries its owner (an
+// organization or a user) and organization association.
+func (c *Client) ValidateAPIKey(ctx context.Context, key string) (*APIKeyInfo, error) {
 	var valResp APIKeyValidationResponse
 	err := c.do(ctx, http.MethodPost, "/api_keys/validations", map[string]string{"value": key}, &valResp)
 	if err != nil {
-		return "", fmt.Errorf("unauthorized calling workos validation API: %w", err)
+		return nil, fmt.Errorf("unauthorized calling workos validation API: %w", err)
 	}
 
 	if valResp.APIKey == nil {
-		return "", fmt.Errorf("invalid api key")
+		return nil, fmt.Errorf("invalid api key")
 	}
 
-	orgID := valResp.APIKey.OrganizationID()
-	if orgID == "" {
-		return "", fmt.Errorf("api key is not associated with an organization")
+	if valResp.APIKey.OrganizationID() == "" {
+		return nil, fmt.Errorf("api key is not associated with an organization")
 	}
-	return orgID, nil
+	return valResp.APIKey, nil
 }
 
 // GetOrganization retrieves the organization metadata from WorkOS.

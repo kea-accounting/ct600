@@ -227,7 +227,7 @@ func collectFraudHeaders(r *http.Request) http.Header {
 	if port := portOnly(host); port != "" {
 		h.Set("Gov-Client-Public-Port", "port="+port)
 	}
-	if id := identityFromContext(r); id != nil && id.Kind == "session" && id.UserID != "" {
+	if id := identityFromContext(r); id != nil && id.UserID != "" {
 		h.Set("Gov-Client-User-Ids", "os="+id.UserID)
 	}
 	return h

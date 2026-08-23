@@ -35,9 +35,12 @@ import (
 // @description **Filing flow.** 1) Preview with `"dry_run": true` and review the document. 2) POST again with `"dry_run": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries): returns 202 with a `filing_id`, and the filing is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED` — the destination's outcome is carried in `hmrc_status` (ct600) or `ch_status` / `ch_submission_number` (ch-accounts).
 // @description
 // @description **Environments.** Keys containing "test" file to the test environment; other keys file live. `POST /filings/ct600` accepts an explicit `"environment": "sandbox" | "live"` per filing and requires `"confirmation": "FILE_LIVE"` to go live. `POST /filings/ch-accounts` takes the same environment field and requires `"confirmation": "FILE_CH_LIVE"` to go live.
+// @description
+// @description **Authentication.** Every filing endpoint requires a Kea API key. Create one in the web app under API keys (it is issued and stored by WorkOS, shown once at creation). Send it on every request in the `Authorization` header (`Authorization: Bearer <key>`) or as `X-API-Key: <key>`. The key identifies your organization — filings, filing status, and documents are scoped to it, and each submission consumes organization credits. Keys containing "test" route to the HMRC sandbox environment.
 // @host ct600.tallstreet.com
-// @BasePath /api/v1
+// @securityDefinitions.apikey ApiKeyAuth
 // @in header
+// @name Authorization
 func main() {
 	envload.LoadDotEnv()
 

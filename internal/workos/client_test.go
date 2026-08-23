@@ -41,9 +41,9 @@ func TestClient_ValidateAPIKey(t *testing.T) {
 		})
 
 		client := NewClient("my-secret-key", "", server.URL, "")
-		orgID, err := client.ValidateAPIKey(context.Background(), "user-key-123")
+		info, err := client.ValidateAPIKey(context.Background(), "user-key-123")
 		require.NoError(t, err)
-		assert.Equal(t, "org_abc", orgID)
+		assert.Equal(t, "org_abc", info.OrganizationID())
 	})
 
 	t.Run("successful validation with owner nesting", func(t *testing.T) {
@@ -59,9 +59,10 @@ func TestClient_ValidateAPIKey(t *testing.T) {
 		})
 
 		client := NewClient("my-secret-key", "", server.URL, "")
-		orgID, err := client.ValidateAPIKey(context.Background(), "user-key-123")
+		info, err := client.ValidateAPIKey(context.Background(), "user-key-123")
 		require.NoError(t, err)
-		assert.Equal(t, "org_owner", orgID)
+		assert.Equal(t, "org_owner", info.OrganizationID())
+		assert.Equal(t, "organization", info.Owner.Type)
 	})
 
 	t.Run("user-owned key resolves organization_id from owner", func(t *testing.T) {
@@ -76,9 +77,11 @@ func TestClient_ValidateAPIKey(t *testing.T) {
 		})
 
 		client := NewClient("my-secret-key", "", server.URL, "")
-		orgID, err := client.ValidateAPIKey(context.Background(), "user-key-123")
+		info, err := client.ValidateAPIKey(context.Background(), "user-key-123")
 		require.NoError(t, err)
-		assert.Equal(t, "org_user", orgID)
+		assert.Equal(t, "org_user", info.OrganizationID())
+		assert.Equal(t, "user", info.Owner.Type)
+		assert.Equal(t, "user_1", info.Owner.ID)
 	})
 
 	t.Run("non-200 status", func(t *testing.T) {

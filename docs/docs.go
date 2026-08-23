@@ -2073,6 +2073,13 @@ const docTemplate = `{
                 }
             }
         }
+    },
+    "securityDefinitions": {
+        "ApiKeyAuth": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header"
+        }
     }
 }`
 
@@ -2080,10 +2087,10 @@ const docTemplate = `{
 var SwaggerInfo = &swag.Spec{
 	Version:          "2.0.0",
 	Host:             "ct600.tallstreet.com",
-	BasePath:         "/api/v1",
+	BasePath:         "",
 	Schemes:          []string{},
 	Title:            "Kea API",
-	Description:      "Kea prepares and submits UK company tax returns and statutory accounts:\n\n| Endpoint | Purpose | Produces |\n| --- | --- | --- |\n| `POST /filings/ct600` | **Submit** — the annual filing to HMRC | Combined iXBRL document: statutory accounts + tax computations + CT600 form |\n| `POST /filings/ch-accounts` | **Submit** — the annual accounts to Companies House | iXBRL accounts report: balance sheet always, profit and loss when `include_pl` is true |\n\n**HMRC submissions go through `POST /filings/ct600`** — accounts and return in one filing; preview it with `\"dry_run\": true`. **Companies House submissions go through `POST /filings/ch-accounts`**, which requires Companies House presenter credentials to be configured on the server.\n\n**Preview before filing.** Every endpoint accepts `\"dry_run\": true`: nothing is transmitted. ct600 returns the full rendered iXBRL document in `data.ixbrl` (base64 XHTML) — exactly what HMRC would receive. The ch-accounts dry run returns a validation acknowledgement only.\n\n**Filing flow.** 1) Preview with `\"dry_run\": true` and review the document. 2) POST again with `\"dry_run\": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries): returns 202 with a `filing_id`, and the filing is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED` — the destination's outcome is carried in `hmrc_status` (ct600) or `ch_status` / `ch_submission_number` (ch-accounts).\n\n**Environments.** Keys containing \"test\" file to the test environment; other keys file live. `POST /filings/ct600` accepts an explicit `\"environment\": \"sandbox\" | \"live\"` per filing and requires `\"confirmation\": \"FILE_LIVE\"` to go live. `POST /filings/ch-accounts` takes the same environment field and requires `\"confirmation\": \"FILE_CH_LIVE\"` to go live.",
+	Description:      "Kea prepares and submits UK company tax returns and statutory accounts:\n\n| Endpoint | Purpose | Produces |\n| --- | --- | --- |\n| `POST /filings/ct600` | **Submit** — the annual filing to HMRC | Combined iXBRL document: statutory accounts + tax computations + CT600 form |\n| `POST /filings/ch-accounts` | **Submit** — the annual accounts to Companies House | iXBRL accounts report: balance sheet always, profit and loss when `include_pl` is true |\n\n**HMRC submissions go through `POST /filings/ct600`** — accounts and return in one filing; preview it with `\"dry_run\": true`. **Companies House submissions go through `POST /filings/ch-accounts`**, which requires Companies House presenter credentials to be configured on the server.\n\n**Preview before filing.** Every endpoint accepts `\"dry_run\": true`: nothing is transmitted. ct600 returns the full rendered iXBRL document in `data.ixbrl` (base64 XHTML) — exactly what HMRC would receive. The ch-accounts dry run returns a validation acknowledgement only.\n\n**Filing flow.** 1) Preview with `\"dry_run\": true` and review the document. 2) POST again with `\"dry_run\": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries): returns 202 with a `filing_id`, and the filing is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED` — the destination's outcome is carried in `hmrc_status` (ct600) or `ch_status` / `ch_submission_number` (ch-accounts).\n\n**Environments.** Keys containing \"test\" file to the test environment; other keys file live. `POST /filings/ct600` accepts an explicit `\"environment\": \"sandbox\" | \"live\"` per filing and requires `\"confirmation\": \"FILE_LIVE\"` to go live. `POST /filings/ch-accounts` takes the same environment field and requires `\"confirmation\": \"FILE_CH_LIVE\"` to go live.\n\n**Authentication.** Every filing endpoint requires a Kea API key. Create one in the web app under API keys (it is issued and stored by WorkOS, shown once at creation). Send it on every request in the `Authorization` header (`Authorization: Bearer <key>`) or as `X-API-Key: <key>`. The key identifies your organization — filings, filing status, and documents are scoped to it, and each submission consumes organization credits. Keys containing \"test\" route to the HMRC sandbox environment.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",
