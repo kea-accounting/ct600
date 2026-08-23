@@ -273,8 +273,13 @@ func resolveEnvironment(r *http.Request, explicit string) string {
 
 // HandleCreateCT600 godoc
 // @Summary Create CT600 Filing
-// @Description Create a new CT600 tax return filing. Web callers add
-// @Description company_id, environment and (for live) confirmation fields.
+// @Description Submit a Company Tax return (CT600) together with the company's statutory accounts to HMRC — the endpoint for a company's annual filing. One combined iXBRL document (accounts, tax computations and the CT600 form) is rendered from the request and transmitted over the HMRC Government Gateway.
+// @Description
+// @Description Preview first: set "dry_run": true. The return is rendered exactly as it would be filed but nothing is transmitted; the response carries the full iXBRL document in data.ixbrl (base64 XHTML) for review. No Idempotency-Key is needed for dry runs.
+// @Description
+// @Description Submit: set "dry_run": false (or omit it) and send an Idempotency-Key header (a fresh UUID per attempt; reuse it on retries). Returns 202 with a filing_id; transmission happens asynchronously. Poll GET /filings/{filing_id} until status is ACCEPTED or REJECTED.
+// @Description
+// @Description environment selects the target gateway ("sandbox" or "live"); it defaults from the API key (keys containing "test" are sandbox). Live filings require "confirmation": "FILE_LIVE". Web callers also send company_id to file against a saved company; company_number must match it.
 // @Tags Filings
 // @Accept json
 // @Produce json
@@ -466,7 +471,11 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 
 // HandleCreateAccounts godoc
 // @Summary Create Accounts Filing
-// @Description Create a new Accounts filing.
+// @Description Produce the statutory accounts combined with the tax computations as a single rendered document — the accounts half of the annual filing, without the CT600 form and with no transmission in this version. The document is returned inline in data.html. For the complete annual filing to HMRC (accounts + CT600, actually transmitted), use POST /filings/ct600.
+// @Description
+// @Description dry_run true validates the request without rendering anything; it returns a validation acknowledgement only. To preview the fully rendered document, call POST /filings/ct600 with "dry_run": true, which returns the iXBRL document in data.ixbrl (base64 XHTML).
+// @Description
+// @Description Send an Idempotency-Key header with every request.
 // @Tags Filings
 // @Accept json
 // @Produce json
@@ -553,9 +562,11 @@ func (api *API) HandleCreateAccounts(w http.ResponseWriter, r *http.Request) {
 
 // HandleCreateCHAccounts godoc
 // @Summary Create Companies House Accounts Filing
-// @Description Create a new Companies House accounts filing. Renders the accounts
-// report (Balance Sheet always included; P&L included when include_pl is true).
-// No CT600 return is generated.
+// @Description Produce the Companies House accounts report — the document a company files at Companies House alongside its HMRC return. The balance sheet is always included; the profit and loss section is included when include_pl is true. No CT600 return is generated and no transmission occurs in this version: the document is returned inline in data.html.
+// @Description
+// @Description dry_run true validates the request without rendering anything; it returns a validation acknowledgement only (with filing_type "ch-accounts").
+// @Description
+// @Description Send an Idempotency-Key header with every request.
 // @Tags Filings
 // @Accept json
 // @Produce json

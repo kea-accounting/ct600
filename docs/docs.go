@@ -59,7 +59,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Create a new Accounts filing.",
+                "description": "Produce the statutory accounts combined with the tax computations as a single rendered document — the accounts half of the annual filing, without the CT600 form and with no transmission in this version. The document is returned inline in data.html. For the complete annual filing to HMRC (accounts + CT600, actually transmitted), use POST /filings/ct600.\n\ndry_run true validates the request without rendering anything; it returns a validation acknowledgement only. To preview the fully rendered document, call POST /filings/ct600 with \"dry_run\": true, which returns the iXBRL document in data.ixbrl (base64 XHTML).\n\nSend an Idempotency-Key header with every request.",
                 "consumes": [
                     "application/json"
                 ],
@@ -117,7 +117,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Create a new Companies House accounts filing. Renders the accounts",
+                "description": "Produce the Companies House accounts report — the document a company files at Companies House alongside its HMRC return. The balance sheet is always included; the profit and loss section is included when include_pl is true. No CT600 return is generated and no transmission occurs in this version: the document is returned inline in data.html.\n\ndry_run true validates the request without rendering anything; it returns a validation acknowledgement only (with filing_type \"ch-accounts\").\n\nSend an Idempotency-Key header with every request.",
                 "consumes": [
                     "application/json"
                 ],
@@ -175,7 +175,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Create a new CT600 tax return filing. Web callers add\ncompany_id, environment and (for live) confirmation fields.",
+                "description": "Submit a Company Tax return (CT600) together with the company's statutory accounts to HMRC — the endpoint for a company's annual filing. One combined iXBRL document (accounts, tax computations and the CT600 form) is rendered from the request and transmitted over the HMRC Government Gateway.\n\nPreview first: set \"dry_run\": true. The return is rendered exactly as it would be filed but nothing is transmitted; the response carries the full iXBRL document in data.ixbrl (base64 XHTML) for review. No Idempotency-Key is needed for dry runs.\n\nSubmit: set \"dry_run\": false (or omit it) and send an Idempotency-Key header (a fresh UUID per attempt; reuse it on retries). Returns 202 with a filing_id; transmission happens asynchronously. Poll GET /filings/{filing_id} until status is ACCEPTED or REJECTED.\n\nenvironment selects the target gateway (\"sandbox\" or \"live\"); it defaults from the API key (keys containing \"test\" are sandbox). Live filings require \"confirmation\": \"FILE_LIVE\". Web callers also send company_id to file against a saved company; company_number must match it.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2128,7 +2128,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/api/v1",
 	Schemes:          []string{},
 	Title:            "Kea API",
-	Description:      "API for filing CT600 and Accounts.",
+	Description:      "Kea files UK company tax returns and statutory accounts. Three POST endpoints create filings; each produces a different document for a different destination:\n\n| Endpoint | Produces | Destination |\n| --- | --- | --- |\n| `POST /filings/ct600` | Combined iXBRL document: statutory accounts + tax computations + CT600 form | HMRC (Government Gateway) |\n| `POST /filings/accounts` | Combined statutory accounts + tax computations document (no CT600 form) | HMRC |\n| `POST /filings/ch-accounts` | Companies House accounts report (balance sheet always; profit and loss when `include_pl` is true) | Companies House |\n\n**Which endpoint for annual accounts?** A company filing its annual accounts together with its Company Tax return — the usual annual filing — uses `POST /filings/ct600`. The standalone accounts endpoints produce the accounts documents on their own.\n\n**Preview before filing.** Every filing endpoint accepts `\"dry_run\": true` in the request body: the request is processed but nothing is transmitted. `POST /filings/ct600` returns the full rendered iXBRL document in `data.ixbrl` (base64-encoded XHTML) — exactly what HMRC would receive. The accounts and ch-accounts dry runs return a validation acknowledgement only.\n\n**Filing flow (CT600).** 1) `POST /filings/ct600` with `\"dry_run\": true` and review the returned document. 2) POST again with `\"dry_run\": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries) to submit: returns 202 with a `filing_id`, and the return is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED`.\n\n**Environments.** Keys containing \"test\" file to the HMRC test gateway; other keys file live. `POST /filings/ct600` additionally accepts an explicit `\"environment\": \"sandbox\" | \"live\"` per filing, and live filings require `\"confirmation\": \"FILE_LIVE\"` to guard against accidental real submissions.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

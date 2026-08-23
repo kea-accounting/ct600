@@ -20,7 +20,21 @@ import (
 
 // @title Kea API
 // @version 2.0.0
-// @description API for filing CT600 and Accounts.
+// @description Kea files UK company tax returns and statutory accounts. Three POST endpoints create filings; each produces a different document for a different destination:
+// @description
+// @description | Endpoint | Produces | Destination |
+// @description | --- | --- | --- |
+// @description | `POST /filings/ct600` | Combined iXBRL document: statutory accounts + tax computations + CT600 form | HMRC (Government Gateway) |
+// @description | `POST /filings/accounts` | Combined statutory accounts + tax computations document (no CT600 form) | HMRC |
+// @description | `POST /filings/ch-accounts` | Companies House accounts report (balance sheet always; profit and loss when `include_pl` is true) | Companies House |
+// @description
+// @description **Which endpoint for annual accounts?** A company filing its annual accounts together with its Company Tax return — the usual annual filing — uses `POST /filings/ct600`. The standalone accounts endpoints produce the accounts documents on their own.
+// @description
+// @description **Preview before filing.** Every filing endpoint accepts `"dry_run": true` in the request body: the request is processed but nothing is transmitted. `POST /filings/ct600` returns the full rendered iXBRL document in `data.ixbrl` (base64-encoded XHTML) — exactly what HMRC would receive. The accounts and ch-accounts dry runs return a validation acknowledgement only.
+// @description
+// @description **Filing flow (CT600).** 1) `POST /filings/ct600` with `"dry_run": true` and review the returned document. 2) POST again with `"dry_run": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries) to submit: returns 202 with a `filing_id`, and the return is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED`.
+// @description
+// @description **Environments.** Keys containing "test" file to the HMRC test gateway; other keys file live. `POST /filings/ct600` additionally accepts an explicit `"environment": "sandbox" | "live"` per filing, and live filings require `"confirmation": "FILE_LIVE"` to guard against accidental real submissions.
 // @host ct600.tallstreet.com
 // @BasePath /api/v1
 // @in header
