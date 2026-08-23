@@ -38,6 +38,8 @@ import (
 // @description
 // @description **Authentication.** Every filing endpoint requires a Kea API key. Create one in the web app under API keys (it is issued and stored by WorkOS, shown once at creation). Send it on every request in the `Authorization` header (`Authorization: Bearer <key>`) or as `X-API-Key: <key>`. The key identifies your organization — filings, filing status, and documents are scoped to it, and each submission consumes organization credits. Keys containing "test" route to the HMRC sandbox environment.
 // @host ct600.tallstreet.com
+// @BasePath /api/v1
+// @schemes https
 // @securityDefinitions.apikey ApiKeyAuth
 // @in header
 // @name Authorization

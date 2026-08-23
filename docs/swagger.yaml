@@ -1,3 +1,4 @@
+basePath: /api/v1
 definitions:
   internal_api.PrefillPeriod:
     properties:
@@ -426,6 +427,8 @@ paths:
       summary: Fetch Prefill Data
       tags:
       - Prefill
+schemes:
+- https
 securityDefinitions:
   ApiKeyAuth:
     in: header
