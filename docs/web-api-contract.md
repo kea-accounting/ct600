@@ -16,7 +16,7 @@ Auth: httpOnly cookie session (`kea_session`). 401 on any protected route withou
 |---|---|---|
 | GET | `/auth/login?screen_hint=sign-in\|sign-up` | Browser navigation (not fetch). 302 → WorkOS hosted AuthKit. |
 | GET | `/auth/callback` | Backend-only. Ends with 302 → `/` on success, `/login?error=auth_failed` on failure. |
-| GET | `/auth/me` | `data: {user: {id, email, first_name, last_name}, organization: {id, name}}`. 401 when signed out. |
+| GET | `/auth/me` | `data: {user: {id, email, first_name, last_name}, organization: {id}}`. Names may be empty strings when WorkOS has no profile name. 401 when signed out. |
 | POST | `/auth/logout` | Ends session. `data: {}`. |
 
 ## Companies

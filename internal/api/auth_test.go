@@ -218,8 +218,9 @@ func TestIdempotencyMiddleware(t *testing.T) {
 }
 
 type mockWorkOSClient struct {
-	validateAPIKeyFn  func(ctx context.Context, key string) (string, error)
-	getOrganizationFn func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error)
+	validateAPIKeyFn     func(ctx context.Context, key string) (string, error)
+	getOrganizationFn    func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error)
+	updateOrganizationFn func(ctx context.Context, orgID, name string) (*workos.OrganizationResponse, error)
 }
 
 func (m *mockWorkOSClient) ValidateAPIKey(ctx context.Context, key string) (string, error) {
@@ -238,6 +239,13 @@ func (m *mockWorkOSClient) GetOrganization(ctx context.Context, orgID string) (*
 
 func (m *mockWorkOSClient) CreateOrganization(ctx context.Context, name string, metadata map[string]string) (*workos.OrganizationResponse, error) {
 	return &workos.OrganizationResponse{ID: "org_new", Name: name, Metadata: metadata}, nil
+}
+
+func (m *mockWorkOSClient) UpdateOrganization(ctx context.Context, orgID, name string) (*workos.OrganizationResponse, error) {
+	if m.updateOrganizationFn != nil {
+		return m.updateOrganizationFn(ctx, orgID, name)
+	}
+	return &workos.OrganizationResponse{ID: orgID, Name: name}, nil
 }
 
 func (m *mockWorkOSClient) CreateOrganizationMembership(ctx context.Context, userID, orgID string) error {

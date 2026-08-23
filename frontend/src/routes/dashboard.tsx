@@ -64,9 +64,8 @@ export function DashboardPage() {
       <section className="from-primary/95 via-primary to-primary/80 dark:from-primary dark:via-primary/90 dark:to-primary/70 relative overflow-hidden rounded-2xl bg-gradient-to-br px-6 py-8 text-white sm:px-8 sm:py-10">
         <LandmarkIcon className="absolute -right-6 -bottom-10 size-56 rotate-12 opacity-[0.07]" />
         <div className="relative max-w-2xl">
-          <p className="text-sm/6 font-medium text-white/70">{me?.organization.name}</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">
-            {me ? `Welcome back, ${me.user.first_name}` : 'Welcome back'}
+            {me?.user.first_name ? `Welcome back, ${me.user.first_name}` : 'Welcome back'}
           </h1>
           <p className="mt-2 text-sm/6 text-white/70 sm:text-base">
             Prepare, review and submit Company Tax Returns to HMRC — all in one place.

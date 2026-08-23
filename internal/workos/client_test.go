@@ -291,6 +291,24 @@ func TestClient_ListUserMemberships(t *testing.T) {
 	assert.Equal(t, "org_existing", memberships[0].OrganizationID)
 }
 
+func TestClient_UpdateOrganization(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/organizations/org_1", r.URL.Path)
+		assert.Equal(t, http.MethodPatch, r.Method)
+		var body map[string]string
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+		assert.Equal(t, "Gary T", body["name"])
+		_, _ = w.Write([]byte(`{"id": "org_1", "name": "Gary T", "metadata": {"credits": "100"}}`))
+	}))
+	defer server.Close()
+
+	client := NewClient("my-secret-key", "", server.URL, "")
+	org, err := client.UpdateOrganization(context.Background(), "org_1", "Gary T")
+	require.NoError(t, err)
+	assert.Equal(t, "Gary T", org.Name)
+	assert.Equal(t, map[string]string{"credits": "100"}, org.Metadata)
+}
+
 func TestAPIKeyInfo_OrganizationID(t *testing.T) {
 	t.Run("org owner wins over legacy field", func(t *testing.T) {
 		k := &APIKeyInfo{Owner: &APIKeyOwner{Type: "organization", ID: "org_owner"}, LegacyOrgID: "org_legacy"}

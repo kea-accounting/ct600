@@ -57,8 +57,13 @@ function NavLink({
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { data } = useQuery(authMeOptions)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const displayName = data
+    ? `${data.user.first_name} ${data.user.last_name}`.trim() || data.user.email
+    : ''
   const initials = data
-    ? `${data.user.first_name?.[0] ?? ''}${data.user.last_name?.[0] ?? ''}`.toUpperCase() || '?'
+    ? (`${data.user.first_name?.[0] ?? ''}${data.user.last_name?.[0] ?? ''}` ||
+        displayName[0] ||
+        '?').toUpperCase()
     : ''
 
   const handleLogout = async () => {
@@ -93,7 +98,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {data ? (
               <>
                 <span className="hidden text-sm text-muted-foreground sm:inline">
-                  {data.organization.name}
+                  {displayName}
                 </span>
                 <DropdownMenu>
                   <DropdownMenuTrigger
@@ -104,7 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">
                     <DropdownMenuLabel>
-                      <p className="font-medium">{`${data.user.first_name} ${data.user.last_name}`}</p>
+                      <p className="font-medium">{displayName}</p>
                       <p className="text-muted-foreground truncate text-xs font-normal">
                         {data.user.email}
                       </p>

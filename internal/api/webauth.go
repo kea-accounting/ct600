@@ -4,6 +4,7 @@ import (
 	"crypto/subtle"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"kea-api/internal/workos"
@@ -130,10 +131,15 @@ func (api *API) HandleAuthCallback(w http.ResponseWriter, r *http.Request) {
 			orgID = memberships[0].OrganizationID
 		}
 	}
+	orgName := strings.TrimSpace(auth.User.FirstName + " " + auth.User.LastName)
+	if orgName == "" {
+		orgName = auth.User.Email
+	}
 	if orgID == "" {
-		// First sign-in: provision a dedicated organization with starter
-		// credits so API-key usage gating has something to check.
-		org, err := api.AuthKit.CreateOrganization(r.Context(), "Org for "+auth.User.Email, map[string]string{"credits": "100"})
+		// First sign-in: provision a dedicated organization named after the
+		// user, with starter credits so API-key usage gating has something to
+		// check.
+		org, err := api.AuthKit.CreateOrganization(r.Context(), orgName, map[string]string{"credits": "100"})
 		if err != nil {
 			log.Printf("auth callback: creating organization failed: %v", err)
 			fail()
@@ -145,6 +151,15 @@ func (api *API) HandleAuthCallback(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		orgID = org.ID
+	} else if api.WorkOSClient != nil {
+		// Heal organizations provisioned before names were known (placeholder
+		// "Org for <email>" or bare email). Cosmetic; never block sign-in.
+		if org, err := api.WorkOSClient.GetOrganization(r.Context(), orgID); err == nil &&
+			(strings.HasPrefix(org.Name, "Org for ") || org.Name == auth.User.Email) {
+			if _, err := api.WorkOSClient.UpdateOrganization(r.Context(), orgID, orgName); err != nil {
+				log.Printf("auth callback: renaming organization %s failed: %v", orgID, err)
+			}
+		}
 	}
 
 	setSessionCookies(w, auth)
@@ -186,21 +201,22 @@ func (api *API) HandleAuthMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	orgName := ""
-	if api.WorkOSClient != nil && id.OrgID != "" {
-		if org, err := api.WorkOSClient.GetOrganization(r.Context(), id.OrgID); err == nil {
-			orgName = org.Name
+	firstName, lastName := "", ""
+	if api.AuthKit != nil && id.UserID != "" {
+		if user, err := api.AuthKit.GetUser(r.Context(), id.UserID); err == nil {
+			firstName, lastName = user.FirstName, user.LastName
 		}
 	}
 
 	writeJSON(w, http.StatusOK, okResponse(map[string]interface{}{
 		"user": map[string]string{
-			"id":    id.UserID,
-			"email": id.Email,
+			"id":         id.UserID,
+			"email":      id.Email,
+			"first_name": firstName,
+			"last_name":  lastName,
 		},
 		"organization": map[string]string{
-			"id":   id.OrgID,
-			"name": orgName,
+			"id": id.OrgID,
 		},
 	}))
 }

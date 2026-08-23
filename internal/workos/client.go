@@ -16,6 +16,7 @@ type WorkOSClient interface {
 	ValidateAPIKey(ctx context.Context, key string) (string, error)
 	GetOrganization(ctx context.Context, orgID string) (*OrganizationResponse, error)
 	CreateOrganization(ctx context.Context, name string, metadata map[string]string) (*OrganizationResponse, error)
+	UpdateOrganization(ctx context.Context, orgID, name string) (*OrganizationResponse, error)
 	CreateOrganizationMembership(ctx context.Context, userID, orgID string) error
 	ListUserMemberships(ctx context.Context, userID string) ([]OrganizationMembership, error)
 	CreateAPIKey(ctx context.Context, orgID, name string) (*APIKeyCreateResponse, error)
@@ -245,6 +246,16 @@ func (c *Client) CreateOrganization(ctx context.Context, name string, metadata m
 	}
 	var org OrganizationResponse
 	if err := c.do(ctx, http.MethodPost, "/organizations", body, &org); err != nil {
+		return nil, err
+	}
+	return &org, nil
+}
+
+// UpdateOrganization changes mutable organization fields; currently only the
+// display name.
+func (c *Client) UpdateOrganization(ctx context.Context, orgID, name string) (*OrganizationResponse, error) {
+	var org OrganizationResponse
+	if err := c.do(ctx, http.MethodPatch, "/organizations/"+orgID, map[string]string{"name": name}, &org); err != nil {
 		return nil, err
 	}
 	return &org, nil
