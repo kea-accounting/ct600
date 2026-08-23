@@ -99,7 +99,6 @@ func (v *SessionValidator) refreshKeys() error {
 // Validate parses and validates an AuthKit access token, returning its claims.
 func (v *SessionValidator) Validate(tokenString string) (*SessionClaims, error) {
 	token, err := jwt.Parse(tokenString, v.keyfunc,
-		jwt.WithIssuer("https://api.workos.com"),
 		jwt.WithExpirationRequired(),
 	)
 	if err != nil {
@@ -112,6 +111,12 @@ func (v *SessionValidator) Validate(tokenString string) (*SessionClaims, error) 
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if !ok {
 		return nil, fmt.Errorf("unexpected claims format")
+	}
+	// Current AuthKit tokens are issued as <apiURL>/user_management/<clientID>;
+	// older ones carry the bare API origin.
+	iss, _ := claims["iss"].(string)
+	if iss != v.apiURL+"/user_management/"+v.clientID && iss != v.apiURL {
+		return nil, fmt.Errorf("unexpected token issuer %q", iss)
 	}
 	sc := &SessionClaims{}
 	sc.UserID, _ = claims["sub"].(string)
