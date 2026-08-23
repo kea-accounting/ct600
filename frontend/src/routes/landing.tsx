@@ -100,8 +100,12 @@ export function LandingPage() {
         <div className="from-primary/95 via-primary to-primary/80 absolute inset-0 bg-gradient-to-br" />
         <LandmarkIcon className="absolute -right-16 -bottom-24 size-96 rotate-12 text-white opacity-[0.06]" />
         <div className="relative mx-auto max-w-3xl px-4 py-20 text-center sm:py-28">
-          <p className="text-sm font-medium tracking-wide text-white/70 uppercase">
-            Corporation Tax, sorted
+          <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-sm font-medium text-white">
+            <span className="size-2 animate-pulse rounded-full bg-emerald-300" aria-hidden="true" />
+            Free filing for a limited time
+          </p>
+          <p className="mt-3 text-sm font-medium tracking-wide text-white/70 uppercase">
+            HMRC retired their free Company Tax Return service — we're stepping in
           </p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
             The straightforward way to file your Company Tax Return
@@ -202,7 +206,8 @@ export function LandingPage() {
             Ready to file your next return?
           </h2>
           <p className="text-muted-foreground mx-auto mt-2 max-w-md text-sm/6">
-            Create an account and have a sandbox-tested CT600 ready for HMRC this afternoon.
+            With HMRC's free filing service retired, we're offering filing free for a limited
+            time. Create an account and have a sandbox-tested CT600 ready this afternoon.
           </p>
           <a
             href="/auth/login?screen_hint=sign-up"
