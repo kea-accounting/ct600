@@ -6,6 +6,7 @@ import {
   ChevronRightIcon,
   EyeIcon,
   LoaderCircleIcon,
+  PrinterIcon,
   SendIcon,
   ShieldAlertIcon,
 } from 'lucide-react'
@@ -367,6 +368,7 @@ export function NewFilingPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const previewFrameRef = useRef<HTMLIFrameElement | null>(null)
   const [issues, setIssues] = useState<FieldIssue[]>([])
   const [warnings, setWarnings] = useState<FieldIssue[]>([])
   const [validatedSignature, setValidatedSignature] = useState<string | null>(null)
@@ -1326,13 +1328,27 @@ export function NewFilingPage() {
           <DialogHeader>
             <DialogTitle>Filing preview</DialogTitle>
             <DialogDescription>
-              Generated iXBRL — exactly what will be submitted to HMRC. Open the browser zoom
-              (⌘/Ctrl +) if you want the document larger still.
+              Generated iXBRL — exactly what will be submitted to HMRC. Use Print for a
+              paper copy; the document carries its own A4 page breaks.
             </DialogDescription>
+            <Button
+              variant="outline"
+              size="sm"
+              className="absolute top-4 right-12"
+              onClick={() => {
+                // The embedded document's @page rules (A4, page-break-before)
+                // drive the printed layout, so print the frame directly.
+                previewFrameRef.current?.contentWindow?.print()
+              }}
+            >
+              <PrinterIcon />
+              Print
+            </Button>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-hidden rounded-md border bg-white shadow-sm">
             {(previewUrl !== null || previewHtml !== null) && (
               <iframe
+                ref={previewFrameRef}
                 title="Filing preview"
                 sandbox={previewUrl !== null ? 'allow-same-origin' : ''}
                 src={previewUrl ?? undefined}
