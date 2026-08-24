@@ -255,11 +255,21 @@ interface CtFieldRowProps {
   onFlag: (path: string, checked: boolean) => void
 }
 
+/** Official CT600 box number rendered as a compact dark badge. */
+function BoxTag({ box }: { box: string }) {
+  return (
+    <span
+      title={`CT600 box ${box}`}
+      className="bg-primary text-primary-foreground ml-1.5 inline-flex translate-y-[-1px] items-center rounded px-1.5 py-0.5 align-middle font-mono text-[10px] leading-none font-medium"
+    >
+      {box}
+    </span>
+  )
+}
+
 function CtFieldRow({ field, values, flags, onValue, onFlag }: CtFieldRowProps) {
   const id = `ct600-${field.path}`
-  const boxTag = field.box ? (
-    <span className="text-muted-foreground ml-1 font-normal">box {field.box}</span>
-  ) : null
+  const boxTag = field.box ? <BoxTag box={field.box} /> : null
 
   if (field.type === 'bool') {
     return (
@@ -284,7 +294,7 @@ function CtFieldRow({ field, values, flags, onValue, onFlag }: CtFieldRowProps) 
 
   return (
     <div className="grid content-start gap-1.5">
-      <Label htmlFor={id} className="text-sm font-medium">
+      <Label htmlFor={id} className="min-h-10 text-sm leading-5 font-medium">
         {field.label}
         {boxTag}
       </Label>
@@ -899,8 +909,8 @@ export function NewFilingPage() {
                         }
                       />
                       <span className="font-medium">
-                        {page.label}{' '}
-                        <span className="text-muted-foreground font-normal">(box {page.box})</span>
+                        {page.label}
+                        <BoxTag box={page.box} />
                       </span>
                     </label>
                   )
@@ -978,8 +988,9 @@ export function NewFilingPage() {
           />
         ))}
         <div className="grid content-start gap-1.5">
-          <Label htmlFor="ct600-declaration.date" className="text-sm font-medium">
-            Declaration date <span className="text-muted-foreground font-normal">box 980</span>
+          <Label htmlFor="ct600-declaration.date" className="min-h-10 text-sm leading-5 font-medium">
+            Declaration date
+            <BoxTag box="980" />
           </Label>
           <Input
             id="ct600-declaration.date"
