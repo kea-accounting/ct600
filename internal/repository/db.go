@@ -72,9 +72,7 @@ var schemaStatements = []string{
 		period_end DATE,
 		status VARCHAR(50) NOT NULL,
 		hmrc_status VARCHAR(50),
-		ch_status VARCHAR(50),
 		hmrc_correlation_id VARCHAR(255),
-		ch_submission_number VARCHAR(255),
 		created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
 		updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 	)`,
@@ -110,34 +108,32 @@ type CompanyRecord struct {
 
 // FilingRecord is the persisted form of a filing.
 type FilingRecord struct {
-	FilingID           string
-	FilingType         string
-	OrgID              string
-	CompanyID          string
-	CompanyNumber      string
-	CompanyName        string
-	UTR                string
-	PeriodEnd          string
-	Environment        string
-	Status             string
-	HMRCStatus         string
-	HMRCCorrelationID  string
-	CHStatus           string
-	CHSubmissionNumber string
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
+	FilingID          string
+	FilingType        string
+	OrgID             string
+	CompanyID         string
+	CompanyNumber     string
+	CompanyName       string
+	UTR               string
+	PeriodEnd         string
+	Environment       string
+	Status            string
+	HMRCStatus        string
+	HMRCCorrelationID string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
 }
 
 const filingColumns = `filing_id, type, org_id, company_id, company_number, company_name,
 	utr, period_end, environment, status, hmrc_status, hmrc_correlation_id,
-	ch_status, ch_submission_number, created_at, updated_at`
+	created_at, updated_at`
 
 func scanFiling(row interface{ Scan(dest ...any) error }) (*FilingRecord, error) {
 	var f FilingRecord
-	var periodEnd, hmrcStatus, corrID, chStatus, chSub *string
+	var periodEnd, hmrcStatus, corrID *string
 	err := row.Scan(&f.FilingID, &f.FilingType, &f.OrgID, &f.CompanyID, &f.CompanyNumber, &f.CompanyName,
 		&f.UTR, &periodEnd, &f.Environment, &f.Status, &hmrcStatus, &corrID,
-		&chStatus, &chSub, &f.CreatedAt, &f.UpdatedAt)
+		&f.CreatedAt, &f.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -149,12 +145,6 @@ func scanFiling(row interface{ Scan(dest ...any) error }) (*FilingRecord, error)
 	}
 	if corrID != nil {
 		f.HMRCCorrelationID = *corrID
-	}
-	if chStatus != nil {
-		f.CHStatus = *chStatus
-	}
-	if chSub != nil {
-		f.CHSubmissionNumber = *chSub
 	}
 	return &f, nil
 }
@@ -178,14 +168,6 @@ func (s *FilingStore) CreateFiling(ctx context.Context, filingID, filingType, or
 func (s *FilingStore) UpdateState(ctx context.Context, filingId string, status string, hmrcStatus string, hmrcCorrelationId string) error {
 	query := `UPDATE filings SET status = $1, hmrc_status = $2, hmrc_correlation_id = $3, updated_at = CURRENT_TIMESTAMP WHERE filing_id = $4`
 	_, err := Pool.Exec(ctx, query, status, hmrcStatus, hmrcCorrelationId, filingId)
-	return err
-}
-
-// UpdateCHState transitions a filing's state machine status with
-// Companies House outcome fields (status detail and submission number).
-func (s *FilingStore) UpdateCHState(ctx context.Context, filingID, status, chStatus, chSubmissionNumber string) error {
-	query := `UPDATE filings SET status = $1, ch_status = $2, ch_submission_number = $3, updated_at = CURRENT_TIMESTAMP WHERE filing_id = $4`
-	_, err := Pool.Exec(ctx, query, status, chStatus, chSubmissionNumber, filingID)
 	return err
 }
 

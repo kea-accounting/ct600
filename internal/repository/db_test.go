@@ -131,7 +131,7 @@ func TestFilingStore_GetState(t *testing.T) {
 var filingCols = []string{
 	"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
 	"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
-	"ch_status", "ch_submission_number", "created_at", "updated_at",
+	"created_at", "updated_at",
 }
 
 func TestFilingStore_GetFiling(t *testing.T) {
@@ -150,7 +150,7 @@ func TestFilingStore_GetFiling(t *testing.T) {
 		rows := pgxmock.NewRows(filingCols).
 			AddRow("fil_123", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd",
 				"1234567890", &periodEnd, "sandbox", "POLLING", &hmrcStatus, &corrID,
-				nil, nil, created, created)
+				created, created)
 
 		mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
 			WithArgs("fil_123").
@@ -187,8 +187,8 @@ func TestFilingStore_ListFilings(t *testing.T) {
 	periodEnd2 := "2024-03-31"
 	hmrcStatus2 := "failed"
 	rows := pgxmock.NewRows(filingCols).
-		AddRow("fil_1", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", &periodEnd1, "sandbox", "ACCEPTED", nil, nil, nil, nil, created, created).
-		AddRow("fil_2", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", &periodEnd2, "live", "REJECTED", &hmrcStatus2, nil, nil, nil, created, created)
+		AddRow("fil_1", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", &periodEnd1, "sandbox", "ACCEPTED", nil, nil, created, created).
+		AddRow("fil_2", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", &periodEnd2, "live", "REJECTED", &hmrcStatus2, nil, created, created)
 
 	mock.ExpectQuery("SELECT .* FROM filings WHERE org_id = \\$1").
 		WithArgs("org_1").

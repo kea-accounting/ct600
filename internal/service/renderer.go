@@ -68,33 +68,6 @@ func (r *Renderer) GenerateAccountsHTML(view *models.AccountsView) (string, erro
 	return buf.String(), nil
 }
 
-// GenerateCHAccountsHTML renders the Companies House accounts HTML template
-// (ch_accounts.html) using the supplied AccountsView and returns the rendered
-// string.  The Balance Sheet is always included; the Profit and Loss section
-// is included only when AccountsView.IncludePL is true.
-func (r *Renderer) GenerateCHAccountsHTML(view *models.AccountsView) (string, error) {
-	tmplPath := filepath.Join(r.TemplatesDir, "ch_accounts.html")
-
-	t, err := template.New("ch_accounts.html").Funcs(accountsFuncMap()).ParseFiles(tmplPath)
-	if err != nil {
-		return "", fmt.Errorf("ch_accounts template parse: %w", err)
-	}
-
-	// Ensure all CT600 sub-struct pointers are non-nil so that the template
-	// can safely access nested fields without nil-pointer panics.
-	if view.CT600 == nil {
-		view.CT600 = &models.CT600Data{}
-	}
-	view.CT600.Normalize()
-
-	var buf bytes.Buffer
-	if err := t.Execute(&buf, view); err != nil {
-		return "", fmt.Errorf("ch_accounts template execute: %w", err)
-	}
-
-	return buf.String(), nil
-}
-
 func accountsFuncMap() template.FuncMap {
 	return template.FuncMap{
 		"multiply": func(a, b *float64) float64 {

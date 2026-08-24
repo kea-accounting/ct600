@@ -4,7 +4,7 @@
     ],
     "swagger": "2.0",
     "info": {
-        "description": "Kea prepares and submits UK company tax returns and statutory accounts:\n\n| Endpoint | Purpose | Produces |\n| --- | --- | --- |\n| `POST /filings/ct600` | **Submit** — the annual filing to HMRC | Combined iXBRL document: statutory accounts + tax computations + CT600 form |\n| `POST /filings/ch-accounts` | **Submit** — the annual accounts to Companies House | iXBRL accounts report: balance sheet always, profit and loss when `include_pl` is true |\n\n**HMRC submissions go through `POST /filings/ct600`** — accounts and return in one filing; preview it with `\"dry_run\": true`. **Companies House submissions go through `POST /filings/ch-accounts`**, which additionally requires a Companies House OAuth bearer token to be configured on the server (`CH_FILING_ACCESS_TOKEN`) — see docs/companies-house-authentication.md for how the token is obtained.\n\n**Preview before filing.** Every endpoint accepts `\"dry_run\": true`: nothing is transmitted. ct600 returns the full rendered iXBRL document in `data.ixbrl` (base64 XHTML) — exactly what HMRC would receive. The ch-accounts dry run returns a validation acknowledgement only.\n\n**Filing flow.** 1) Preview with `\"dry_run\": true` and review the document. 2) POST again with `\"dry_run\": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries): returns 202 with a `filing_id`, and the filing is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED` — the destination's outcome is carried in `hmrc_status` (ct600) or `ch_status` / `ch_submission_number` (ch-accounts).\n\n**Environments.** Keys containing \"test\" file to the test environment; other keys file live. `POST /filings/ct600` accepts an explicit `\"environment\": \"sandbox\" | \"live\"` per filing and requires `\"confirmation\": \"FILE_LIVE\"` to go live. `POST /filings/ch-accounts` takes the same environment field and requires `\"confirmation\": \"FILE_CH_LIVE\"` to go live.\n\n**Authentication.** Every filing endpoint requires a Kea API key. Create one in the web app under API keys (it is issued and stored by WorkOS, shown once at creation). Send it on every request in the `Authorization` header (`Authorization: Bearer \u003ckey\u003e`) or as `X-API-Key: \u003ckey\u003e`. The key identifies your organization — filings, filing status, and documents are scoped to it, and each submission consumes organization credits. Keys containing \"test\" route to the HMRC sandbox environment.",
+        "description": "Kea prepares and submits UK company tax returns to HMRC:\n\n| Endpoint | Purpose | Produces |\n| --- | --- | --- |\n| `POST /filings/ct600` | **Submit** — the annual filing to HMRC | Combined iXBRL document: statutory accounts + tax computations + CT600 form |\n\n**HMRC submissions go through `POST /filings/ct600`** — the annual accounts and Company Tax return filed together in one submission; preview it with `\"dry_run\": true`.\n\n**Preview before filing.** The endpoint accepts `\"dry_run\": true`: nothing is transmitted and the response carries the full rendered iXBRL document in `data.ixbrl` (base64 XHTML) — exactly what HMRC would receive.\n\n**Filing flow.** 1) Preview with `\"dry_run\": true` and review the document. 2) POST again with `\"dry_run\": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries): returns 202 with a `filing_id`, and the filing is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED`, with the HMRC outcome in `hmrc_status`.\n\n**Environments.** Keys containing \"test\" file to the test environment; other keys file live. `POST /filings/ct600` accepts an explicit `\"environment\": \"sandbox\" | \"live\"` per filing and requires `\"confirmation\": \"FILE_LIVE\"` to go live.\n\n**Authentication.** Every filing endpoint requires a Kea API key. Create one in the web app under API keys (it is issued and stored by WorkOS, shown once at creation). Send it on every request in the `Authorization` header (`Authorization: Bearer \u003ckey\u003e`) or as `X-API-Key: \u003ckey\u003e`. The key identifies your organization — filings, filing status, and documents are scoped to it, and each submission consumes organization credits. Keys containing \"test\" route to the HMRC sandbox environment.",
         "title": "Kea API",
         "contact": {},
         "version": "2.0.0"
@@ -44,100 +44,6 @@
                                     }
                                 }
                             ]
-                        }
-                    }
-                }
-            }
-        },
-        "/filings/ch-accounts": {
-            "post": {
-                "security": [
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Submit the company's annual accounts to Companies House. The accounts report (balance sheet always; profit and loss when include_pl is true) is rendered to iXBRL XHTML, packaged, and transmitted through a Companies House transaction; the response carries a filing_id to poll via GET /filings/{filing_id}.\n\nPreview first: set \"dry_run\": true. The request is validated but nothing is transmitted; the response is a validation acknowledgement (filing_type \"ch-accounts\"). To review the rendered document before filing, use this endpoint with dry_run and inspect the accounts in the web app, or submit directly — the exact rendered document is what gets transmitted.\n\nSubmit: set \"dry_run\": false (or omit it) with an Idempotency-Key header. environment selects the Companies House environment (\"sandbox\" or \"live\"); it defaults from the API key. Live filings require \"confirmation\": \"FILE_CH_LIVE\". Polling reports the Companies House outcome in ch_status and the Companies House transaction reference in ch_submission_number.\n\n**Authentication.** The request carries no Companies House credentials — CH authentication is a server-side concern, exactly like HMRC credentials are for CT600 except CH uses an OAuth bearer token held by the server: it reads CH_FILING_ACCESS_TOKEN, obtained once by a Companies House user via the CH OAuth 2.0 authorization-code flow (see the Companies House Filing Authentication guide in docs/). Dry runs work without it; submissions fail with 503 ch_submission_unavailable when the server has no token configured.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Filings"
-                ],
-                "summary": "File Companies House Accounts",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Idempotency Key",
-                        "name": "Idempotency-Key",
-                        "in": "header",
-                        "required": true
-                    },
-                    {
-                        "description": "Companies House Accounts Filing Request",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/kea-api_internal_models.CHAccountsRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Dry run (dry_run: true)",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/kea-api_internal_models.CHAccountsDryRunResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "202": {
-                        "description": "Submitted (dry_run: false)",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/kea-api_internal_models.FilingCreatedResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
-                        }
-                    },
-                    "503": {
-                        "description": "Service Unavailable",
-                        "schema": {
-                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
                         }
                     }
                 }
@@ -601,83 +507,6 @@
                 },
                 "name_of_account": {
                     "description": "935",
-                    "type": "string"
-                }
-            }
-        },
-        "kea-api_internal_models.CHAccountsDryRunResponse": {
-            "type": "object",
-            "properties": {
-                "dry_run": {
-                    "type": "boolean"
-                },
-                "filing_type": {
-                    "type": "string"
-                },
-                "include_pl": {
-                    "type": "boolean"
-                },
-                "validation": {
-                    "type": "string"
-                }
-            }
-        },
-        "kea-api_internal_models.CHAccountsRequest": {
-            "type": "object",
-            "properties": {
-                "accounts_type": {
-                    "type": "string"
-                },
-                "address": {
-                    "$ref": "#/definitions/kea-api_internal_models.Address"
-                },
-                "approval_date": {
-                    "type": "string"
-                },
-                "company_name": {
-                    "type": "string"
-                },
-                "company_number": {
-                    "type": "string"
-                },
-                "confirmation": {
-                    "type": "string"
-                },
-                "declarant": {
-                    "$ref": "#/definitions/kea-api_internal_models.Declarant"
-                },
-                "dry_run": {
-                    "type": "boolean"
-                },
-                "environment": {
-                    "description": "Companies House submission fields: target environment (\"sandbox\" or\n\"live\"; defaults from the API key) and the explicit confirmation\nstring required to file live.",
-                    "type": "string"
-                },
-                "filed_at": {
-                    "type": "string"
-                },
-                "financials": {
-                    "$ref": "#/definitions/kea-api_internal_models.Financials"
-                },
-                "first_year": {
-                    "type": "boolean"
-                },
-                "include_pl": {
-                    "type": "boolean"
-                },
-                "is_dormant": {
-                    "type": "boolean"
-                },
-                "is_partner_in_firm": {
-                    "type": "boolean"
-                },
-                "period": {
-                    "$ref": "#/definitions/kea-api_internal_models.Period"
-                },
-                "principal_activities": {
-                    "type": "string"
-                },
-                "utr": {
                     "type": "string"
                 }
             }
@@ -1458,12 +1287,6 @@
         "kea-api_internal_models.FilingStatusResponse": {
             "type": "object",
             "properties": {
-                "ch_status": {
-                    "type": "string"
-                },
-                "ch_submission_number": {
-                    "type": "string"
-                },
                 "company_name": {
                     "type": "string"
                 },

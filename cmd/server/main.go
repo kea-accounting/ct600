@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"kea-api/internal/api"
-	"kea-api/internal/ch"
 	"kea-api/internal/envload"
 	"kea-api/internal/hmrc"
 	"kea-api/internal/mcp"
@@ -21,20 +20,19 @@ import (
 
 // @title Kea API
 // @version 2.0.0
-// @description Kea prepares and submits UK company tax returns and statutory accounts:
+// @description Kea prepares and submits UK company tax returns to HMRC:
 // @description
 // @description | Endpoint | Purpose | Produces |
 // @description | --- | --- | --- |
 // @description | `POST /filings/ct600` | **Submit** — the annual filing to HMRC | Combined iXBRL document: statutory accounts + tax computations + CT600 form |
-// @description | `POST /filings/ch-accounts` | **Submit** — the annual accounts to Companies House | iXBRL accounts report: balance sheet always, profit and loss when `include_pl` is true |
 // @description
-// @description **HMRC submissions go through `POST /filings/ct600`** — accounts and return in one filing; preview it with `"dry_run": true`. **Companies House submissions go through `POST /filings/ch-accounts`**, which additionally requires a Companies House OAuth bearer token to be configured on the server (`CH_FILING_ACCESS_TOKEN`) — see docs/companies-house-authentication.md for how the token is obtained.
+// @description **HMRC submissions go through `POST /filings/ct600`** — the annual accounts and Company Tax return filed together in one submission; preview it with `"dry_run": true`.
 // @description
-// @description **Preview before filing.** Every endpoint accepts `"dry_run": true`: nothing is transmitted. ct600 returns the full rendered iXBRL document in `data.ixbrl` (base64 XHTML) — exactly what HMRC would receive. The ch-accounts dry run returns a validation acknowledgement only.
+// @description **Preview before filing.** The endpoint accepts `"dry_run": true`: nothing is transmitted and the response carries the full rendered iXBRL document in `data.ixbrl` (base64 XHTML) — exactly what HMRC would receive.
 // @description
-// @description **Filing flow.** 1) Preview with `"dry_run": true` and review the document. 2) POST again with `"dry_run": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries): returns 202 with a `filing_id`, and the filing is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED` — the destination's outcome is carried in `hmrc_status` (ct600) or `ch_status` / `ch_submission_number` (ch-accounts).
+// @description **Filing flow.** 1) Preview with `"dry_run": true` and review the document. 2) POST again with `"dry_run": false` and an `Idempotency-Key` header (a fresh UUID per attempt; reuse it on retries): returns 202 with a `filing_id`, and the filing is transmitted asynchronously. 3) Poll `GET /filings/{filing_id}` until `status` is `ACCEPTED` or `REJECTED`, with the HMRC outcome in `hmrc_status`.
 // @description
-// @description **Environments.** Keys containing "test" file to the test environment; other keys file live. `POST /filings/ct600` accepts an explicit `"environment": "sandbox" | "live"` per filing and requires `"confirmation": "FILE_LIVE"` to go live. `POST /filings/ch-accounts` takes the same environment field and requires `"confirmation": "FILE_CH_LIVE"` to go live.
+// @description **Environments.** Keys containing "test" file to the test environment; other keys file live. `POST /filings/ct600` accepts an explicit `"environment": "sandbox" | "live"` per filing and requires `"confirmation": "FILE_LIVE"` to go live.
 // @description
 // @description **Authentication.** Every filing endpoint requires a Kea API key. Create one in the web app under API keys (it is issued and stored by WorkOS, shown once at creation). Send it on every request in the `Authorization` header (`Authorization: Bearer <key>`) or as `X-API-Key: <key>`. The key identifies your organization — filings, filing status, and documents are scoped to it, and each submission consumes organization credits. Keys containing "test" route to the HMRC sandbox environment.
 // @host ct600.tallstreet.com
@@ -56,13 +54,6 @@ func main() {
 	store := repository.NewFilingStore()
 	companies := repository.NewCompanyStore()
 	renderer := service.NewRenderer("templates")
-
-	// Companies House submission client: nil (submission disabled) unless
-	// CH_FILING_ACCESS_TOKEN is configured with an OAuth presenter token.
-	chClient := ch.NewSubmitClient()
-	if chClient == nil {
-		log.Println("CH_FILING_ACCESS_TOKEN not set — Companies House filing disabled (preview only)")
-	}
 
 	// Optional Postgres: when DATABASE_URL is set the filing/company stores
 	// persist; otherwise submission endpoints run without persistence.
@@ -102,7 +93,6 @@ func main() {
 
 	apiHandler := &api.API{
 		HMRCClient:   hmrcClient,
-		CHClient:     chClient,
 		Store:        store,
 		Renderer:     renderer,
 		Companies:    companies,

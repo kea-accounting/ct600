@@ -167,57 +167,6 @@ func TestRenderer_GenerateIXBRL(t *testing.T) {
 	})
 }
 
-func TestRenderer_GenerateCHAccountsHTML(t *testing.T) {
-	tempDir, err := os.MkdirTemp("", "renderer-ch-test")
-	require.NoError(t, err)
-	defer os.RemoveAll(tempDir)
-
-	tmplPath := filepath.Join(tempDir, "ch_accounts.html")
-	tmplContent := `<!DOCTYPE html><html><body><h1>{{.CompanyName}}</h1>{{if .IncludePL}}<p>PL</p>{{end}}<p>BS:{{formatAmount .BS.TotalNetAssets}}</p></body></html>`
-	err = os.WriteFile(tmplPath, []byte(tmplContent), 0644)
-	require.NoError(t, err)
-
-	renderer := NewRenderer(tempDir)
-
-	t.Run("renders CH accounts without P&L when IncludePL is false", func(t *testing.T) {
-		view := &models.AccountsView{
-			CompanyName: "Test Company Ltd",
-			IncludePL:   false,
-			BS:          models.BSView{TotalNetAssets: 50000},
-		}
-
-		htmlOut, err := renderer.GenerateCHAccountsHTML(view)
-		require.NoError(t, err)
-
-		assert.Contains(t, htmlOut, "<h1>Test Company Ltd</h1>")
-		assert.NotContains(t, htmlOut, "<p>PL</p>")
-		assert.Contains(t, htmlOut, "BS:50000.00")
-	})
-
-	t.Run("renders CH accounts with P&L when IncludePL is true", func(t *testing.T) {
-		view := &models.AccountsView{
-			CompanyName: "Test Company Ltd",
-			IncludePL:   true,
-			BS:          models.BSView{TotalNetAssets: 50000},
-		}
-
-		htmlOut, err := renderer.GenerateCHAccountsHTML(view)
-		require.NoError(t, err)
-
-		assert.Contains(t, htmlOut, "<h1>Test Company Ltd</h1>")
-		assert.Contains(t, htmlOut, "<p>PL</p>")
-	})
-
-	t.Run("returns error on missing template file", func(t *testing.T) {
-		badRenderer := NewRenderer("/non/existent/path")
-		view := &models.AccountsView{}
-
-		_, err := badRenderer.GenerateCHAccountsHTML(view)
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "ch_accounts template parse")
-	})
-}
-
 func TestAccountsFuncMap(t *testing.T) {
 	funcs := accountsFuncMap()
 
