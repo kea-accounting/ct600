@@ -364,6 +364,23 @@ definitions:
         description: "4"
         type: string
     type: object
+  kea-api_internal_models.ComputationsExpenses:
+    properties:
+      admin_expenses:
+        type: number
+      bank_charges:
+        type: number
+      directors_pension:
+        type: number
+      directors_remuneration:
+        type: number
+      insurance:
+        type: number
+      sundry_expenses:
+        type: number
+      travel_subsistence:
+        type: number
+    type: object
   kea-api_internal_models.Credentials:
     properties:
       company_auth_code:
@@ -742,6 +759,13 @@ definitions:
         type: string
       created_at:
         type: string
+      draft_data:
+        description: |-
+          DraftData carries the stored request snapshot for DRAFT filings so a
+          client can resume editing; omitted for submitted filings.
+        items:
+          type: integer
+        type: array
       environment:
         type: string
       filing_id:
@@ -752,8 +776,6 @@ definitions:
         type: string
       hmrc_status:
         type: string
-      period_split:
-        type: boolean
       status:
         type: string
       updated_at:
@@ -765,12 +787,12 @@ definitions:
         type: integer
       balance_sheet:
         $ref: '#/definitions/kea-api_internal_models.BalanceSheet'
+      expenses:
+        $ref: '#/definitions/kea-api_internal_models.ComputationsExpenses'
       losses:
         $ref: '#/definitions/kea-api_internal_models.Losses'
       profit_and_loss:
         $ref: '#/definitions/kea-api_internal_models.ProfitAndLoss'
-      property_income:
-        $ref: '#/definitions/kea-api_internal_models.PropertyIncome'
       tax_adjustments:
         $ref: '#/definitions/kea-api_internal_models.TaxAdjustments'
     type: object
@@ -1038,15 +1060,6 @@ definitions:
       tax_charge:
         type: number
       turnover:
-        type: number
-    type: object
-  kea-api_internal_models.PropertyIncome:
-    properties:
-      property_expenses:
-        type: number
-      property_finance_costs:
-        type: number
-      rental_income:
         type: number
     type: object
   kea-api_internal_models.ReliefsAndDeductions:
@@ -1455,7 +1468,6 @@ paths:
         required: true
         schema:
           items:
-            format: int32
             type: integer
           type: array
       produces:

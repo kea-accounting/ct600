@@ -248,17 +248,17 @@ func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsVi
 		comp.InterestReceived = otherIncome
 		comp.ProfitBeforeTax = turnover + otherIncome - costOfSales - staffCosts - otherOperatingExpenses
 
-		// Expense rows are derived from the available P&L categories.
-		comp.DirectorsRemuneration = staffCosts
-		comp.AdminExpenses = otherOperatingExpenses
 	}
-
-	if fin.PropertyIncome != nil {
-		pi := fin.PropertyIncome
-		comp.BankCharges += derefFloat(pi.PropertyFinanceCosts)
-		comp.SundryExpenses += derefFloat(pi.PropertyExpenses)
+	if fin.Expenses != nil {
+		e := fin.Expenses
+		comp.DirectorsPension = derefFloat(e.DirectorsPension)
+		comp.DirectorsRemuneration = derefFloat(e.DirectorsRemuneration)
+		comp.BankCharges = derefFloat(e.BankCharges)
+		comp.Insurance = derefFloat(e.Insurance)
+		comp.TravelSubsistence = derefFloat(e.TravelSubsistence)
+		comp.AdminExpenses = derefFloat(e.AdminExpenses)
+		comp.SundryExpenses = derefFloat(e.SundryExpenses)
 	}
-
 	if fin.TaxAdjustments != nil {
 		ta := fin.TaxAdjustments
 		comp.LossOnSaleOfFixedAssets = derefFloat(ta.OtherAdditions)

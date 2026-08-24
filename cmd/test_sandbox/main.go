@@ -50,6 +50,15 @@ func main() {
 			OtherOperatingExpenses: &otherExpenses,
 			Depreciation:           &dep,
 		},
+		Expenses: &models.ComputationsExpenses{
+			DirectorsPension:      new(3000.0),
+			DirectorsRemuneration: new(42000.0),
+			BankCharges:           new(600.0),
+			Insurance:             new(900.0),
+			TravelSubsistence:     new(1500.0),
+			AdminExpenses:         new(8000.0),
+			SundryExpenses:        new(400.0),
+		},
 		BalanceSheet: &models.BalanceSheet{
 			FixedAssets:            new(15000.0),
 			CurrentAssets:          new(40000.0),

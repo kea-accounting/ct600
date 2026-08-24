@@ -28,6 +28,7 @@ import { buildFraudHeaders } from '@/lib/fraud-headers'
 import {
   balanceSheetFields,
   declarantStatuses,
+  expenseBreakdownFields,
   profitAndLossFields,
   type NumberFieldDef,
 } from '@/lib/financials'
@@ -42,6 +43,7 @@ import type {
   BalanceSheet,
   Environment,
   FieldIssue,
+  ExpenseBreakdown,
   Financials,
   PriorYear,
   ProfitAndLoss,
@@ -186,6 +188,9 @@ function domIdForField(field: string): string | undefined {
   if (explicit) return explicit
   if (field.startsWith('financials.profit_and_loss.')) {
     return `pl-${field.slice('financials.profit_and_loss.'.length)}`
+  }
+  if (field.startsWith('financials.expenses.')) {
+    return `exp-${field.slice('financials.expenses.'.length)}`
   }
   if (field === 'financials.balance_sheet') return 'bs-fixed_assets'
   if (field.startsWith('financials.balance_sheet.')) {
@@ -395,6 +400,7 @@ export function NewFilingPage() {
 
   // Step 1 — accounts figures (raw strings; empty = omitted)
   const [plValues, setPlValues] = useState<Record<string, string>>({})
+  const [expenseValues, setExpenseValues] = useState<Record<string, string>>({})
   const [bsValues, setBsValues] = useState<Record<string, string>>({})
   const [priorBsValues, setPriorBsValues] = useState<Record<string, string>>({})
   const [priorPlValues, setPriorPlValues] = useState<Record<string, string>>({})
@@ -529,6 +535,14 @@ export function NewFilingPage() {
       if (pl[field.key] !== undefined && pl[field.key] !== null) nextPl[field.key] = String(pl[field.key])
     }
     setPlValues(nextPl)
+    const expenses = (financials.expenses ?? {}) as Record<string, unknown>
+    const nextExpenses: Record<string, string> = {}
+    for (const field of expenseBreakdownFields) {
+      if (expenses[field.key] !== undefined && expenses[field.key] !== null) {
+        nextExpenses[field.key] = String(expenses[field.key])
+      }
+    }
+    setExpenseValues(nextExpenses)
 
     const bs = (financials.balance_sheet ?? {}) as Record<string, unknown>
     const nextBs: Record<string, string> = {}
@@ -596,6 +610,12 @@ export function NewFilingPage() {
   const buildRequest = (): WebCT600Request => {
     if (!selectedCompany) throw new Error('No company selected')
 
+    const expenses: ExpenseBreakdown = {}
+    for (const field of expenseBreakdownFields) {
+      const value = toNumber(expenseValues[field.key] ?? '')
+      if (value !== undefined) (expenses as Record<string, number>)[field.key] = value
+    }
+
     const pl: ProfitAndLoss = {}
     for (const field of profitAndLossFields) {
       const value = toNumber(plValues[field.key] ?? '')
@@ -614,6 +634,7 @@ export function NewFilingPage() {
     if (Object.keys(priorYear).length > 0) bs.prior_year = priorYear
 
     const financials: Financials = {}
+    if (Object.keys(expenses).length > 0) financials.expenses = expenses
     if (Object.keys(pl).length > 0) financials.profit_and_loss = pl
     if (Object.keys(bs).length > 0) financials.balance_sheet = bs
     const employees = toNumber(averageEmployees)
@@ -925,6 +946,22 @@ export function NewFilingPage() {
             values={plValues}
             idPrefix="pl"
             onChange={(key, value) => setPlValues((prev) => ({ ...prev, [key]: value }))}
+          />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Expense breakdown</CardTitle>
+          <CardDescription>
+            Expense lines shown in the computations section; all figures are optional.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FieldGrid
+            fields={expenseBreakdownFields}
+            values={expenseValues}
+            idPrefix="exp"
+            onChange={(key, value) => setExpenseValues((prev) => ({ ...prev, [key]: value }))}
           />
         </CardContent>
       </Card>

@@ -286,9 +286,14 @@ func TestBuildAccountsView(t *testing.T) {
 					OtherOperatingExpenses: ptrFloat64(500.0),
 					TaxCharge:              ptrFloat64(100.0),
 				},
-				PropertyIncome: &PropertyIncome{
-					PropertyExpenses:     ptrFloat64(25.0),
-					PropertyFinanceCosts: ptrFloat64(50.0),
+				Expenses: &ComputationsExpenses{
+					DirectorsPension:      ptrFloat64(10.0),
+					DirectorsRemuneration: ptrFloat64(30.0),
+					BankCharges:           ptrFloat64(50.0),
+					Insurance:             ptrFloat64(15.0),
+					TravelSubsistence:     ptrFloat64(20.0),
+					AdminExpenses:         ptrFloat64(40.0),
+					SundryExpenses:        ptrFloat64(25.0),
 				},
 				TaxAdjustments: &TaxAdjustments{
 					DepreciationAddback:  ptrFloat64(150.0),
@@ -311,7 +316,7 @@ func TestBuildAccountsView(t *testing.T) {
 		assert.Equal(t, 100.0, view.Comp.InterestReceived)
 
 		// ComputationsExpenses Total Check
-		assert.Equal(t, 775.0, view.Comp.TotalExpenses) // 0+200+50+0+0+500+25 = 775
+		assert.Equal(t, 190.0, view.Comp.TotalExpenses) // 10+30+50+15+20+40+25 = 190
 
 		// Adjustments Checks
 		assert.Equal(t, 3400.0, view.Comp.ProfitBeforeTax)

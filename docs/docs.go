@@ -161,8 +161,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "type": "integer",
-                                "format": "int32"
+                                "type": "integer"
                             }
                         }
                     }
@@ -933,6 +932,32 @@ const docTemplate = `{
                 }
             }
         },
+        "kea-api_internal_models.ComputationsExpenses": {
+            "type": "object",
+            "properties": {
+                "admin_expenses": {
+                    "type": "number"
+                },
+                "bank_charges": {
+                    "type": "number"
+                },
+                "directors_pension": {
+                    "type": "number"
+                },
+                "directors_remuneration": {
+                    "type": "number"
+                },
+                "insurance": {
+                    "type": "number"
+                },
+                "sundry_expenses": {
+                    "type": "number"
+                },
+                "travel_subsistence": {
+                    "type": "number"
+                }
+            }
+        },
         "kea-api_internal_models.Credentials": {
             "type": "object",
             "properties": {
@@ -1458,6 +1483,13 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "draft_data": {
+                    "description": "DraftData carries the stored request snapshot for DRAFT filings so a\nclient can resume editing; omitted for submitted filings.",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
                 "environment": {
                     "type": "string"
                 },
@@ -1472,9 +1504,6 @@ const docTemplate = `{
                 },
                 "hmrc_status": {
                     "type": "string"
-                },
-                "period_split": {
-                    "type": "boolean"
                 },
                 "status": {
                     "type": "string"
@@ -1493,14 +1522,14 @@ const docTemplate = `{
                 "balance_sheet": {
                     "$ref": "#/definitions/kea-api_internal_models.BalanceSheet"
                 },
+                "expenses": {
+                    "$ref": "#/definitions/kea-api_internal_models.ComputationsExpenses"
+                },
                 "losses": {
                     "$ref": "#/definitions/kea-api_internal_models.Losses"
                 },
                 "profit_and_loss": {
                     "$ref": "#/definitions/kea-api_internal_models.ProfitAndLoss"
-                },
-                "property_income": {
-                    "$ref": "#/definitions/kea-api_internal_models.PropertyIncome"
                 },
                 "tax_adjustments": {
                     "$ref": "#/definitions/kea-api_internal_models.TaxAdjustments"
@@ -1877,20 +1906,6 @@ const docTemplate = `{
                     "type": "number"
                 },
                 "turnover": {
-                    "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.PropertyIncome": {
-            "type": "object",
-            "properties": {
-                "property_expenses": {
-                    "type": "number"
-                },
-                "property_finance_costs": {
-                    "type": "number"
-                },
-                "rental_income": {
                     "type": "number"
                 }
             }

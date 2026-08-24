@@ -76,12 +76,6 @@ type ProfitAndLoss struct {
 	TaxCharge              *float64 `json:"tax_charge,omitempty"`
 }
 
-type PropertyIncome struct {
-	RentalIncome         *float64 `json:"rental_income,omitempty"`
-	PropertyExpenses     *float64 `json:"property_expenses,omitempty"`
-	PropertyFinanceCosts *float64 `json:"property_finance_costs,omitempty"`
-}
-
 type TaxAdjustments struct {
 	DepreciationAddback  *float64 `json:"depreciation_addback,omitempty"`
 	CapitalAllowances    *float64 `json:"capital_allowances,omitempty"`
@@ -128,16 +122,17 @@ type BalanceSheet struct {
 }
 
 type Financials struct {
-	ProfitAndLoss    *ProfitAndLoss  `json:"profit_and_loss,omitempty"`
-	PropertyIncome   *PropertyIncome `json:"property_income,omitempty"`
-	TaxAdjustments   *TaxAdjustments `json:"tax_adjustments,omitempty"`
-	Losses           *Losses         `json:"losses,omitempty"`
-	BalanceSheet     *BalanceSheet   `json:"balance_sheet,omitempty"`
-	AverageEmployees *int            `json:"average_employees,omitempty"`
+	ProfitAndLoss    *ProfitAndLoss        `json:"profit_and_loss,omitempty"`
+	Expenses         *ComputationsExpenses `json:"expenses,omitempty"`
+	TaxAdjustments   *TaxAdjustments       `json:"tax_adjustments,omitempty"`
+	Losses           *Losses               `json:"losses,omitempty"`
+	BalanceSheet     *BalanceSheet         `json:"balance_sheet,omitempty"`
+	AverageEmployees *int                  `json:"average_employees,omitempty"`
 }
 
-// ComputationsExpenses holds the detailed expense breakdown shown in the
-// computations section of the combined accounts/computations document.
+// ComputationsExpenses is the explicit expense breakdown for the computations
+// section of the combined accounts/computations document. Accepted as the
+// `financials.expenses` request block and echoed back in computations output.
 type ComputationsExpenses struct {
 	DirectorsPension      *float64 `json:"directors_pension,omitempty"`
 	DirectorsRemuneration *float64 `json:"directors_remuneration,omitempty"`

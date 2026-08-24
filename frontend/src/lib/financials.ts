@@ -17,6 +17,18 @@ export const profitAndLossFields: NumberFieldDef[] = [
   { key: 'tax_charge', label: 'Tax charge', hint: 'Corporation tax charge for the period' },
 ]
 
+// Expense lines rendered in the computations section of the accounts. Maps 1:1
+// to financials.expenses on CT600Request.
+export const expenseBreakdownFields: NumberFieldDef[] = [
+  { key: 'directors_pension', label: "Directors' pension" },
+  { key: 'directors_remuneration', label: "Directors' remuneration" },
+  { key: 'bank_charges', label: 'Bank, credit card and other financial charges' },
+  { key: 'insurance', label: 'Insurance' },
+  { key: 'travel_subsistence', label: 'Travel and subsistence' },
+  { key: 'admin_expenses', label: 'Administration and office expenses' },
+  { key: 'sundry_expenses', label: 'Sundry expenses' },
+]
+
 export const balanceSheetFields: NumberFieldDef[] = [
   { key: 'fixed_assets', label: 'Fixed assets' },
   { key: 'current_assets', label: 'Current assets' },

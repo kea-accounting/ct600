@@ -138,8 +138,19 @@ export interface BalanceSheet {
   prior_year?: PriorYear
 }
 
+export interface ExpenseBreakdown {
+  directors_pension?: number
+  directors_remuneration?: number
+  bank_charges?: number
+  insurance?: number
+  travel_subsistence?: number
+  admin_expenses?: number
+  sundry_expenses?: number
+}
+
 export interface Financials {
   profit_and_loss?: ProfitAndLoss
+  expenses?: ExpenseBreakdown
   balance_sheet?: BalanceSheet
   average_employees?: number
 }
