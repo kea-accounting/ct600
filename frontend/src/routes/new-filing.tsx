@@ -1323,8 +1323,7 @@ export function NewFilingPage() {
       </AlertDialog>
 
       {/* Preview dialog */}
-      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="flex h-[95vh] w-[96vw] max-w-[1600px] flex-col">
+        <DialogContent className="flex h-[95vh] w-[96vw] max-w-[1600px] flex-col sm:max-w-[1600px]">
           <DialogHeader>
             <DialogTitle>Filing preview</DialogTitle>
             <DialogDescription>
