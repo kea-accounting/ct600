@@ -232,7 +232,7 @@ function FieldGrid({ fields, values, onChange, idPrefix }: FieldGridProps) {
     <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
       {fields.map((field) => (
         <div key={field.key} className="grid content-start gap-1.5">
-          <Label htmlFor={`${idPrefix}-${field.key}`} className="text-sm font-medium">
+          <Label htmlFor={`${idPrefix}-${field.key}`} className="min-h-10 text-sm leading-5 font-medium">
             {field.label}
           </Label>
           <MoneyInput
