@@ -295,8 +295,10 @@ function CtFieldRow({ field, values, flags, onValue, onFlag }: CtFieldRowProps) 
   return (
     <div className="grid content-start gap-1.5">
       <Label htmlFor={id} className="min-h-10 text-sm leading-5 font-medium">
-        {field.label}
-        {boxTag}
+        <span>
+          {field.label}
+          {boxTag}
+        </span>
       </Label>
       {field.type === 'number' ? (
         <MoneyInput
@@ -358,7 +360,11 @@ export function NewFilingPage() {
   const [gatewayPassword, setGatewayPassword] = useState('')
   const [authCode, setAuthCode] = useState('')
 
-  // Preview / validation state
+  // Preview / validation state. The filing document is strict XHTML
+  // (self-closing tags) and only lays out correctly when parsed as
+  // application/xhtml+xml, so the preview is served from a typed blob URL;
+  // if the document fails XML parsing we fall back to an HTML srcDoc.
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [issues, setIssues] = useState<FieldIssue[]>([])
@@ -531,7 +537,23 @@ export function NewFilingPage() {
   const previewMutation = useMutation({
     mutationFn: previewFiling,
     onSuccess: (data) => {
-      setPreviewHtml(decodeBase64(data.ixbrl))
+      const doc = decodeBase64(data.ixbrl)
+      // Only serve the document as XHTML when it actually parses as XML;
+      // otherwise keep the lenient HTML rendering as a fallback.
+      let validXml = false
+      try {
+        const parsed = new DOMParser().parseFromString(doc, 'application/xml')
+        validXml = parsed.getElementsByTagName('parsererror').length === 0
+      } catch {
+        validXml = false
+      }
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev)
+        return validXml
+          ? URL.createObjectURL(new Blob([doc], { type: 'application/xhtml+xml' }))
+          : null
+      })
+      setPreviewHtml(validXml ? null : doc)
       setPreviewOpen(true)
       setIssues([])
       setWarnings(data.warnings ?? [])
@@ -1309,11 +1331,12 @@ export function NewFilingPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-hidden rounded-md border bg-white shadow-sm">
-            {previewHtml !== null && (
+            {(previewUrl !== null || previewHtml !== null) && (
               <iframe
                 title="Filing preview"
-                sandbox=""
-                srcDoc={previewHtml}
+                sandbox={previewUrl !== null ? 'allow-same-origin' : ''}
+                src={previewUrl ?? undefined}
+                srcDoc={previewHtml ?? undefined}
                 className="h-full w-full border-0 bg-white"
               />
             )}
