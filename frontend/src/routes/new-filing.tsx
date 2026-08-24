@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import {
+  ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   EyeIcon,
@@ -8,12 +9,17 @@ import {
   SendIcon,
   ShieldAlertIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { useEffect, useRef, useState } from 'react'
 
 import { ApiError, listCompanies, prefillCompany, previewFiling, submitFiling } from '@/lib/api'
 import { buildFraudHeaders } from '@/lib/fraud-headers'
-import { balanceSheetFields, declarantStatuses, profitAndLossFields } from '@/lib/financials'
+import {
+  balanceSheetFields,
+  declarantStatuses,
+  profitAndLossFields,
+  type NumberFieldDef,
+} from '@/lib/financials'
 import {
   buildCt600,
   ctSections,
@@ -92,6 +98,14 @@ const priorBalanceSheetKeys = [
   'members_capital',
   'profit_and_loss_account',
 ] as const
+
+const priorProfitAndLossFields: NumberFieldDef[] = [
+  { key: 'turnover', label: 'Turnover' },
+  { key: 'staff_costs', label: 'Staff costs' },
+  { key: 'other_operating_expenses', label: 'Other operating expenses' },
+  { key: 'other_income', label: 'Other income' },
+  { key: 'tax_charge', label: 'Tax charge' },
+]
 const priorProfitAndLossKeys = [
   'turnover',
   'staff_costs',
@@ -166,6 +180,7 @@ function stepForField(field: string): number {
     field === 'utr' ||
     field === 'period.start' ||
     field === 'period.end'
+
   ) {
     return 0
   }
@@ -174,6 +189,35 @@ function stepForField(field: string): number {
   if (field.startsWith('credentials.')) return 4
   if (field.startsWith('ct600.')) return 2
   return 4
+}
+
+/** Currency input with a £ prefix so amounts read as money, not plain numbers. */
+function MoneyInput({
+  id,
+  value,
+  onChange,
+}: {
+  id: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <div className="relative">
+      <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm">
+        £
+      </span>
+      <Input
+        id={id}
+        type="number"
+        step="0.01"
+        inputMode="decimal"
+        placeholder="0.00"
+        className="pl-7"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  )
 }
 
 interface FieldGridProps {
@@ -185,19 +229,18 @@ interface FieldGridProps {
 
 function FieldGrid({ fields, values, onChange, idPrefix }: FieldGridProps) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
       {fields.map((field) => (
-        <div key={field.key} className="grid gap-1.5">
-          <Label htmlFor={`${idPrefix}-${field.key}`}>{field.label}</Label>
-          <Input
+        <div key={field.key} className="grid content-start gap-1.5">
+          <Label htmlFor={`${idPrefix}-${field.key}`} className="text-sm font-medium">
+            {field.label}
+          </Label>
+          <MoneyInput
             id={`${idPrefix}-${field.key}`}
-            type="number"
-            step="0.01"
-            inputMode="decimal"
             value={values[field.key] ?? ''}
-            onChange={(e) => onChange(field.key, e.target.value)}
+            onChange={(value) => onChange(field.key, value)}
           />
-          {field.hint && <p className="text-muted-foreground text-xs">{field.hint}</p>}
+          <p className="text-muted-foreground min-h-4 text-xs">{field.hint ?? ''}</p>
         </div>
       ))}
     </div>
@@ -220,7 +263,10 @@ function CtFieldRow({ field, values, flags, onValue, onFlag }: CtFieldRowProps) 
 
   if (field.type === 'bool') {
     return (
-      <label htmlFor={id} className="flex cursor-pointer items-start gap-2 text-sm">
+      <label
+        htmlFor={id}
+        className="hover:bg-muted/40 flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm"
+      >
         <input
           id={id}
           type="checkbox"
@@ -237,20 +283,27 @@ function CtFieldRow({ field, values, flags, onValue, onFlag }: CtFieldRowProps) 
   }
 
   return (
-    <div className="grid gap-1.5">
-      <Label htmlFor={id}>
+    <div className="grid content-start gap-1.5">
+      <Label htmlFor={id} className="text-sm font-medium">
         {field.label}
         {boxTag}
       </Label>
-      <Input
-        id={id}
-        type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
-        step={field.type === 'number' ? '0.01' : undefined}
-        inputMode={field.type === 'number' ? 'decimal' : undefined}
-        value={values[field.path] ?? ''}
-        onChange={(e) => onValue(field.path, e.target.value)}
-      />
-      {field.hint && <p className="text-muted-foreground text-xs">{field.hint}</p>}
+      {field.type === 'number' ? (
+        <MoneyInput
+          id={id}
+          value={values[field.path] ?? ''}
+          onChange={(value) => onValue(field.path, value)}
+        />
+      ) : (
+        <Input
+          id={id}
+          type={field.type === 'date' ? 'date' : 'text'}
+          placeholder={field.type === 'date' ? undefined : ''}
+          value={values[field.path] ?? ''}
+          onChange={(e) => onValue(field.path, e.target.value)}
+        />
+      )}
+      <p className="text-muted-foreground min-h-4 text-xs">{field.hint ?? ''}</p>
     </div>
   )
 }
@@ -600,22 +653,23 @@ export function NewFilingPage() {
             </SelectContent>
           </Select>
         </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="wizard-utr">UTR</Label>
-          <Input
-            id="wizard-utr"
-            inputMode="numeric"
-            maxLength={10}
-            placeholder="10-digit UTR"
-            value={displayUtr}
-            onChange={(e) => setUtr(e.target.value.replace(/\D/g, ''))}
-          />
-          <p className="text-muted-foreground text-xs">
-            Prefilled from the company record — confirm it is correct.
-          </p>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="grid gap-1.5">
+        {/* Equal columns with a reserved hint row so every input box aligns. */}
+        <div className="grid gap-4 sm:grid-cols-3 sm:col-span-2">
+          <div className="grid content-start gap-1.5">
+            <Label htmlFor="wizard-utr">UTR</Label>
+            <Input
+              id="wizard-utr"
+              inputMode="numeric"
+              maxLength={10}
+              placeholder="10-digit UTR"
+              value={displayUtr}
+              onChange={(e) => setUtr(e.target.value.replace(/\D/g, ''))}
+            />
+            <p className="text-muted-foreground min-h-4 text-xs">
+              Prefilled from the company record — confirm it is correct.
+            </p>
+          </div>
+          <div className="grid content-start gap-1.5">
             <Label htmlFor="period-start">Period start</Label>
             <Input
               id="period-start"
@@ -623,8 +677,9 @@ export function NewFilingPage() {
               value={periodStart}
               onChange={(e) => setPeriodStart(e.target.value)}
             />
+            <p className="text-muted-foreground min-h-4 text-xs" />
           </div>
-          <div className="grid gap-1.5">
+          <div className="grid content-start gap-1.5">
             <Label htmlFor="period-end">Period end</Label>
             <Input
               id="period-end"
@@ -632,6 +687,7 @@ export function NewFilingPage() {
               value={periodEnd}
               onChange={(e) => setPeriodEnd(e.target.value)}
             />
+            <p className="text-muted-foreground min-h-4 text-xs" />
           </div>
         </div>
         {selectedCompany?.company_number && (
@@ -700,13 +756,7 @@ export function NewFilingPage() {
               <div>
                 <p className="mb-3 text-sm font-medium">Profit &amp; loss (prior year)</p>
                 <FieldGrid
-                  fields={[
-                    { key: 'turnover', label: 'Turnover' },
-                    { key: 'staff_costs', label: 'Staff costs' },
-                    { key: 'other_operating_expenses', label: 'Other operating expenses' },
-                    { key: 'other_income', label: 'Other income' },
-                    { key: 'tax_charge', label: 'Tax charge' },
-                  ]}
+                  fields={priorProfitAndLossFields}
                   values={priorPlValues}
                   idPrefix="py-pl"
                   onChange={(key, value) => setPriorPlValues((prev) => ({ ...prev, [key]: value }))}
@@ -755,37 +805,74 @@ export function NewFilingPage() {
             answer makes it relevant; boxes are numbered exactly as on the paper form.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
-          {ctSections.map((section) => (
-            <details key={section.id} className="rounded-lg border">
-              <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-                {section.title}
-              </summary>
-              <div className="border-t px-4 py-4">
-                <p className="text-muted-foreground mb-4 text-xs">{section.description}</p>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {section.fields.map((field) => (
-                    <CtFieldRow
-                      key={field.path}
-                      field={field}
-                      values={ctValues}
-                      flags={ctFlags}
-                      onValue={(path, value) => setCtValues((prev) => ({ ...prev, [path]: value }))}
-                      onFlag={(path, checked) => setCtFlags((prev) => ({ ...prev, [path]: checked }))}
-                    />
-                  ))}
+        <CardContent className="space-y-4">
+          {ctSections.map((section) => {
+            const questions = section.fields.filter((f) => f.type === 'bool')
+            const inputs = section.fields.filter((f) => f.type !== 'bool')
+            return (
+              <details key={section.id} className="group rounded-lg border">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-4 py-3 text-sm font-medium hover:bg-muted/40 [&::-webkit-details-marker]:hidden">
+                  {section.title}
+                  <ChevronDownIcon className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="border-t px-4 py-4">
+                  <p className="text-muted-foreground mb-4 text-xs">{section.description}</p>
+                  {inputs.length > 0 && (
+                    <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                      {inputs.map((field) => (
+                        <CtFieldRow
+                          key={field.path}
+                          field={field}
+                          values={ctValues}
+                          flags={ctFlags}
+                          onValue={(path, value) =>
+                            setCtValues((prev) => ({ ...prev, [path]: value }))
+                          }
+                          onFlag={(path, checked) =>
+                            setCtFlags((prev) => ({ ...prev, [path]: checked }))
+                          }
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {questions.length > 0 && (
+                    <div
+                      className={cn(
+                        'grid gap-3 sm:grid-cols-2',
+                        inputs.length > 0 && 'mt-5 border-t pt-4',
+                      )}
+                    >
+                      {questions.map((field) => (
+                        <CtFieldRow
+                          key={field.path}
+                          field={field}
+                          values={ctValues}
+                          flags={ctFlags}
+                          onValue={(path, value) =>
+                            setCtValues((prev) => ({ ...prev, [path]: value }))
+                          }
+                          onFlag={(path, checked) =>
+                            setCtFlags((prev) => ({ ...prev, [path]: checked }))
+                          }
+                        />
+                      ))}
+                    </div>
+                  )}
                 </div>
-              </div>
-            </details>
-          ))}
+              </details>
+            )
+          })}
 
           {/* Supplementary pages: cannot be filed by this service. */}
-          <details className="rounded-lg border border-destructive/40">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-              Supplementary pages
-              <span className="text-muted-foreground ml-2 font-normal">
-                group relief, chargeable gains detail, and other special pages
+          <details className="group rounded-lg border border-destructive/40">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium hover:bg-muted/40 [&::-webkit-details-marker]:hidden">
+              <span>
+                Supplementary pages
+                <span className="text-muted-foreground ml-2 font-normal">
+                  group relief, chargeable gains detail, and other special pages
+                </span>
               </span>
+              <ChevronDownIcon className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180" />
             </summary>
             <div className="border-t px-4 py-4">
               <div className="grid gap-3 sm:grid-cols-2">
@@ -851,15 +938,16 @@ export function NewFilingPage() {
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
-        <div className="grid gap-1.5">
-          <Label htmlFor="declarant-name">Declarant name</Label>
+        <div className="grid content-start gap-1.5">
+          <Label htmlFor="declarant-name" className="text-sm font-medium">Declarant name</Label>
           <Input
             id="declarant-name"
             value={declarantName}
             onChange={(e) => setDeclarantName(e.target.value)}
           />
+          <p className="text-muted-foreground min-h-4 text-xs" />
         </div>
-        <div className="grid gap-1.5">
+        <div className="grid content-start gap-1.5">
           <Label htmlFor="declarant-status">Declarant status</Label>
           <Select
             value={declarantStatus}
@@ -877,6 +965,7 @@ export function NewFilingPage() {
               ))}
             </SelectContent>
           </Select>
+          <p className="text-muted-foreground min-h-4 text-xs" />
         </div>
         {declarationFields.map((field) => (
           <CtFieldRow
@@ -888,8 +977,8 @@ export function NewFilingPage() {
             onFlag={() => {}}
           />
         ))}
-        <div className="grid gap-1.5">
-          <Label htmlFor="ct600-declaration.date">
+        <div className="grid content-start gap-1.5">
+          <Label htmlFor="ct600-declaration.date" className="text-sm font-medium">
             Declaration date <span className="text-muted-foreground font-normal">box 980</span>
           </Label>
           <Input
@@ -898,6 +987,7 @@ export function NewFilingPage() {
             value={declarationDate}
             onChange={(e) => setDeclarationDate(e.target.value)}
           />
+          <p className="text-muted-foreground min-h-4 text-xs" />
         </div>
       </CardContent>
     </Card>
@@ -1059,7 +1149,7 @@ export function NewFilingPage() {
   const stepValid = [companyStepValid, accountsStepValid, taxStepValid, declarationStepValid][step]
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">New CT600 filing</h1>
         <p className="text-muted-foreground text-sm">
@@ -1199,14 +1289,15 @@ export function NewFilingPage() {
 
       {/* Preview dialog */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="flex h-[90vh] max-w-4xl flex-col">
+        <DialogContent className="flex h-[95vh] w-[96vw] max-w-[1600px] flex-col">
           <DialogHeader>
             <DialogTitle>Filing preview</DialogTitle>
             <DialogDescription>
-              Generated iXBRL — exactly what will be submitted to HMRC.
+              Generated iXBRL — exactly what will be submitted to HMRC. Open the browser zoom
+              (⌘/Ctrl +) if you want the document larger still.
             </DialogDescription>
           </DialogHeader>
-          <div className="bg-muted/40 min-h-0 flex-1 overflow-hidden rounded-md border">
+          <div className="min-h-0 flex-1 overflow-hidden rounded-md border bg-white shadow-sm">
             {previewHtml !== null && (
               <iframe
                 title="Filing preview"
