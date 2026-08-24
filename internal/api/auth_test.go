@@ -148,6 +148,19 @@ func TestIdempotencyMiddleware(t *testing.T) {
 		assert.Equal(t, http.StatusCreated, rr.Code)
 	})
 
+	t.Run("ignore dry_run in compact browser JSON", func(t *testing.T) {
+		// json.stringify emits no space after the colon; the exemption must
+		// not rely on a literal `"dry_run": true` match.
+		req, err := http.NewRequest(http.MethodPost, "/some/path",
+			bytes.NewBufferString(`{"company_number":"99887766","dry_run":true}`))
+		require.NoError(t, err)
+
+		rr := httptest.NewRecorder()
+		middleware.ServeHTTP(rr, req)
+
+		assert.Equal(t, http.StatusCreated, rr.Code)
+	})
+
 	t.Run("missing idempotency key header", func(t *testing.T) {
 		req, err := http.NewRequest(http.MethodPost, "/some/path", bytes.NewBufferString(`{"data": "value"}`))
 		require.NoError(t, err)

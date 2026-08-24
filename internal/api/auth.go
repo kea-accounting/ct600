@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -412,9 +413,13 @@ func IdempotencyMiddleware(next http.Handler) http.Handler {
 		bodyBytes, _ := io.ReadAll(r.Body)
 		r.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
 
-		// Check for dry_run
-		if string(bodyBytes) != "" && bytes.Contains(bodyBytes, []byte(`"dry_run": true`)) {
-			// Dry runs don't need idempotency
+		// Dry runs are exempt from idempotency. Decode rather than
+		// substring-match: JSON.stringify emits "dry_run":true with no
+		// space, which a literal check never catches.
+		var probe struct {
+			DryRun bool `json:"dry_run"`
+		}
+		if len(bodyBytes) > 0 && json.Unmarshal(bodyBytes, &probe) == nil && probe.DryRun {
 			next.ServeHTTP(w, r)
 			return
 		}
