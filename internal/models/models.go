@@ -1,5 +1,7 @@
 package models
 
+import "encoding/json"
+
 // JSON Wrapper response
 type ApiResponse struct {
 	Success   bool        `json:"success"`
@@ -230,11 +232,14 @@ type FilingStatusResponse struct {
 	CompanyName       string `json:"company_name"`
 	Status            string `json:"status"`
 	Environment       string `json:"environment,omitempty"`
-	PeriodSplit       bool   `json:"period_split,omitempty"`
 	HMRCStatus        string `json:"hmrc_status,omitempty"`
 	HMRCCorrelationID string `json:"hmrc_correlation_id,omitempty"`
 	CreatedAt         string `json:"created_at"`
 	UpdatedAt         string `json:"updated_at"`
+
+	// DraftData carries the stored request snapshot for DRAFT filings so a
+	// client can resume editing; omitted for submitted filings.
+	DraftData json.RawMessage `json:"draft_data,omitempty"`
 }
 
 type FilingListResponse struct {

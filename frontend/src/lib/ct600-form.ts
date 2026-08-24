@@ -154,6 +154,7 @@ export const ctSections: CtSection[] = [
     description: 'Where HMRC should send any repayment.',
     fields: [
       { path: 'overpayments_and_repayments.small_repayments', label: 'Do not repay sums of this amount or less', type: 'number', box: '860', hint: 'Read the overpayments and repayments section of the Company Tax Return Guide before entering an amount.' },
+      { path: 'overpayments_and_repayments.repayment_of_corporation_tax', label: 'Corporation tax repayable', type: 'number', box: '865' },
       { path: 'overpayments_and_repayments.joint_notice_attached', label: 'Joint notice of attachment attached', type: 'bool', box: '905' },
       { path: 'overpayments_and_repayments.bank_details.bank_name', label: 'Bank name', type: 'text', box: '920' },
       { path: 'overpayments_and_repayments.bank_details.branch_sort_code', label: 'Branch sort code', type: 'text', box: '925' },

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { PlusIcon, Trash2Icon } from 'lucide-react'
+import { PenLineIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -106,21 +106,26 @@ export function FilingsPage() {
                   </TableCell>
                   <TableCell>
                     {filing.status === 'DRAFT' && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Delete draft for ${filing.company_name}`}
-                        onClick={() => setPendingDelete(filing.filing_id)}
-                      >
-                        <Trash2Icon className="text-muted-foreground" />
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        <Link to="/filings/new" search={{ draft: filing.filing_id }}>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Resume draft for ${filing.company_name}`}
+                          >
+                            <PenLineIcon className="text-muted-foreground" />
+                          </Button>
+                        </Link>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Delete draft for ${filing.company_name}`}
+                          onClick={() => setPendingDelete(filing.filing_id)}
+                        >
+                          <Trash2Icon className="text-muted-foreground" />
+                        </Button>
+                      </div>
                     )}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={filing.status} />
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {formatDateTime(filing.created_at)}
                   </TableCell>
                 </TableRow>
               ))}

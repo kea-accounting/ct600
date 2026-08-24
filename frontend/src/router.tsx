@@ -78,8 +78,9 @@ const filingsRoute = createRoute({
 const newFilingRoute = createRoute({
   getParentRoute: () => authedRoute,
   path: '/filings/new',
-  validateSearch: (search: Record<string, unknown>): { companyId?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { companyId?: string; draft?: string } => ({
     companyId: typeof search.companyId === 'string' ? search.companyId : undefined,
+    draft: typeof search.draft === 'string' ? search.draft : undefined,
   }),
   component: NewFilingPage,
 })

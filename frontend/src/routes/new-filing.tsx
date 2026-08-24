@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ApiError,
   deleteFiling,
+  getFiling,
   listCompanies,
   prefillCompany,
   previewFiling,
@@ -132,6 +133,16 @@ function toNumber(value: string): number | undefined {
   if (trimmed === '') return undefined
   const parsed = Number(trimmed)
   return Number.isFinite(parsed) ? parsed : undefined
+}
+
+/** Reads a dot-separated path (e.g. "income.income_tax_deducted") off a nested object. */
+function readPath(obj: unknown, path: string): unknown {
+  let node: unknown = obj
+  for (const segment of path.split('.')) {
+    if (node === null || typeof node !== 'object') return undefined
+    node = (node as Record<string, unknown>)[segment]
+  }
+  return node
 }
 
 function decodeBase64(base64: string): string {
@@ -368,7 +379,8 @@ function CtFieldRow({ field, values, flags, onValue, onFlag }: CtFieldRowProps) 
 
 export function NewFilingPage() {
   const navigate = useNavigate()
-  const preselected = useSearch({ strict: false }) as { companyId?: string }
+  const preselected = useSearch({ strict: false }) as { companyId?: string; draft?: string }
+  const draftIdFromUrl = preselected.draft ?? null
 
   const companies = useQuery({ queryKey: ['companies'], queryFn: listCompanies })
   const queryClient = useQueryClient()
@@ -399,7 +411,8 @@ export function NewFilingPage() {
   const [declarationDate, setDeclarationDate] = useState(todayIso)
 
   // Server-side draft: set once progress has been saved, reused for updates.
-  const [draftId, setDraftId] = useState<string | null>(null)
+  const [draftId, setDraftId] = useState<string | null>(draftIdFromUrl)
+  const [hydratedDraftId, setHydratedDraftId] = useState<string | null>(null)
 
   // Step 4 — review & submit
   const [environment, setEnvironment] = useState<Environment>('sandbox')
@@ -487,6 +500,90 @@ export function NewFilingPage() {
     setBsValues(bsPrefilled)
     setPrefillAppliedForCompany(companyNumber)
   }, [periodEnd, periodStart, plValues, bsValues, prefill.data, prefillAppliedForCompany, selectedCompany?.company_number])
+
+  // Resume a draft: load its snapshot once and pour it into the wizard state.
+  const draftQuery = useQuery({
+    queryKey: ['filings', draftIdFromUrl],
+    queryFn: () => getFiling(draftIdFromUrl!),
+    enabled: draftIdFromUrl !== null,
+    staleTime: Infinity,
+    retry: false,
+  })
+
+  useEffect(() => {
+    const filing = draftQuery.data
+    if (!filing || filing.status !== 'DRAFT' || !filing.draft_data) return
+    if (hydratedDraftId === filing.filing_id) return
+    setHydratedDraftId(filing.filing_id)
+
+    const d = filing.draft_data
+    setCompanyId(d.company_id ?? '')
+    if (d.utr) setUtr(d.utr)
+    setPeriodStart(d.period?.start ?? '')
+    setPeriodEnd(d.period?.end ?? '')
+
+    const financials = d.financials ?? {}
+    const pl = (financials.profit_and_loss ?? {}) as Record<string, unknown>
+    const nextPl: Record<string, string> = {}
+    for (const field of profitAndLossFields) {
+      if (pl[field.key] !== undefined && pl[field.key] !== null) nextPl[field.key] = String(pl[field.key])
+    }
+    setPlValues(nextPl)
+
+    const bs = (financials.balance_sheet ?? {}) as Record<string, unknown>
+    const nextBs: Record<string, string> = {}
+    for (const field of balanceSheetFields) {
+      if (bs[field.key] !== undefined && bs[field.key] !== null) nextBs[field.key] = String(bs[field.key])
+    }
+    setBsValues(nextBs)
+
+    const prior = bs.prior_year as Record<string, unknown> | undefined
+    const nextPriorBs: Record<string, string> = {}
+    for (const key of priorBalanceSheetKeys) {
+      if (prior?.[key] !== undefined && prior[key] !== null) nextPriorBs[key] = String(prior[key])
+    }
+    setPriorBsValues(nextPriorBs)
+    const nextPriorPl: Record<string, string> = {}
+    for (const key of priorProfitAndLossKeys) {
+      if (prior?.[key] !== undefined && prior[key] !== null) nextPriorPl[key] = String(prior[key])
+    }
+    setPriorPlValues(nextPriorPl)
+    if (financials.average_employees !== undefined && financials.average_employees !== null) {
+      setAverageEmployees(String(financials.average_employees))
+    }
+
+    // CT600: flatten nested values back into the flat wizard stores.
+    const ct = d.ct600 ?? {}
+    const nextCtValues: Record<string, string> = {}
+    const nextCtFlags: Record<string, boolean> = {}
+    for (const section of ctSections) {
+      for (const field of section.fields) {
+        const raw = readPath(ct, field.path)
+        if (field.type === 'bool') {
+          if (raw === true) nextCtFlags[field.path] = true
+        } else if (raw !== undefined && raw !== null) {
+          nextCtValues[field.path] = String(raw)
+        }
+      }
+    }
+    for (const page of supplementaryPages) {
+      const ticked = readPath(ct, `about_this_return.supplementary_pages.${page.key}`)
+      if (ticked === true) nextCtFlags[`supplementary.${page.key}`] = true
+    }
+    setCtValues(nextCtValues)
+    setCtFlags(nextCtFlags)
+
+    const declarant = d.declarant
+    if (declarant?.name) setDeclarantName(declarant.name)
+    if (declarant?.status) setDeclarantStatus(declarant.status)
+    const declarationDate = readPath(ct, 'declaration.date')
+    if (typeof declarationDate === 'string' && declarationDate.trim() !== '') {
+      setDeclarationDate(declarationDate)
+    }
+    if (d.environment === 'sandbox' || d.environment === 'live') setEnvironment(d.environment)
+
+    toast.info('Draft loaded', { description: 'Continue where you left off, then save or submit.' })
+  }, [draftQuery.data, hydratedDraftId])
 
   const handleEnvironmentChange = (value: Environment) => {
     setEnvironment(value)

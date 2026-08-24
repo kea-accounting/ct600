@@ -92,7 +92,7 @@ type Filing = {
 }
 ```
 
-Frontend polls `GET /api/v1/filings/{filing_id}` every 5s while status is PENDING/TRANSMITTING/POLLING.
+Frontend polls `GET /api/v1/filings/{filing_id}` every 5s while status is PENDING/TRANSMITTING/POLLING. For DRAFT filings the response also carries `draft_data` — the stored request snapshot — which the wizard uses to rehydrate its state when a draft is resumed from the filings list. Gateway credentials are stripped from the snapshot server-side before storage and must be re-entered at submission time.
 
 **Drafts.** The wizard can store in-progress returns so they appear in the filings list as `status: "DRAFT"`:
 

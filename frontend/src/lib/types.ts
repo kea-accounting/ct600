@@ -342,6 +342,8 @@ export interface Filing {
   hmrc_correlation_id?: string
   created_at: string
   updated_at: string
+  /** Stored wizard snapshot; present only while status is DRAFT. */
+  draft_data?: WebCT600Request
 }
 
 export interface ApiKeyInfo {

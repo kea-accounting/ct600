@@ -139,7 +139,7 @@ func (api *API) HandleListFilings(w http.ResponseWriter, r *http.Request) {
 }
 
 func filingRecordToModel(f *repository.FilingRecord) models.FilingStatusResponse {
-	return models.FilingStatusResponse{
+	out := models.FilingStatusResponse{
 		FilingID:          f.FilingID,
 		FilingType:        f.FilingType,
 		CompanyNumber:     f.CompanyNumber,
@@ -151,6 +151,10 @@ func filingRecordToModel(f *repository.FilingRecord) models.FilingStatusResponse
 		CreatedAt:         f.CreatedAt.UTC().Format(time.RFC3339),
 		UpdatedAt:         f.UpdatedAt.UTC().Format(time.RFC3339),
 	}
+	if f.Status == string(service.StateDraft) {
+		out.DraftData = f.Payload
+	}
+	return out
 }
 
 func processSandbox(companyNumber string) (models.ApiResponse, int, string) {
@@ -589,6 +593,17 @@ func (api *API) HandleSaveDraft(w http.ResponseWriter, r *http.Request) {
 	}
 	if partial.Period != nil {
 		record.PeriodEnd = partial.Period.End
+	}
+	// Gateway credentials are collected at filing time and never stored
+	// (see CONTEXT.md): strip them from the snapshot before persisting. The
+	// user re-enters them when the draft is submitted.
+	var stored map[string]json.RawMessage
+	if err := json.Unmarshal(body, &stored); err == nil {
+		if creds, ok := stored["credentials"]; ok && len(creds) > 0 {
+			stripped, _ := json.Marshal(struct{}{})
+			stored["credentials"] = stripped
+			body, _ = json.Marshal(stored)
+		}
 	}
 	if err := api.Store.UpsertDraft(r.Context(), record, body); err != nil {
 		log.Printf("save draft: %v", err)

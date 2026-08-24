@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -506,4 +507,70 @@ func Test_DeleteFiling(t *testing.T) {
 		assert.Equal(t, http.StatusConflict, rec.Code)
 		assert.Contains(t, rec.Body.String(), "not_deletable")
 	})
+}
+
+func Test_SaveDraft_RedactsCredentials(t *testing.T) {
+	mock, err := pgxmock.NewPool()
+	require.NoError(t, err)
+	defer mock.Close()
+
+	previousPool := repository.Pool
+	repository.Pool = mock
+	defer func() { repository.Pool = previousPool }()
+
+	apiHandler := &API{Store: repository.NewFilingStore()}
+
+	body := `{"company_number":"12345678","period":{"end":"2025-03-31"},"credentials":{"government_gateway_id":"GWID","government_gateway_password":"secret"}}`
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/drafts", bytes.NewBufferString(body))
+	req = req.WithContext(context.WithValue(req.Context(), IdentityContextKey, &Identity{Kind: "session", OrgID: "org_1"}))
+	rec := httptest.NewRecorder()
+
+	redacted, err := json.Marshal(map[string]json.RawMessage{
+		"company_number": json.RawMessage(`"12345678"`),
+		"period":         json.RawMessage(`{"end":"2025-03-31"}`),
+		"credentials":    json.RawMessage(`{}`),
+	})
+	require.NoError(t, err)
+	mock.ExpectExec("INSERT INTO filings").
+		WithArgs(pgxmock.AnyArg(), "ct600", "org_1", "", "12345678", "",
+			"", "2025-03-31", "live", "DRAFT", redacted).
+		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+
+	apiHandler.HandleSaveDraft(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+}
+
+func Test_GetFilingStatus_DraftCarriesSnapshot(t *testing.T) {
+	mock, err := pgxmock.NewPool()
+	require.NoError(t, err)
+	defer mock.Close()
+
+	previousPool := repository.Pool
+	repository.Pool = mock
+	defer func() { repository.Pool = previousPool }()
+
+	created := time.Now()
+	snapshot := []byte(`{"company_number":"12345678"}`)
+	rows := pgxmock.NewRows([]string{
+		"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
+		"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
+		"payload", "created_at", "updated_at",
+	}).AddRow("fil_d9", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd",
+		"1234567890", nil, "sandbox", "DRAFT", nil, nil,
+		snapshot, created, created)
+	mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
+		WithArgs("fil_d9").
+		WillReturnRows(rows)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/filings/fil_d9", nil)
+	req.SetPathValue("filing_id", "fil_d9")
+	req = req.WithContext(context.WithValue(req.Context(), IdentityContextKey, &Identity{Kind: "api_key", OrgID: "org_1"}))
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{Store: repository.NewFilingStore()}
+	apiHandler.HandleGetFilingStatus(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Contains(t, rec.Body.String(), `"draft_data":{"company_number":"12345678"}`)
 }
