@@ -10,9 +10,11 @@ export interface CtField {
   /** Path relative to the ct600 object, e.g. "income.income_tax_deducted". */
   path: string
   label: string
-  type: 'number' | 'text' | 'bool' | 'date'
+  type: 'number' | 'text' | 'bool' | 'date' | 'calc'
   box?: string
   hint?: string
+  /** For type "calc": value = left − right, recomputed in the UI. */
+  calc?: { left: string; right: string }
 }
 
 export interface CtSection {
@@ -35,13 +37,6 @@ export const ctSections: CtSection[] = [
       { path: 'about_this_return.notice_of_disclosable_avoidance_schemes', label: 'Notice of disclosable avoidance schemes', type: 'bool', box: '65' },
       { path: 'about_this_return.compensating_adjustment_claimed', label: 'Compensating adjustment claimed', type: 'bool', box: '70' },
       { path: 'about_this_return.company_qualifies_for_sme_exemption', label: 'Company qualifies for SME exemption', type: 'bool', box: '75' },
-      {
-        path: 'about_this_return.reason_for_not_attaching_accounts',
-        label: 'Reason for not attaching accounts',
-        type: 'text',
-        box: '90',
-        hint: 'Leave blank — accounts and computations are attached automatically.',
-      },
     ],
   },
   {
@@ -66,7 +61,17 @@ export const ctSections: CtSection[] = [
     fields: [
       { path: 'chargeable_gains.gross_chargeable_gains', label: 'Gross chargeable gains', type: 'number', box: '210' },
       { path: 'chargeable_gains.allowable_losses_including_brought_forward', label: 'Allowable losses (incl. brought forward)', type: 'number', box: '215' },
-      { path: 'chargeable_gains.net_chargeable_gains', label: 'Net chargeable gains', type: 'number', box: '220', hint: 'Should equal box 210 less box 215.' },
+      {
+        path: 'chargeable_gains.net_chargeable_gains',
+        label: 'Net chargeable gains',
+        type: 'calc',
+        box: '220',
+        calc: {
+          left: 'chargeable_gains.gross_chargeable_gains',
+          right: 'chargeable_gains.allowable_losses_including_brought_forward',
+        },
+        hint: 'Calculated automatically: box 210 less box 215.',
+      },
     ],
   },
   {
@@ -223,6 +228,14 @@ export function buildCt600(
     const segments = field.path.split('.')
     if (field.type === 'bool') {
       if (flags[field.path]) setAt(data as Record<string, unknown>, segments, true)
+      return
+    }
+    if (field.type === 'calc' && field.calc) {
+      const left = toNumber(values[field.calc.left] ?? '')
+      const right = toNumber(values[field.calc.right] ?? '')
+      if (left === undefined && right === undefined) return
+      const result = Math.round(((left ?? 0) - (right ?? 0)) * 100) / 100
+      setAt(data as Record<string, unknown>, segments, result)
       return
     }
     const raw = values[field.path]?.trim() ?? ''
