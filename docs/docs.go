@@ -419,6 +419,13 @@ const docTemplate = `{
                 "code": {
                     "type": "string"
                 },
+                "issues": {
+                    "description": "Issues carries field-level validation findings for\ncode=\"validation_error\": each names the offending input so callers can\ndeep-link to it.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/kea-api_internal_models.FieldIssue"
+                    }
+                },
                 "message": {
                     "type": "string"
                 }
@@ -576,6 +583,13 @@ const docTemplate = `{
                 },
                 "validation": {
                     "type": "string"
+                },
+                "warnings": {
+                    "description": "Warnings are non-blocking plausibility findings (e.g. balance-sheet\nmismatch, micro-entity size thresholds).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/kea-api_internal_models.FieldIssue"
+                    }
                 }
             }
         },
@@ -992,10 +1006,6 @@ const docTemplate = `{
                     "description": "440",
                     "type": "number"
                 },
-                "creativeindustries": {
-                    "description": "96",
-                    "type": "number"
-                },
                 "creatives_additional_information_form_submitted": {
                     "description": "658",
                     "type": "boolean"
@@ -1164,10 +1174,6 @@ const docTemplate = `{
                     "description": "142",
                     "type": "number"
                 },
-                "residentialpropertydevelopertaxrpdt": {
-                    "description": "144",
-                    "type": "number"
-                },
                 "residentialpropertydevelopertaxrpdtpayable": {
                     "description": "497",
                     "type": "number"
@@ -1255,6 +1261,20 @@ const docTemplate = `{
                 "yesgoods_617": {
                     "description": "617",
                     "type": "number"
+                }
+            }
+        },
+        "kea-api_internal_models.FieldIssue": {
+            "type": "object",
+            "properties": {
+                "box": {
+                    "type": "string"
+                },
+                "field": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
                 }
             }
         },
@@ -1387,7 +1407,7 @@ const docTemplate = `{
                 },
                 "net_of_carrying_back_deficit": {
                     "description": "172",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "non_exempt_dividends_from_non_uk_resident": {
                     "description": "180",
@@ -1629,7 +1649,7 @@ const docTemplate = `{
                 },
                 "small_repayments": {
                     "description": "860",
-                    "type": "boolean"
+                    "type": "number"
                 },
                 "stop_repayment_until_notice": {
                     "description": "915",
@@ -1830,6 +1850,14 @@ const docTemplate = `{
                 },
                 "ct600_m": {
                     "description": "143",
+                    "type": "boolean"
+                },
+                "ct600_n": {
+                    "description": "144",
+                    "type": "boolean"
+                },
+                "ct600_p": {
+                    "description": "96",
                     "type": "boolean"
                 }
             }

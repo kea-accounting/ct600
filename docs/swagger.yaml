@@ -77,6 +77,14 @@ definitions:
     properties:
       code:
         type: string
+      issues:
+        description: |-
+          Issues carries field-level validation findings for
+          code="validation_error": each names the offending input so callers can
+          deep-link to it.
+        items:
+          $ref: '#/definitions/kea-api_internal_models.FieldIssue'
+        type: array
       message:
         type: string
     type: object
@@ -183,6 +191,13 @@ definitions:
         type: string
       validation:
         type: string
+      warnings:
+        description: |-
+          Warnings are non-blocking plausibility findings (e.g. balance-sheet
+          mismatch, micro-entity size thresholds).
+        items:
+          $ref: '#/definitions/kea-api_internal_models.FieldIssue'
+        type: array
     type: object
   kea-api_internal_models.CapitalAllowances:
     properties:
@@ -484,9 +499,6 @@ definitions:
       corporationtaxchargeable:
         description: "440"
         type: number
-      creativeindustries:
-        description: "96"
-        type: number
       creatives_additional_information_form_submitted:
         description: "658"
         type: boolean
@@ -613,9 +625,6 @@ definitions:
       researchanddevelopment:
         description: "142"
         type: number
-      residentialpropertydevelopertaxrpdt:
-        description: "144"
-        type: number
       residentialpropertydevelopertaxrpdtpayable:
         description: "497"
         type: number
@@ -682,6 +691,15 @@ definitions:
       yesgoods_617:
         description: "617"
         type: number
+    type: object
+  kea-api_internal_models.FieldIssue:
+    properties:
+      box:
+        type: string
+      field:
+        type: string
+      message:
+        type: string
     type: object
   kea-api_internal_models.FilingCreatedResponse:
     properties:
@@ -770,7 +788,7 @@ definitions:
         type: number
       net_of_carrying_back_deficit:
         description: "172"
-        type: number
+        type: boolean
       non_exempt_dividends_from_non_uk_resident:
         description: "180"
         type: number
@@ -947,7 +965,7 @@ definitions:
         type: number
       small_repayments:
         description: "860"
-        type: boolean
+        type: number
       stop_repayment_until_notice:
         description: "915"
         type: number
@@ -1087,6 +1105,12 @@ definitions:
         type: boolean
       ct600_m:
         description: "143"
+        type: boolean
+      ct600_n:
+        description: "144"
+        type: boolean
+      ct600_p:
+        description: "96"
         type: boolean
     type: object
   kea-api_internal_models.TaxAdjustments:

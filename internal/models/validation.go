@@ -196,7 +196,7 @@ func (s *SupplementaryPages) ticked() map[string]string {
 		"ct600_a": "95", "ct600_b": "100", "ct600_c": "105", "ct600_d": "110",
 		"ct600_e": "115", "ct600_f": "120", "ct600_g": "125", "ct600_h": "130",
 		"ct600_i": "135", "ct600_j": "140", "ct600_k": "141", "ct600_l": "142",
-		"ct600_m": "143",
+		"ct600_m": "143", "ct600_n": "144", "ct600_p": "96",
 	}
 	out := map[string]string{}
 	for name, box := range pages {
@@ -228,6 +228,10 @@ func (s *SupplementaryPages) ticked() map[string]string {
 			flag = s.CT600L
 		case "ct600_m":
 			flag = s.CT600M
+		case "ct600_n":
+			flag = s.CT600N
+		case "ct600_p":
+			flag = s.CT600P
 		}
 		if flag != nil && *flag {
 			out[name] = box

@@ -33,12 +33,14 @@ type SupplementaryPages struct {
 	CT600K *bool `json:"ct600_k,omitempty"` // 141
 	CT600L *bool `json:"ct600_l,omitempty"` // 142
 	CT600M *bool `json:"ct600_m,omitempty"` // 143
+	CT600N *bool `json:"ct600_n,omitempty"` // 144
+	CT600P *bool `json:"ct600_p,omitempty"` // 96
 }
 
 type Income struct {
 	BanksAndOtherFinancialConcerns         *bool    `json:"banks_and_other_financial_concerns,omitempty"`           // 150
 	BankInterestAndNonTradingProfits       *float64 `json:"bank_interest_and_non_trading_profits,omitempty"`        // 170
-	NetOfCarryingBackDeficit               *float64 `json:"net_of_carrying_back_deficit,omitempty"`                 // 172
+	NetOfCarryingBackDeficit               *bool    `json:"net_of_carrying_back_deficit,omitempty"`                 // 172
 	AnnualPaymentsNotOtherwiseCharged      *float64 `json:"annual_payments_not_otherwise_charged,omitempty"`        // 175
 	NonExemptDividendsFromNonUKResident    *float64 `json:"non_exempt_dividends_from_non_uk_resident,omitempty"`    // 180
 	IncomeTaxDeducted                      *float64 `json:"income_tax_deducted,omitempty"`                          // 185
@@ -245,7 +247,7 @@ type LossesDeficitsAndExcessAmounts struct { // 780-858
 }
 
 type OverpaymentsAndRepayments struct {
-	SmallRepayments                                *bool    `json:"small_repayments,omitempty"`                                      // 860
+	SmallRepayments                                *float64 `json:"small_repayments,omitempty"`                                      // 860
 	RepaymentOfCorporationTax                      *float64 `json:"repayment_of_corporation_tax,omitempty"`                          // 865
 	RepaymentOfIncomeTax                           *float64 `json:"repayment_of_income_tax,omitempty"`                               // 870
 	PayableResearchAndDevelopmentTaxCredit         *float64 `json:"payable_research_and_development_tax_credit,omitempty"`           // 875
@@ -386,7 +388,6 @@ type ExtraFields struct {
 	ARepaymentIsDueForThisReturnPeriod                                *float64 `json:"arepaymentisdueforthisreturnperiod,omitempty"`                                // 40
 	RestitutionTax                                                    *float64 `json:"restitutiontax,omitempty"`                                                    // 141
 	TotalReliefsAndDeductionInTermsOfTax                              *float64 `json:"totalreliefsanddeductionintermsoftax,omitempty"`                              // 470
-	CreativeIndustries                                                *float64 `json:"creativeindustries,omitempty"`                                                // 96
 	IAttachAccountsAndComputationsForADifferentPeriod                 *float64 `json:"iattachaccountsandcomputationsforadifferentperiod,omitempty"`                 // 85
 	NotCurrentlyUsed                                                  *float64 `json:"notcurrentlyused,omitempty"`                                                  // 535
 	FullExpensing_734                                                 *float64 `json:"fullexpensing_734,omitempty"`                                                 // 734
@@ -397,7 +398,6 @@ type ExtraFields struct {
 	CorporationTax                                                    *float64 `json:"corporationtax,omitempty"`                                                    // 430
 	TotalTurnoverFromTrade                                            *float64 `json:"totalturnoverfromtrade,omitempty"`                                            // 145
 	TheJointNoticeIsAttached                                          *float64 `json:"thejointnoticeisattached,omitempty"`                                          // 905
-	ResidentialPropertyDeveloperTaxRpdt                               *float64 `json:"residentialpropertydevelopertaxrpdt,omitempty"`                               // 144
 	MakingMoreThanOneReturnForThisCompanyNow                          *float64 `json:"makingmorethanonereturnforthiscompanynow,omitempty"`                          // 50
 	HasMadeCrossBorderRoyaltyPayments                                 *float64 `json:"hasmadecrossborderroyaltypayments,omitempty"`                                 // 645
 	SpecialCircumstances                                              *float64 `json:"specialcircumstances,omitempty"`                                              // 8

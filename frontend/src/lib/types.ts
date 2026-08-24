@@ -173,6 +173,8 @@ export interface SupplementaryPages {
   ct600_k?: boolean
   ct600_l?: boolean
   ct600_m?: boolean
+  ct600_n?: boolean
+  ct600_p?: boolean
 }
 
 export interface AboutThisReturn {
@@ -191,6 +193,7 @@ export interface AboutThisReturn {
 
 export interface Income {
   banks_and_other_financial_concerns?: boolean
+  net_of_carrying_back_deficit?: boolean
   bank_interest_and_non_trading_profits?: number
   annual_payments_not_otherwise_charged?: number
   non_exempt_dividends_from_non_uk_resident?: number
@@ -265,7 +268,7 @@ export interface BankDetails {
 }
 
 export interface OverpaymentsAndRepayments {
-  small_repayments?: boolean
+  small_repayments?: number
   repayment_of_corporation_tax?: number
   joint_notice_attached?: boolean
   bank_details?: BankDetails

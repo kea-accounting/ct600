@@ -94,7 +94,7 @@ func TestCT600RenderingValidation(t *testing.T) {
 	view.CT600.AboutThisReturn.AttachedAccountsAndComputationsForThisPeriod = ptrBool(true)
 	view.CT600.AboutThisReturn.AttachedAccountsAndComputationsForDifferentPeriod = ptrBool(true)
 	view.CT600.AboutThisReturn.SupplementaryPages.CT600A = ptrBool(true)
-	view.CT600.ExtraFields.CreativeIndustries = ptrFloat64Renderer(1.0)
+	view.CT600.AboutThisReturn.SupplementaryPages.CT600P = ptrBool(true)
 	view.CT600.AboutThisReturn.SupplementaryPages.CT600B = ptrBool(true)
 	view.CT600.AboutThisReturn.SupplementaryPages.CT600C = ptrBool(true)
 	view.CT600.AboutThisReturn.SupplementaryPages.CT600D = ptrBool(true)
@@ -107,13 +107,13 @@ func TestCT600RenderingValidation(t *testing.T) {
 	view.CT600.AboutThisReturn.SupplementaryPages.CT600K = ptrBool(true)
 	view.CT600.AboutThisReturn.SupplementaryPages.CT600L = ptrBool(true)
 	view.CT600.AboutThisReturn.SupplementaryPages.CT600M = ptrBool(true)
-	view.CT600.ExtraFields.ResidentialPropertyDeveloperTaxRpdt = ptrFloat64Renderer(1.0)
+	view.CT600.AboutThisReturn.SupplementaryPages.CT600N = ptrBool(true)
 	view.CT600.ExtraFields.TotalTurnoverFromTrade = ptrFloat64Renderer(145.5)
 	view.CT600.Income.BanksAndOtherFinancialConcerns = ptrBool(true)
 	view.Comp.NetTradingProfits = 155.5
 	view.CT600.ExtraFields.TradingLossesBroughtForwardSetAgainstTradingProfits = ptrFloat64Renderer(160.5)
 	view.Comp.ProfitsFromNonTradingLoan = 170.5
-	view.CT600.Income.NetOfCarryingBackDeficit = ptrFloat64Renderer(1.0)
+	view.CT600.Income.NetOfCarryingBackDeficit = ptrBool(true)
 	view.CT600.Income.AnnualPaymentsNotOtherwiseCharged = ptrFloat64Renderer(175.5)
 	view.CT600.Income.NonExemptDividendsFromNonUKResident = ptrFloat64Renderer(180.5)
 	view.CT600.Income.IncomeTaxDeducted = ptrFloat64Renderer(185.5)
@@ -303,7 +303,7 @@ func TestCT600RenderingValidation(t *testing.T) {
 	view.CT600.LossesDeficitsAndExcessAmounts.GroupReliefNITradingLossesAgainstUKProfits = ptrFloat64Renderer(856.5)
 	view.CT600.LossesDeficitsAndExcessAmounts.GroupReliefNITradingLossesAgainstNIProfits = ptrFloat64Renderer(857.5)
 	view.CT600.LossesDeficitsAndExcessAmounts.GroupReliefUKLossesAgainstNIProfits = ptrFloat64Renderer(858.5)
-	view.CT600.OverpaymentsAndRepayments.SmallRepayments = ptrBool(true)
+	view.CT600.OverpaymentsAndRepayments.SmallRepayments = ptrFloat64Renderer(860.5)
 
 	view.CT600.OverpaymentsAndRepayments.RepaymentOfCorporationTax = ptrFloat64Renderer(865.5)
 	view.CT600.OverpaymentsAndRepayments.RepaymentOfIncomeTax = ptrFloat64Renderer(870.5)

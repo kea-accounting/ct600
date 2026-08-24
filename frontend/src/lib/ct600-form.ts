@@ -46,6 +46,7 @@ export const ctSections: CtSection[] = [
     fields: [
       { path: 'income.banks_and_other_financial_concerns', label: 'Banks or other financial concern', type: 'bool', box: '150' },
       { path: 'income.bank_interest_and_non_trading_profits', label: 'Bank interest and non-trading profits', type: 'number', box: '170' },
+      { path: 'income.net_of_carrying_back_deficit', label: 'Box 170 figure is net of carrying back a deficit from a later period', type: 'bool', box: '172' },
       { path: 'income.annual_payments_not_otherwise_charged', label: 'Annual payments not otherwise charged', type: 'number', box: '175' },
       { path: 'income.non_exempt_dividends_from_non_uk_resident', label: 'Non-exempt dividends from non-UK residents', type: 'number', box: '180' },
       { path: 'income.income_tax_deducted', label: 'Income tax deducted from income', type: 'number', box: '185' },
@@ -152,8 +153,7 @@ export const ctSections: CtSection[] = [
     title: 'Repayments and bank details',
     description: 'Where HMRC should send any repayment.',
     fields: [
-      { path: 'overpayments_and_repayments.small_repayments', label: 'Claim small repayments in writing instead', type: 'bool', box: '860' },
-      { path: 'overpayments_and_repayments.repayment_of_corporation_tax', label: 'Corporation tax repayable', type: 'number', box: '865' },
+      { path: 'overpayments_and_repayments.small_repayments', label: 'Do not repay sums of this amount or less', type: 'number', box: '860', hint: 'Read the overpayments and repayments section of the Company Tax Return Guide before entering an amount.' },
       { path: 'overpayments_and_repayments.joint_notice_attached', label: 'Joint notice of attachment attached', type: 'bool', box: '905' },
       { path: 'overpayments_and_repayments.bank_details.bank_name', label: 'Bank name', type: 'text', box: '920' },
       { path: 'overpayments_and_repayments.bank_details.branch_sort_code', label: 'Branch sort code', type: 'text', box: '925' },
@@ -172,19 +172,21 @@ export interface SupplementaryPageDef {
 
 /** Supplementary pages this service cannot file; ticking one blocks submission. */
 export const supplementaryPages: SupplementaryPageDef[] = [
-  { key: 'ct600_a', label: 'CT600A — Group relief', box: '95' },
-  { key: 'ct600_b', label: 'CT600B — Close companies (loans to participators)', box: '100' },
-  { key: 'ct600_c', label: 'CT600C — Chargeable gains', box: '105' },
-  { key: 'ct600_d', label: 'CT600D — Controlled foreign companies', box: '110' },
-  { key: 'ct600_e', label: 'CT600E — Life assurance business', box: '115' },
-  { key: 'ct600_f', label: 'CT600F — Shipping-tax management', box: '120' },
-  { key: 'ct600_g', label: 'CT600G — Registration as a collective investment scheme', box: '125' },
-  { key: 'ct600_h', label: 'CT600H — Tonnage tax', box: '130' },
-  { key: 'ct600_i', label: 'CT600I — Insurance business', box: '135' },
-  { key: 'ct600_j', label: 'CT600J — Charities and CASCs', box: '140' },
-  { key: 'ct600_k', label: 'CT600K — Creative industries', box: '141' },
-  { key: 'ct600_l', label: 'CT600L — Disposal of material interests in UK land', box: '142' },
-  { key: 'ct600_m', label: 'CT600M — Nuclear decommissioning', box: '143' },
+  { key: 'ct600_a', label: 'CT600A — Loans and arrangements to participators by close companies', box: '95' },
+  { key: 'ct600_p', label: 'CT600P — Creative industries', box: '96' },
+  { key: 'ct600_b', label: 'CT600B — CFCs, foreign PE exemptions, hybrid and other mismatches', box: '100' },
+  { key: 'ct600_c', label: 'CT600C — Group and consortium', box: '105' },
+  { key: 'ct600_d', label: 'CT600D — Insurance', box: '110' },
+  { key: 'ct600_e', label: 'CT600E — Charities and Community Amateur Sports Clubs', box: '115' },
+  { key: 'ct600_f', label: 'CT600F — Tonnage tax', box: '120' },
+  { key: 'ct600_g', label: 'CT600G — Northern Ireland', box: '125' },
+  { key: 'ct600_h', label: 'CT600H — Cross-border royalties', box: '130' },
+  { key: 'ct600_i', label: 'CT600I — Supplementary charge in respect of ring fence trades', box: '135' },
+  { key: 'ct600_j', label: 'CT600J — Disclosure of Tax Avoidance Schemes', box: '140' },
+  { key: 'ct600_k', label: 'CT600K — Restitution tax', box: '141' },
+  { key: 'ct600_l', label: 'CT600L — Research and Development', box: '142' },
+  { key: 'ct600_m', label: 'CT600M — Freeports and Investment Zones', box: '143' },
+  { key: 'ct600_n', label: 'CT600N — Residential Property Developer Tax', box: '144' },
 ]
 
 /** Declaration step fields (boxes 950–980). */
