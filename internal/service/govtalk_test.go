@@ -170,12 +170,12 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		assert.Equal(t, "2025-03-31", parsedMsg.Body.IRenvelope.TaxReturn.CompanyInformation.PeriodCovered.To)
 	})
 
-	t.Run("calculates tax at 19% rate", func(t *testing.T) {
+	t.Run("apportions tax using financial-year rates", func(t *testing.T) {
 		turnover := 100000.0
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
 			UTR:           "1234567890",
-			Period:        models.Period{End: "2025-03-31"},
+			Period:        models.Period{Start: "2024-04-01", End: "2025-03-31"},
 			Financials: &models.Financials{
 				ProfitAndLoss: &models.ProfitAndLoss{
 					Turnover: &turnover,
@@ -190,9 +190,12 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		err = xml.Unmarshal(result, &parsedMsg)
 		require.NoError(t, err)
 
-		tax := parsedMsg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTax
-		assert.Equal(t, 19000.0, tax) // 100000 * 19%
-		assert.Equal(t, 19000.0, parsedMsg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxPayable)
+		// FY2025: £100k sits between the apportioned small-profits (£50k)
+		// and upper (£250k) limits, so marginal relief applies:
+		// 100000*25% − (250000−100000)*3/200 = 22750.
+		assert.Equal(t, 25000.0, parsedMsg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTax) // box 430
+		assert.Equal(t, 22750.0, parsedMsg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.NetCorporationTaxChargeable)
+		assert.Equal(t, 22750.0, parsedMsg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxPayable)
 	})
 }
 
@@ -426,42 +429,5 @@ func TestExtractTurnover(t *testing.T) {
 			},
 		}
 		assert.Equal(t, 0.0, extractTurnover(payload))
-	})
-}
-
-func TestExtractProfits(t *testing.T) {
-	t.Run("calculates net profit from turnover minus expenses", func(t *testing.T) {
-		turnover := 100000.0
-		cos := 20000.0
-		staff := 30000.0
-		other := 10000.0
-		payload := models.CT600Request{
-			Financials: &models.Financials{
-				ProfitAndLoss: &models.ProfitAndLoss{
-					Turnover:               &turnover,
-					CostOfSales:            &cos,
-					StaffCosts:             &staff,
-					OtherOperatingExpenses: &other,
-				},
-			},
-		}
-		assert.Equal(t, 40000.0, extractProfits(payload))
-	})
-
-	t.Run("returns 0 when financials is nil", func(t *testing.T) {
-		payload := models.CT600Request{}
-		assert.Equal(t, 0.0, extractProfits(payload))
-	})
-
-	t.Run("returns turnover when no expenses", func(t *testing.T) {
-		turnover := 50000.0
-		payload := models.CT600Request{
-			Financials: &models.Financials{
-				ProfitAndLoss: &models.ProfitAndLoss{
-					Turnover: &turnover,
-				},
-			},
-		}
-		assert.Equal(t, 50000.0, extractProfits(payload))
 	})
 }

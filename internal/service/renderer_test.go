@@ -1,7 +1,6 @@
 package service
 
 import (
-	"encoding/base64"
 	"html/template"
 	"os"
 	"path/filepath"
@@ -72,98 +71,6 @@ func TestRenderer_GenerateAccountsHTML(t *testing.T) {
 		_, err := badRenderer.GenerateAccountsHTML(view)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "accounts template parse")
-	})
-}
-
-func TestRenderer_GenerateIXBRL(t *testing.T) {
-	t.Run("successfully renders iXBRL template and base64 encodes", func(t *testing.T) {
-		tempDir, err := os.MkdirTemp("", "ixbrl-test")
-		require.NoError(t, err)
-		defer os.RemoveAll(tempDir)
-
-		tmplPath := filepath.Join(tempDir, "frs105.xhtml")
-		tmplContent := `<?xml version="1.0"?><html><body><company>{{if .CompanyInfo}}{{if .CompanyInfo.CompanyName}}{{.CompanyInfo.CompanyName}}{{end}}{{end}}</company></body></html>`
-		err = os.WriteFile(tmplPath, []byte(tmplContent), 0644)
-		require.NoError(t, err)
-
-		renderer := NewRenderer(tempDir)
-		companyName := "Test Company"
-		data := &models.CT600Data{
-			CompanyInfo: &models.CompanyInfo{CompanyName: &companyName},
-		}
-
-		result, err := renderer.GenerateIXBRL(data)
-		require.NoError(t, err)
-		assert.NotEmpty(t, result)
-
-		// Verify it's valid base64
-		decoded, err := base64.StdEncoding.DecodeString(result)
-		require.NoError(t, err)
-		assert.Contains(t, string(decoded), "<company>Test Company</company>")
-	})
-
-	t.Run("returns error when template file not found", func(t *testing.T) {
-		renderer := NewRenderer("/non/existent/path")
-		data := &models.CT600Data{}
-
-		_, err := renderer.GenerateIXBRL(data)
-		require.Error(t, err)
-	})
-
-	t.Run("returns error when template has syntax error", func(t *testing.T) {
-		tempDir, err := os.MkdirTemp("", "ixbrl-bad-test")
-		require.NoError(t, err)
-		defer os.RemoveAll(tempDir)
-
-		tmplPath := filepath.Join(tempDir, "frs105.xhtml")
-		tmplContent := `{{.BadSyntax`
-		err = os.WriteFile(tmplPath, []byte(tmplContent), 0644)
-		require.NoError(t, err)
-
-		renderer := NewRenderer(tempDir)
-		data := &models.CT600Data{}
-
-		_, err = renderer.GenerateIXBRL(data)
-		require.Error(t, err)
-	})
-
-	t.Run("removes BOM from output", func(t *testing.T) {
-		tempDir, err := os.MkdirTemp("", "ixbrl-bom-test")
-		require.NoError(t, err)
-		defer os.RemoveAll(tempDir)
-
-		tmplPath := filepath.Join(tempDir, "frs105.xhtml")
-		bomContent := "\xef\xbb\xbf<?xml version=\"1.0\"?><html><body>test</body></html>"
-		err = os.WriteFile(tmplPath, []byte(bomContent), 0644)
-		require.NoError(t, err)
-
-		renderer := NewRenderer(tempDir)
-		data := &models.CT600Data{}
-
-		result, err := renderer.GenerateIXBRL(data)
-		require.NoError(t, err)
-
-		decoded, err := base64.StdEncoding.DecodeString(result)
-		require.NoError(t, err)
-		assert.NotContains(t, string(decoded), "\xef\xbb\xbf")
-	})
-
-	t.Run("handles nil CT600Data fields gracefully", func(t *testing.T) {
-		tempDir, err := os.MkdirTemp("", "ixbrl-nil-test")
-		require.NoError(t, err)
-		defer os.RemoveAll(tempDir)
-
-		tmplPath := filepath.Join(tempDir, "frs105.xhtml")
-		tmplContent := `<html><body>empty</body></html>`
-		err = os.WriteFile(tmplPath, []byte(tmplContent), 0644)
-		require.NoError(t, err)
-
-		renderer := NewRenderer(tempDir)
-		data := &models.CT600Data{}
-
-		result, err := renderer.GenerateIXBRL(data)
-		require.NoError(t, err)
-		assert.NotEmpty(t, result)
 	})
 }
 

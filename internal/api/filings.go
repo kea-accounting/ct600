@@ -296,59 +296,18 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if payload.DryRun {
-		var ixbrlBase64 string
-		if api.Renderer != nil {
-			companyName := ""
-			if payload.CT600 != nil && payload.CT600.CompanyInfo != nil && payload.CT600.CompanyInfo.CompanyName != nil {
-				companyName = *payload.CT600.CompanyInfo.CompanyName
-			}
-			view, err := models.BuildCT600View(payload.CT600Request, companyName)
-			if err != nil {
-				writeJSON(w, http.StatusBadRequest, models.ApiResponse{
-					Success: false,
-					Error:   &models.ApiError{Code: "invalid_request", Message: err.Error()},
-				})
-				return
-			}
-			html, err := api.Renderer.GenerateAccountsHTML(&view)
-			if err != nil {
-				writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
-					Success: false,
-					Error:   &models.ApiError{Code: "render_error", Message: err.Error()},
-				})
-				return
-			}
-			ixbrlBase64 = base64.StdEncoding.EncodeToString([]byte(html))
-		}
-
-		writeJSON(w, http.StatusOK, models.ApiResponse{
-			Success: true,
-			Data: models.CT600DryRunResponse{
-				DryRun:     true,
-				Validation: "passed",
-				FilingType: "ct600",
-				Ixbrl:      ixbrlBase64,
-			},
-		})
-		return
-	}
-
-	environment := resolveEnvironment(r, payload.Environment)
-
-	// Live filings need an explicit typed confirmation from the web app.
-	if payload.Environment == models.EnvLive && payload.Confirmation != models.LiveConfirmation {
+	// Validate before anything else. Real submissions also require Gateway
+	// credentials; dry runs render without them.
+	validation := models.ValidateCT600(payload.CT600Request, !payload.DryRun)
+	if len(validation.Errors) > 0 {
 		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
 			Success: false,
-			Error:   &models.ApiError{Code: "live_confirmation_required", Message: "Live filings require confirmation=\"FILE_LIVE\""},
+			Error: &models.ApiError{
+				Code:    "validation_error",
+				Message: fmt.Sprintf("Filing failed validation with %d error(s)", len(validation.Errors)),
+				Issues:  validation.Errors,
+			},
 		})
-		return
-	}
-
-	// Magic sandbox company numbers short-circuit with deterministic outcomes.
-	if environment == models.EnvSandbox && (payload.CompanyNumber == "00000004" || payload.CompanyNumber == "00000005") {
-		resp, status, _ := processSandbox(payload.CompanyNumber)
-		writeJSON(w, status, resp)
 		return
 	}
 
@@ -358,7 +317,8 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 		orgID = id.OrgID
 	}
 
-	// Look up the saved company when the web app files against one.
+	// Look up the saved company when the web app files against one. Both
+	// paths need the company name for rendering.
 	companyID := payload.CompanyID
 	companyName := ""
 	if companyID != "" {
@@ -392,7 +352,28 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 		companyName = *payload.CT600.CompanyInfo.CompanyName
 	}
 
-	// 1. Render the combined accounts/computations/CT600 iXBRL document.
+	environment := resolveEnvironment(r, payload.Environment)
+
+	if !payload.DryRun {
+		// Live filings need an explicit typed confirmation from the web app.
+		if payload.Environment == models.EnvLive && payload.Confirmation != models.LiveConfirmation {
+			writeJSON(w, http.StatusBadRequest, models.ApiResponse{
+				Success: false,
+				Error:   &models.ApiError{Code: "live_confirmation_required", Message: "Live filings require confirmation=\"FILE_LIVE\""},
+			})
+			return
+		}
+
+		// Magic sandbox company numbers short-circuit with deterministic outcomes.
+		if environment == models.EnvSandbox && (payload.CompanyNumber == "00000004" || payload.CompanyNumber == "00000005") {
+			resp, status, _ := processSandbox(payload.CompanyNumber)
+			writeJSON(w, status, resp)
+			return
+		}
+	}
+
+	// Render the combined accounts/computations/CT600 iXBRL document — the
+	// same document a real submission carries, so preview equals submission.
 	var ixbrlBase64 string
 	if api.Renderer != nil {
 		view, err := models.BuildCT600View(payload.CT600Request, companyName)
@@ -426,7 +407,21 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 		ixbrlBase64 = base64.StdEncoding.EncodeToString([]byte(html))
 	}
 
-	// 2. Build the GovTalk envelope routed for the chosen environment.
+	if payload.DryRun {
+		writeJSON(w, http.StatusOK, models.ApiResponse{
+			Success: true,
+			Data: models.CT600DryRunResponse{
+				DryRun:     true,
+				Validation: "passed",
+				FilingType: "ct600",
+				Ixbrl:      ixbrlBase64,
+				Warnings:   validation.Warnings,
+			},
+		})
+		return
+	}
+
+	// Build the GovTalk envelope routed for the chosen environment.
 	payload.ProductID = os.Getenv("HMRC_PRODUCT_ID")
 	payload.VendorID = os.Getenv("HMRC_VENDOR_ID")
 	payload.ProductVersion = os.Getenv("HMRC_PRODUCT_VERSION")
@@ -439,7 +434,7 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 3. Persistence (skipped when the database is not configured).
+	// Persistence (skipped when the database is not configured).
 	filingID := newFilingID(environment)
 	if api.Store != nil && repository.Pool != nil {
 		if err := api.Store.CreateFiling(r.Context(), filingID, "ct600", orgID, companyID, payload.CompanyNumber, companyName, payload.UTR, payload.Period.End, environment, string(service.StatePending)); err != nil {
@@ -451,7 +446,7 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// 4. Fire the async dispatcher with the fraud-prevention headers.
+	// Fire the async dispatcher with the fraud-prevention headers.
 	if api.HMRCClient != nil && api.Store != nil && repository.Pool != nil {
 		go service.RunPollingCycle(context.Background(), filingID, xmlPayload, api.HMRCClient, api.Store, collectFraudHeaders(r))
 	}

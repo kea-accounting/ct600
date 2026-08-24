@@ -7,6 +7,7 @@ import type {
   DryRunResult,
   Envelope,
   Filing,
+  FieldIssue,
   LogoutResult,
   PrefillResult,
   SubmitResult,
@@ -17,13 +18,16 @@ export class ApiError extends Error {
   status: number
   code: string
   requestId?: string
+  /** Field-level findings when code === "validation_error". */
+  issues?: FieldIssue[]
 
-  constructor(status: number, code: string, message: string, requestId?: string) {
+  constructor(status: number, code: string, message: string, requestId?: string, issues?: FieldIssue[]) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.requestId = requestId
+    this.issues = issues
   }
 }
 
@@ -101,6 +105,7 @@ async function api<T>(path: string, init: ApiRequestInit = {}): Promise<T> {
       envelope.error?.code ?? 'unknown_error',
       envelope.error?.message ?? `Request failed with status ${response.status}`,
       envelope.request_id,
+      envelope.error?.issues,
     )
   }
 

@@ -3,6 +3,8 @@ package service
 import (
 	"bytes"
 	"encoding/xml"
+	"strconv"
+
 	"kea-api/internal/crypto"
 	"kea-api/internal/models"
 )
@@ -351,11 +353,16 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Computations.NoComputationsReason = "Not within charge to CT"
 	}
 
-	// Financials → Turnover, TaxCalculation
+	// Financials → Turnover, CompanyTaxCalculation.
+	//
+	// Profits are derived exactly as in the rendered iXBRL computations
+	// (models.TotalProfitsChargeable), and the tax figures come from
+	// CalculateCT600Tax's financial-year apportionment — never a flat rate —
+	// so the structured XML always agrees with the attached document.
 	turnover := extractTurnover(payload)
 	msg.Body.IRenvelope.TaxReturn.Turnover.Total = turnover
 
-	profits := extractProfits(payload)
+	profits := models.TotalProfitsChargeable(payload.Financials, ctData)
 	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.Income.Trading.Profits = profits
 	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.Income.Trading.LossesBroughtForward = 0
 	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.Income.Trading.NetProfits = profits
@@ -363,28 +370,21 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.ChargesAndReliefs.ProfitsBeforeDonationsAndGroupRelief = profits
 	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.ChargeableProfits = profits
 
-	// Tax calculation (simplified: 19% rate for FY 2021)
-	financialYear := "2021"
-	if payload.Period.End != "" {
-		// Extract year from period end
-		if len(payload.Period.End) >= 4 {
-			financialYear = payload.Period.End[:4]
-		}
-	}
-	taxRate := 19.0
-	tax := profits * taxRate / 100.0
+	figures := resolveTaxFigures(payload, ctData, profits)
 
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Year = financialYear
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Details.Profit = profits
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Details.TaxRate = taxRate
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Details.Tax = tax
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTax = tax
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.NetCorporationTaxChargeable = tax
+	if figures.fy1Year != "" {
+		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Year = figures.fy1Year
+		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Details.Profit = figures.fy1Profit
+		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Details.TaxRate = figures.fy1Rate
+		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Details.Tax = figures.fy1Tax
+	}
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTax = figures.corporationTax
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.NetCorporationTaxChargeable = figures.netLiability
 	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.TaxReliefsAndDeductions.TotalReliefsAndDeductions = 0
 
-	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.NetCorporationTaxLiability = tax
-	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxChargeable = tax
-	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxPayable = tax
+	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.NetCorporationTaxLiability = figures.netLiability
+	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxChargeable = figures.taxChargeable
+	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxPayable = figures.selfAssessment
 
 	// Declaration
 	msg.Body.IRenvelope.TaxReturn.Declaration.AcceptDeclaration = "yes"
@@ -409,6 +409,58 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 
 	return msg
 }
+// taxFigures are the CompanyTaxCalculation values embedded in the GovTalk
+// XML. They mirror the CT600 boxes the renderer prints (430/440/470/475/528).
+type taxFigures struct {
+	fy1Year         string
+	fy1Profit       float64
+	fy1Rate         float64
+	fy1Tax          float64
+	corporationTax  float64 // box 430
+	taxChargeable   float64 // box 440
+	netLiability    float64 // box 475
+	selfAssessment  float64 // box 528
+}
+
+// resolveTaxFigures returns the apportioned tax figures for a return. When
+// the caller (the HTTP handler) has already run CalculateCT600Tax on ctData
+// the computed boxes are reused; otherwise they are computed here so every
+// submission carries figures consistent with the attached iXBRL.
+func resolveTaxFigures(payload models.CT600Request, ctData *models.CT600Data, profits float64) taxFigures {
+	if profits > 0 {
+		data := ctData
+		if data == nil {
+			data = &models.CT600Data{}
+		}
+		data.Normalize()
+		if data.ExtraFields == nil || data.ExtraFields.CorporationTax == nil {
+			if err := CalculateCT600Tax(payload.Period.Start, payload.Period.End, profits, data); err == nil {
+				ctData = data
+			}
+		}
+	}
+
+	f := taxFigures{}
+	if ctData == nil {
+		return f
+	}
+	if ctData.TaxCalculation != nil {
+		if y := ctData.TaxCalculation.FY1; y != nil {
+			f.fy1Year = strconv.Itoa(*y)
+		}
+		f.fy1Profit = ptrVal(ctData.TaxCalculation.FY1Profit1)
+		f.fy1Rate = ptrVal(ctData.TaxCalculation.FY1RateOfTax1)
+		f.fy1Tax = ptrVal(ctData.TaxCalculation.FY1Tax1)
+	}
+	if ctData.ExtraFields != nil {
+		f.corporationTax = ptrVal(ctData.ExtraFields.CorporationTax)
+		f.taxChargeable = ptrVal(ctData.ExtraFields.CorporationTaxChargeable)
+		f.netLiability = ptrVal(ctData.ExtraFields.NetCorporationTaxLiability)
+		f.selfAssessment = ptrVal(ctData.ExtraFields.SelfAssessmentOfTaxPayable)
+	}
+	return f
+}
+
 
 func extractTurnover(payload models.CT600Request) float64 {
 	if payload.Financials != nil && payload.Financials.ProfitAndLoss != nil && payload.Financials.ProfitAndLoss.Turnover != nil {
@@ -417,18 +469,6 @@ func extractTurnover(payload models.CT600Request) float64 {
 	return 0
 }
 
-func extractProfits(payload models.CT600Request) float64 {
-	if payload.Financials == nil || payload.Financials.ProfitAndLoss == nil {
-		return 0
-	}
-	pl := payload.Financials.ProfitAndLoss
-	turnover := ptrVal(pl.Turnover)
-	costOfSales := ptrVal(pl.CostOfSales)
-	staffCosts := ptrVal(pl.StaffCosts)
-	otherExpenses := ptrVal(pl.OtherOperatingExpenses)
-
-	return turnover - costOfSales - staffCosts - otherExpenses
-}
 
 func ptrVal(f *float64) float64 {
 	if f == nil {

@@ -17,13 +17,25 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// requiredFieldsJSON satisfies every hard-validation requirement except
+// company_number/utr/period, which fixtures supply individually.
+const requiredFieldsJSON = `
+	"declarant": {"name": "Jane Doe", "status": "Director"},
+	"financials": {
+		"profit_and_loss": {"turnover": 50000},
+		"balance_sheet": {"fixed_assets": 1000, "current_assets": 4000,
+			"creditors_within_one_year": 1000, "share_capital": 1000,
+			"profit_and_loss_account": 3000}
+	},
+	"ct600": {"declaration": {"nominated_person_name": "Jane Doe", "date": "2025-03-31"}}`
+
 var validCT600Payload = []byte(`{
 	"company_number": "12345678",
 	"utr": "1234567890",
 	"period": {
 		"start": "2024-04-01",
 		"end": "2025-03-31"
-	},
+	},` + requiredFieldsJSON + `,
 	"credentials": {
 		"government_gateway_id": "123",
 		"government_gateway_password": "456"
@@ -54,8 +66,11 @@ func Test_CreateCT600_Sandbox_AcceptedImmediate(t *testing.T) {
 		"period": {
 			"start": "2024-04-01",
 			"end": "2025-03-31"
-		},
-		"credentials": {}
+		},` + requiredFieldsJSON + `,
+		"credentials": {
+			"government_gateway_id": "123",
+			"government_gateway_password": "456"
+		}
 	}`)
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(magicPayload))
 	req = setContext(req, true)
@@ -75,8 +90,11 @@ func Test_CreateCT600_Sandbox_TimeoutError(t *testing.T) {
 		"period": {
 			"start": "2024-04-01",
 			"end": "2025-03-31"
-		},
-		"credentials": {}
+		},` + requiredFieldsJSON + `,
+		"credentials": {
+			"government_gateway_id": "123",
+			"government_gateway_password": "456"
+		}
 	}`)
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(magicPayload))
 	req = setContext(req, true)
@@ -96,7 +114,7 @@ func Test_DryRun_CT600(t *testing.T) {
 		"period": {
 			"start": "2024-04-01",
 			"end": "2025-03-31"
-		},
+		},` + requiredFieldsJSON + `,
 		"credentials": {},
 		"dry_run": true
 	}`)
@@ -126,8 +144,8 @@ func Test_CreateCT600_Bad_Request(t *testing.T) {
 	assert.Contains(t, rec.Body.String(), "invalid_request")
 }
 
-func Disabled_Test_CreateCT600_Validation_Error(t *testing.T) {
-	// Missing required company_number
+func Test_CreateCT600_Validation_Error(t *testing.T) {
+	// Missing required company_number and accounts/declaration fields.
 	missingFieldsPayload := []byte(`{
 		"utr": "1234567890",
 		"period": {
@@ -145,6 +163,7 @@ func Disabled_Test_CreateCT600_Validation_Error(t *testing.T) {
 
 	assert.Equal(t, http.StatusBadRequest, rec.Code)
 	assert.Contains(t, rec.Body.String(), "validation_error")
+	assert.Contains(t, rec.Body.String(), `"field":"company_number"`)
 }
 
 func Test_Health(t *testing.T) {

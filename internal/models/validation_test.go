@@ -1,0 +1,183 @@
+package models
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+func f64(v float64) *float64 { return &v }
+func str(s string) *string   { return &s }
+func boolPtr(b bool) *bool   { return &b }
+
+// validRequest passes every hard requirement; tests mutate it.
+func validRequest() CT600Request {
+	return CT600Request{
+		CompanyNumber: "12345678",
+		UTR:           "1234567890",
+		Period:        Period{Start: "2024-04-01", End: "2025-03-31"},
+		Credentials: Credentials{
+			GovernmentGatewayID:       "gw",
+			GovernmentGatewayPassword: "pw",
+		},
+		Declarant: &Declarant{Name: "Jane Doe", Status: "Director"},
+		Financials: &Financials{
+			ProfitAndLoss: &ProfitAndLoss{Turnover: f64(50000)},
+			BalanceSheet: &BalanceSheet{
+				FixedAssets:            f64(1000),
+				CurrentAssets:          f64(4000),
+				CreditorsWithinOneYear: f64(1000),
+				ShareCapital:           f64(1000),
+				ProfitAndLossAccount:   f64(3000),
+			},
+		},
+		CT600: &CT600Data{
+			Declaration: &Declaration{
+				NominatedPersonName: str("Jane Doe"),
+				Date:                str("2025-03-31"),
+			},
+		},
+	}
+}
+
+func TestValidateCT600_Valid(t *testing.T) {
+	res := ValidateCT600(validRequest(), true)
+	assert.Empty(t, res.Errors, "expected no errors, got %+v", res.Errors)
+	assert.Empty(t, res.Warnings)
+}
+
+func TestValidateCT600_MissingRequiredFields(t *testing.T) {
+	res := ValidateCT600(CT600Request{}, false)
+	fields := map[string]bool{}
+	for _, e := range res.Errors {
+		fields[e.Field] = true
+	}
+	for _, want := range []string{
+		"company_number", "utr", "period.start", "period.end",
+		"declarant.name", "declarant.status",
+		"ct600.declaration.nominated_person_name", "ct600.declaration.date",
+		"financials.profit_and_loss.turnover", "financials.balance_sheet",
+	} {
+		assert.Truef(t, fields[want], "expected error for %q, got %+v", want, res.Errors)
+	}
+}
+
+func TestValidateCT600_CredentialsOnlyWhenSubmitting(t *testing.T) {
+	req := validRequest()
+	req.Credentials = Credentials{}
+
+	assert.Empty(t, ValidateCT600(req, false).Errors, "dry run must not require credentials")
+
+	res := ValidateCT600(req, true)
+	fields := map[string]bool{}
+	for _, e := range res.Errors {
+		fields[e.Field] = true
+	}
+	assert.True(t, fields["credentials.government_gateway_id"])
+	assert.True(t, fields["credentials.government_gateway_password"])
+}
+
+func TestValidateCT600_UTRFormat(t *testing.T) {
+	req := validRequest()
+	req.UTR = "12345"
+	res := ValidateCT600(req, false)
+	found := false
+	for _, e := range res.Errors {
+		if e.Field == "utr" {
+			found = true
+		}
+	}
+	assert.True(t, found, "short UTR must be rejected")
+}
+
+func TestValidateCT600_PeriodOrdering(t *testing.T) {
+	req := validRequest()
+	req.Period = Period{Start: "2025-03-31", End: "2024-04-01"}
+	res := ValidateCT600(req, false)
+	found := false
+	for _, e := range res.Errors {
+		if e.Field == "period.end" && strings.Contains(e.Message, "after") {
+			found = true
+		}
+	}
+	assert.True(t, found, "end-before-start must be rejected")
+}
+
+func TestValidateCT600_PeriodTooLongWarns(t *testing.T) {
+	req := validRequest()
+	req.Period = Period{Start: "2023-01-01", End: "2025-01-01"}
+	res := ValidateCT600(req, false)
+	assert.NotEmpty(t, res.Warnings, "18-month period should warn")
+}
+
+func TestValidateCT600_SupplementaryPagesRefused(t *testing.T) {
+	req := validRequest()
+	req.CT600.AboutThisReturn = &AboutThisReturn{
+		SupplementaryPages: &SupplementaryPages{CT600A: boolPtr(true)},
+	}
+	res := ValidateCT600(req, false)
+	require1 := false
+	for _, e := range res.Errors {
+		if strings.Contains(e.Field, "supplementary_pages.ct600_a") {
+			require1 = true
+			assert.Equal(t, "95", e.Box)
+			assert.Contains(t, e.Message, "cannot be filed by this service")
+		}
+	}
+	assert.True(t, require1, "ticked CT600A must hard-fail with box 95")
+}
+
+func TestValidateCT600_BalanceSheetMismatchWarns(t *testing.T) {
+	req := validRequest()
+	req.Financials.BalanceSheet.ProfitAndLossAccount = f64(99999)
+	res := ValidateCT600(req, false)
+	assert.Len(t, res.Errors, 0)
+	assert.NotEmpty(t, res.Warnings, "unbalanced balance sheet should warn")
+}
+
+func TestValidateCT600_MicroEntitySizeWarnings(t *testing.T) {
+	req := validRequest()
+	req.Financials.ProfitAndLoss.Turnover = f64(700000)
+	req.Financials.BalanceSheet.CurrentAssets = f64(400000)
+	req.Financials.BalanceSheet.ProfitAndLossAccount = f64(397000)
+	res := ValidateCT600(req, false)
+	assert.Len(t, res.Errors, 0, "size thresholds warn, never block")
+
+	topics := 0
+	for _, w := range res.Warnings {
+		if strings.Contains(w.Message, "micro-entity threshold") {
+			topics++
+		}
+	}
+	assert.Equal(t, 2, topics, "expected turnover and balance-sheet warnings")
+}
+
+func TestValidateCT600_ChargeableGainsArithmeticWarns(t *testing.T) {
+	req := validRequest()
+	req.CT600.ChargeableGains = &ChargeableGains{
+		GrossChargeableGains:                   f64(1000),
+		AllowableLossesIncludingBroughtForward: f64(200),
+		NetChargeableGains:                     f64(9999),
+	}
+	res := ValidateCT600(req, false)
+	found := false
+	for _, w := range res.Warnings {
+		if w.Box == "220" {
+			found = true
+		}
+	}
+	assert.True(t, found, "box 220 arithmetic mismatch should warn")
+}
+
+func TestTotalProfitsChargeable_DeductsDonationsAndLosses(t *testing.T) {
+	fin := &Financials{
+		ProfitAndLoss: &ProfitAndLoss{Turnover: f64(100000), StaffCosts: f64(20000)},
+		Losses:        &Losses{BroughtForward: f64(5000)},
+	}
+	ct600 := &CT600Data{
+		DeductionsAndReliefs: &DeductionsAndReliefs{QualifyingDonations: f64(1000)},
+	}
+	// 100000 - 20000 = 80000 profit before deductions; minus donations and losses.
+	assert.Equal(t, 74000.0, TotalProfitsChargeable(fin, ct600))
+}

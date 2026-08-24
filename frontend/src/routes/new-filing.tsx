@@ -8,15 +8,23 @@ import {
   SendIcon,
   ShieldAlertIcon,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
-import { listCompanies, prefillCompany, previewFiling, submitFiling } from '@/lib/api'
+import { ApiError, listCompanies, prefillCompany, previewFiling, submitFiling } from '@/lib/api'
 import { buildFraudHeaders } from '@/lib/fraud-headers'
 import { balanceSheetFields, declarantStatuses, profitAndLossFields } from '@/lib/financials'
+import {
+  buildCt600,
+  ctSections,
+  declarationFields,
+  supplementaryPages,
+  type CtField,
+} from '@/lib/ct600-form'
 import type {
   BalanceSheet,
   Environment,
+  FieldIssue,
   Financials,
   PriorYear,
   ProfitAndLoss,
@@ -32,6 +40,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -53,7 +62,8 @@ import {
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 
-const steps = ['Company', 'Financials', 'Review & submit'] as const
+const steps = ['Company', 'Accounts', 'Tax return', 'Declaration', 'Review & submit'] as const
+
 const prefillPLKeys = [
   'turnover',
   'staff_costs',
@@ -70,6 +80,28 @@ const prefillBSKeys = [
   'members_capital',
   'profit_and_loss_account',
 ] as const
+
+// Manual prior-year entry (fallback when Companies House prefill is absent).
+// Keys match models.PriorYear under financials.balance_sheet.prior_year.
+const priorBalanceSheetKeys = [
+  'fixed_assets',
+  'current_assets',
+  'creditors_within_one_year',
+  'creditors_after_one_year',
+  'share_capital',
+  'members_capital',
+  'profit_and_loss_account',
+] as const
+const priorProfitAndLossKeys = [
+  'turnover',
+  'staff_costs',
+  'other_operating_expenses',
+  'other_income',
+  'tax_charge',
+] as const
+
+const MICRO_ENTITY_TURNOVER_LIMIT = 632000
+const MICRO_ENTITY_BALANCE_SHEET_LIMIT = 316000
 
 function toNumber(value: string): number | undefined {
   const trimmed = value.trim()
@@ -102,22 +134,63 @@ function applyPriorYearPrefill(
   return next
 }
 
-function FieldGrid({
-  fields,
-  values,
-  onChange,
-}: {
+/** DOM id of the input a server issue points at (server field paths mirror these ids). */
+const explicitIssueTargets: Record<string, string> = {
+  company_number: 'wizard-company',
+  utr: 'wizard-utr',
+  'period.start': 'period-start',
+  'period.end': 'period-end',
+  'declarant.name': 'declarant-name',
+  'declarant.status': 'declarant-status',
+  'credentials.government_gateway_id': 'gw-id',
+  'credentials.government_gateway_password': 'gw-password',
+}
+
+function domIdForField(field: string): string | undefined {
+  const explicit = explicitIssueTargets[field]
+  if (explicit) return explicit
+  if (field.startsWith('financials.profit_and_loss.')) {
+    return `pl-${field.slice('financials.profit_and_loss.'.length)}`
+  }
+  if (field === 'financials.balance_sheet') return 'bs-fixed_assets'
+  if (field.startsWith('financials.balance_sheet.')) {
+    return `bs-${field.slice('financials.balance_sheet.'.length)}`
+  }
+  if (field.startsWith('ct600.')) return `ct600-${field.slice('ct600.'.length)}`
+  return undefined
+}
+
+function stepForField(field: string): number {
+  if (
+    field === 'company_number' ||
+    field === 'utr' ||
+    field === 'period.start' ||
+    field === 'period.end'
+  ) {
+    return 0
+  }
+  if (field.startsWith('financials.')) return 1
+  if (field.startsWith('declarant.') || field.startsWith('ct600.declaration')) return 3
+  if (field.startsWith('credentials.')) return 4
+  if (field.startsWith('ct600.')) return 2
+  return 4
+}
+
+interface FieldGridProps {
   fields: { key: string; label: string; hint?: string }[]
   values: Record<string, string>
   onChange: (key: string, value: string) => void
-}) {
+  idPrefix: string
+}
+
+function FieldGrid({ fields, values, onChange, idPrefix }: FieldGridProps) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {fields.map((field) => (
         <div key={field.key} className="grid gap-1.5">
-          <Label htmlFor={field.key}>{field.label}</Label>
+          <Label htmlFor={`${idPrefix}-${field.key}`}>{field.label}</Label>
           <Input
-            id={field.key}
+            id={`${idPrefix}-${field.key}`}
             type="number"
             step="0.01"
             inputMode="decimal"
@@ -131,6 +204,57 @@ function FieldGrid({
   )
 }
 
+interface CtFieldRowProps {
+  field: CtField
+  values: Record<string, string>
+  flags: Record<string, boolean>
+  onValue: (path: string, value: string) => void
+  onFlag: (path: string, checked: boolean) => void
+}
+
+function CtFieldRow({ field, values, flags, onValue, onFlag }: CtFieldRowProps) {
+  const id = `ct600-${field.path}`
+  const boxTag = field.box ? (
+    <span className="text-muted-foreground ml-1 font-normal">box {field.box}</span>
+  ) : null
+
+  if (field.type === 'bool') {
+    return (
+      <label htmlFor={id} className="flex cursor-pointer items-start gap-2 text-sm">
+        <input
+          id={id}
+          type="checkbox"
+          className="mt-0.5 size-4 accent-current"
+          checked={Boolean(flags[field.path])}
+          onChange={(e) => onFlag(field.path, e.target.checked)}
+        />
+        <span className="font-medium">
+          {field.label}
+          {boxTag}
+        </span>
+      </label>
+    )
+  }
+
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={id}>
+        {field.label}
+        {boxTag}
+      </Label>
+      <Input
+        id={id}
+        type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+        step={field.type === 'number' ? '0.01' : undefined}
+        inputMode={field.type === 'number' ? 'decimal' : undefined}
+        value={values[field.path] ?? ''}
+        onChange={(e) => onValue(field.path, e.target.value)}
+      />
+      {field.hint && <p className="text-muted-foreground text-xs">{field.hint}</p>}
+    </div>
+  )
+}
+
 export function NewFilingPage() {
   const navigate = useNavigate()
   const preselected = useSearch({ strict: false }) as { companyId?: string }
@@ -139,18 +263,30 @@ export function NewFilingPage() {
 
   const [step, setStep] = useState(0)
 
-  // Step 1 — company
+  // Step 0 — company
   const [companyId, setCompanyId] = useState(preselected.companyId ?? '')
   const [utr, setUtr] = useState('')
   const [periodStart, setPeriodStart] = useState('')
   const [periodEnd, setPeriodEnd] = useState('')
 
-  // Step 2 — financials (kept as raw strings; empty = omitted)
+  // Step 1 — accounts figures (raw strings; empty = omitted)
   const [plValues, setPlValues] = useState<Record<string, string>>({})
   const [bsValues, setBsValues] = useState<Record<string, string>>({})
+  const [priorBsValues, setPriorBsValues] = useState<Record<string, string>>({})
+  const [priorPlValues, setPriorPlValues] = useState<Record<string, string>>({})
   const [averageEmployees, setAverageEmployees] = useState('')
 
-  // Step 3 — review & submit
+  // Step 2 — CT600 form data (flat stores keyed by field path)
+  const [ctValues, setCtValues] = useState<Record<string, string>>({})
+  const [ctFlags, setCtFlags] = useState<Record<string, boolean>>({})
+
+  // Step 3 — declaration
+  const [declarantName, setDeclarantName] = useState('')
+  const [declarantStatus, setDeclarantStatus] = useState('')
+  const todayIso = new Date().toISOString().slice(0, 10)
+  const [declarationDate, setDeclarationDate] = useState(todayIso)
+
+  // Step 4 — review & submit
   const [environment, setEnvironment] = useState<Environment>('sandbox')
   const [liveConfirmed, setLiveConfirmed] = useState(false)
   const [liveDialogOpen, setLiveDialogOpen] = useState(false)
@@ -158,12 +294,14 @@ export function NewFilingPage() {
   const [gatewayId, setGatewayId] = useState('')
   const [gatewayPassword, setGatewayPassword] = useState('')
   const [authCode, setAuthCode] = useState('')
-  const [declarantName, setDeclarantName] = useState('')
-  const [declarantStatus, setDeclarantStatus] = useState('')
 
-  // Preview
+  // Preview / validation state
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [issues, setIssues] = useState<FieldIssue[]>([])
+  const [warnings, setWarnings] = useState<FieldIssue[]>([])
+  const [validatedSignature, setValidatedSignature] = useState<string | null>(null)
+  const pendingSignature = useRef<string | null>(null)
 
   const selectedCompany = companies.data?.find((c) => c.id === companyId)
   const [prefillAppliedForCompany, setPrefillAppliedForCompany] = useState<string | null>(null)
@@ -209,20 +347,9 @@ export function NewFilingPage() {
 
   useEffect(() => {
     const companyNumber = selectedCompany?.company_number
-    if (!companyNumber) {
-      console.info('[prefill] apply skipped: no company selected')
-      return
-    }
-    if (!prefill.data) {
-      console.info(
-        `[prefill] apply skipped for ${companyNumber}: no data yet (fetching=${prefill.isFetching}, error=${prefill.error ? String(prefill.error) : 'none'})`,
-      )
-      return
-    }
-    if (prefillAppliedForCompany === companyNumber) {
-      console.info(`[prefill] apply skipped for ${companyNumber}: already applied`)
-      return
-    }
+    if (!companyNumber) return
+    if (!prefill.data) return
+    if (prefillAppliedForCompany === companyNumber) return
 
     const periodApplied =
       periodStart === '' &&
@@ -236,24 +363,10 @@ export function NewFilingPage() {
 
     const plPrefilled = applyPriorYearPrefill(plValues, prefill.data.prior_year, prefillPLKeys)
     const bsPrefilled = applyPriorYearPrefill(bsValues, prefill.data.prior_year, prefillBSKeys)
-    console.info(
-      `[prefill] applying for ${companyNumber}`,
-      JSON.stringify({
-        period_applied: periodApplied,
-        period: prefill.data.period ?? null,
-        prior_year: prefill.data.prior_year ?? null,
-        pl_fields_filled: Object.keys(plPrefilled).filter(
-          (k) => plPrefilled[k]?.trim() !== '' && !(plValues[k]?.trim()),
-        ),
-        bs_fields_filled: Object.keys(bsPrefilled).filter(
-          (k) => bsPrefilled[k]?.trim() !== '' && !(bsValues[k]?.trim()),
-        ),
-      }),
-    )
     setPlValues(plPrefilled)
     setBsValues(bsPrefilled)
     setPrefillAppliedForCompany(companyNumber)
-  }, [periodEnd, periodStart, plValues, bsValues, prefill.data, prefill.isFetching, prefill.error, prefillAppliedForCompany, selectedCompany?.company_number])
+  }, [periodEnd, periodStart, plValues, bsValues, prefill.data, prefillAppliedForCompany, selectedCompany?.company_number])
 
   const handleEnvironmentChange = (value: Environment) => {
     setEnvironment(value)
@@ -276,6 +389,13 @@ export function NewFilingPage() {
       const value = toNumber(bsValues[field.key] ?? '')
       if (value !== undefined) (bs as Record<string, number>)[field.key] = value
     }
+    const priorYear: PriorYear = {}
+    for (const key of [...priorBalanceSheetKeys, ...priorProfitAndLossKeys]) {
+      const value = toNumber((priorBsValues[key] ?? priorPlValues[key]) ?? '')
+      if (value !== undefined) (priorYear as Record<string, number>)[key] = value
+    }
+    if (Object.keys(priorYear).length > 0) bs.prior_year = priorYear
+
     const financials: Financials = {}
     if (Object.keys(pl).length > 0) financials.profit_and_loss = pl
     if (Object.keys(bs).length > 0) financials.balance_sheet = bs
@@ -295,10 +415,54 @@ export function NewFilingPage() {
       ...(declarantName.trim() && declarantStatus
         ? { declarant: { name: declarantName.trim(), status: declarantStatus } }
         : {}),
-      financials,
+      ...(Object.keys(financials).length > 0 ? { financials } : {}),
+      ct600: buildCt600(ctValues, ctFlags, selectedCompany.company_name, declarationDate),
       environment,
       ...(environment === 'live' ? ({ confirmation: 'FILE_LIVE' } as const) : {}),
     }
+  }
+
+  // Signature of the current draft; submission stays locked until it matches
+  // the last successfully validated preview.
+  let requestSignature = ''
+  try {
+    requestSignature = JSON.stringify(buildRequest())
+  } catch {
+    // No company selected yet — nothing to sign.
+  }
+
+  // Micro-entity size warnings (warn-only, mirrored server-side).
+  const eligibilityWarnings: string[] = []
+  const turnoverValue = toNumber(plValues['turnover'] ?? '')
+  if (turnoverValue !== undefined && turnoverValue > MICRO_ENTITY_TURNOVER_LIMIT) {
+    eligibilityWarnings.push(
+      `Turnover £${turnoverValue.toLocaleString('en-GB')} exceeds the micro-entity threshold of £${MICRO_ENTITY_TURNOVER_LIMIT.toLocaleString('en-GB')}.`,
+    )
+  }
+  const fixedAssets = toNumber(bsValues['fixed_assets'] ?? '') ?? 0
+  const currentAssets = toNumber(bsValues['current_assets'] ?? '') ?? 0
+  const creditorsWithin = toNumber(bsValues['creditors_within_one_year'] ?? '') ?? 0
+  const netAssets = fixedAssets + currentAssets - creditorsWithin
+  if (netAssets > MICRO_ENTITY_BALANCE_SHEET_LIMIT) {
+    eligibilityWarnings.push(
+      `Balance sheet total £${netAssets.toLocaleString('en-GB')} exceeds the micro-entity threshold of £${MICRO_ENTITY_BALANCE_SHEET_LIMIT.toLocaleString('en-GB')}.`,
+    )
+  }
+
+  const tickedSupplementaryPages = supplementaryPages.filter(
+    (page) => ctFlags[`supplementary.${page.key}`],
+  )
+
+  const jumpToIssue = (issue: FieldIssue) => {
+    setStep(stepForField(issue.field))
+    window.setTimeout(() => {
+      const id = domIdForField(issue.field)
+      if (!id) return
+      const el = document.getElementById(id)
+      if (!el) return
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      ;(el as HTMLElement).focus?.({ preventScroll: true })
+    }, 60)
   }
 
   const previewMutation = useMutation({
@@ -306,8 +470,21 @@ export function NewFilingPage() {
     onSuccess: (data) => {
       setPreviewHtml(decodeBase64(data.ixbrl))
       setPreviewOpen(true)
+      setIssues([])
+      setWarnings(data.warnings ?? [])
+      // The signature captured when Preview was clicked marks this exact
+      // draft as validated.
+      if (pendingSignature.current !== null) setValidatedSignature(pendingSignature.current)
     },
     onError: (error: Error) => {
+      if (error instanceof ApiError && error.code === 'validation_error') {
+        setIssues(error.issues ?? [])
+        setValidatedSignature(null)
+        toast.error('Filing is not valid yet', {
+          description: `${error.issues?.length ?? 0} field(s) need attention before submission.`,
+        })
+        return
+      }
       toast.error('Preview failed', { description: error.message })
     },
   })
@@ -323,14 +500,21 @@ export function NewFilingPage() {
       navigate({ to: '/filings/$filingId', params: { filingId: data.filing_id } })
     },
     onError: (error: Error) => {
+      if (error instanceof ApiError && error.code === 'validation_error') {
+        setIssues(error.issues ?? [])
+        setValidatedSignature(null)
+      }
       toast.error('Submission failed', { description: error.message })
     },
   })
 
   const handlePreview = () => {
     try {
-      previewMutation.mutate({ ...buildRequest(), dry_run: true })
+      const base = buildRequest()
+      pendingSignature.current = JSON.stringify(base)
+      previewMutation.mutate({ ...base, dry_run: true })
     } catch (error) {
+      pendingSignature.current = null
       toast.error('Preview failed', {
         description: error instanceof Error ? error.message : 'Invalid filing data',
       })
@@ -372,7 +556,18 @@ export function NewFilingPage() {
     periodEnd !== '' &&
     periodEnd > periodStart
 
+  const accountsStepValid =
+    (plValues['turnover'] ?? '').trim() !== '' &&
+    Object.values(bsValues).some((v) => v.trim() !== '')
+
+  const taxStepValid = tickedSupplementaryPages.length === 0
+
+  const declarationStepValid =
+    declarantName.trim() !== '' && declarantStatus !== '' && declarationDate.trim() !== ''
+
   const credentialsReady = gatewayId.trim() !== '' && gatewayPassword !== ''
+  // Submission unlocks only after the exact current draft passed validation.
+  const draftValidated = validatedSignature !== null && validatedSignature === requestSignature
 
   const stepContent = step === 0 ? (
     <Card>
@@ -383,7 +578,7 @@ export function NewFilingPage() {
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
-        <div className="grid gap-1.5 sm:col-span-2">
+        <div className="grid gap-1.5 sm:col-span-2" id="wizard-company">
           <Label>Company</Label>
           <Select
             value={companyId}
@@ -463,6 +658,7 @@ export function NewFilingPage() {
           <FieldGrid
             fields={profitAndLossFields}
             values={plValues}
+            idPrefix="pl"
             onChange={(key, value) => setPlValues((prev) => ({ ...prev, [key]: value }))}
           />
         </CardContent>
@@ -470,13 +666,54 @@ export function NewFilingPage() {
       <Card>
         <CardHeader>
           <CardTitle>Balance sheet</CardTitle>
+          <CardDescription>
+            Micro-entity (FRS 105) format: fixed assets, current assets less creditors, capital and reserves.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <FieldGrid
             fields={balanceSheetFields}
             values={bsValues}
+            idPrefix="bs"
             onChange={(key, value) => setBsValues((prev) => ({ ...prev, [key]: value }))}
           />
+          <Separator className="my-4" />
+          {/* Manual prior-year comparatives: fallback when Companies House
+              prefill could not supply them. */}
+          <details className="rounded-md border p-3">
+            <summary className="cursor-pointer text-sm font-medium">
+              Prior-year comparatives
+              <span className="text-muted-foreground ml-2 font-normal">
+                required for the comparative columns unless prefilled
+              </span>
+            </summary>
+            <div className="mt-4 space-y-6">
+              <div>
+                <p className="mb-3 text-sm font-medium">Balance sheet (prior year)</p>
+                <FieldGrid
+                  fields={balanceSheetFields}
+                  values={priorBsValues}
+                  idPrefix="py-bs"
+                  onChange={(key, value) => setPriorBsValues((prev) => ({ ...prev, [key]: value }))}
+                />
+              </div>
+              <div>
+                <p className="mb-3 text-sm font-medium">Profit &amp; loss (prior year)</p>
+                <FieldGrid
+                  fields={[
+                    { key: 'turnover', label: 'Turnover' },
+                    { key: 'staff_costs', label: 'Staff costs' },
+                    { key: 'other_operating_expenses', label: 'Other operating expenses' },
+                    { key: 'other_income', label: 'Other income' },
+                    { key: 'tax_charge', label: 'Tax charge' },
+                  ]}
+                  values={priorPlValues}
+                  idPrefix="py-pl"
+                  onChange={(key, value) => setPriorPlValues((prev) => ({ ...prev, [key]: value }))}
+                />
+              </div>
+            </div>
+          </details>
           <Separator className="my-4" />
           <div className="grid gap-1.5 sm:max-w-xs">
             <Label htmlFor="avg-employees">Average number of employees (optional)</Label>
@@ -489,11 +726,241 @@ export function NewFilingPage() {
               onChange={(e) => setAverageEmployees(e.target.value)}
             />
           </div>
+          {eligibilityWarnings.length > 0 && (
+            <Alert className="mt-4 border-amber-500/60 text-amber-700">
+              <AlertTitle>Above micro-entity size limits</AlertTitle>
+              <AlertDescription>
+                <ul className="list-disc space-y-1 pl-4">
+                  {eligibilityWarnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs">
+                  You can still prepare this return, but Companies House may reject micro-entity
+                  accounts above these thresholds.
+                </p>
+              </AlertDescription>
+            </Alert>
+          )}
         </CardContent>
       </Card>
     </div>
+  ) : step === 2 ? (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>CT600 form</CardTitle>
+          <CardDescription>
+            Expand only the sections that apply to this company. Every figure is optional until an
+            answer makes it relevant; boxes are numbered exactly as on the paper form.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {ctSections.map((section) => (
+            <details key={section.id} className="rounded-lg border">
+              <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+                {section.title}
+              </summary>
+              <div className="border-t px-4 py-4">
+                <p className="text-muted-foreground mb-4 text-xs">{section.description}</p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {section.fields.map((field) => (
+                    <CtFieldRow
+                      key={field.path}
+                      field={field}
+                      values={ctValues}
+                      flags={ctFlags}
+                      onValue={(path, value) => setCtValues((prev) => ({ ...prev, [path]: value }))}
+                      onFlag={(path, checked) => setCtFlags((prev) => ({ ...prev, [path]: checked }))}
+                    />
+                  ))}
+                </div>
+              </div>
+            </details>
+          ))}
+
+          {/* Supplementary pages: cannot be filed by this service. */}
+          <details className="rounded-lg border border-destructive/40">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+              Supplementary pages
+              <span className="text-muted-foreground ml-2 font-normal">
+                group relief, chargeable gains detail, and other special pages
+              </span>
+            </summary>
+            <div className="border-t px-4 py-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {supplementaryPages.map((page) => {
+                  const checked = Boolean(ctFlags[`supplementary.${page.key}`])
+                  return (
+                    <label
+                      key={page.key}
+                      className={cn(
+                        'flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm',
+                        checked && 'border-destructive bg-destructive/5',
+                      )}
+                    >
+                      <input
+                        id={`ct600-about_this_return.supplementary_pages.${page.key}`}
+                        type="checkbox"
+                        className="mt-0.5 size-4"
+                        checked={checked}
+                        onChange={(e) =>
+                          setCtFlags((prev) => ({
+                            ...prev,
+                            [`supplementary.${page.key}`]: e.target.checked,
+                          }))
+                        }
+                      />
+                      <span className="font-medium">
+                        {page.label}{' '}
+                        <span className="text-muted-foreground font-normal">(box {page.box})</span>
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+              {tickedSupplementaryPages.length > 0 && (
+                <Alert variant="destructive" className="mt-4">
+                  <ShieldAlertIcon className="size-4" />
+                  <AlertTitle>Supplementary pages cannot be filed here</AlertTitle>
+                  <AlertDescription>
+                    <ul className="list-disc space-y-1 pl-4">
+                      {tickedSupplementaryPages.map((page) => (
+                        <li key={page.key}>{page.label}</li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 text-xs">
+                      Untick these to continue, or ask your accountant to file the supplementary
+                      pages through HMRC's agent services.
+                    </p>
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          </details>
+        </CardContent>
+      </Card>
+    </div>
+  ) : step === 3 ? (
+    <Card>
+      <CardHeader>
+        <CardTitle>Declaration</CardTitle>
+        <CardDescription>
+          The nominated person signs the return on behalf of the company. By submitting you declare
+          the information given is true and complete.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-1.5">
+          <Label htmlFor="declarant-name">Declarant name</Label>
+          <Input
+            id="declarant-name"
+            value={declarantName}
+            onChange={(e) => setDeclarantName(e.target.value)}
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="declarant-status">Declarant status</Label>
+          <Select
+            value={declarantStatus}
+            onValueChange={(v) => v !== null && setDeclarantStatus(v)}
+            items={declarantStatuses.map((status) => ({ value: status, label: status }))}
+          >
+            <SelectTrigger id="declarant-status" className="w-full">
+              <SelectValue placeholder="Select role" />
+            </SelectTrigger>
+            <SelectContent>
+              {declarantStatuses.map((status) => (
+                <SelectItem key={status} value={status}>
+                  {status}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {declarationFields.map((field) => (
+          <CtFieldRow
+            key={field.path}
+            field={field}
+            values={ctValues}
+            flags={ctFlags}
+            onValue={(path, value) => setCtValues((prev) => ({ ...prev, [path]: value }))}
+            onFlag={() => {}}
+          />
+        ))}
+        <div className="grid gap-1.5">
+          <Label htmlFor="ct600-declaration.date">
+            Declaration date <span className="text-muted-foreground font-normal">box 980</span>
+          </Label>
+          <Input
+            id="ct600-declaration.date"
+            type="date"
+            value={declarationDate}
+            onChange={(e) => setDeclarationDate(e.target.value)}
+          />
+        </div>
+      </CardContent>
+    </Card>
   ) : (
     <div className="space-y-6">
+      {/* Validation findings from the last dry run / submit attempt. */}
+      {issues.length > 0 && (
+        <Alert variant="destructive">
+          <ShieldAlertIcon className="size-4" />
+          <AlertTitle>{issues.length} field(s) need attention before submission</AlertTitle>
+          <AlertDescription>
+            <ul className="space-y-1">
+              {issues.map((issue) => (
+                <li key={issue.field + issue.message}>
+                  <button
+                    type="button"
+                    className="underline underline-offset-2 hover:no-underline"
+                    onClick={() => jumpToIssue(issue)}
+                  >
+                    {issue.message}
+                    {issue.box ? ` (box ${issue.box})` : ''}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      )}
+      {warnings.length > 0 && (
+        <Alert className="border-amber-500/60 text-amber-700">
+          <AlertTitle>Warnings (these do not block submission)</AlertTitle>
+          <AlertDescription>
+            <ul className="list-disc space-y-1 pl-4">
+              {warnings.map((warning) => (
+                <li key={warning.field + warning.message}>{warning.message}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Summary</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+            <dt className="text-muted-foreground">Company</dt>
+            <dd>{selectedCompany ? `${selectedCompany.company_name} (${selectedCompany.company_number})` : '—'}</dd>
+            <dt className="text-muted-foreground">UTR</dt>
+            <dd className="font-mono">{displayUtr || '—'}</dd>
+            <dt className="text-muted-foreground">Period</dt>
+            <dd>{periodStart} to {periodEnd}</dd>
+            <dt className="text-muted-foreground">Turnover</dt>
+            <dd>{plValues['turnover'] ? `£${plValues['turnover']}` : '—'}</dd>
+            <dt className="text-muted-foreground">Declared by</dt>
+            <dd>
+              {declarantName || '—'}
+              {declarantStatus ? `, ${declarantStatus}` : ''}
+            </dd>
+          </dl>
+        </CardContent>
+      </Card>
 
       <Card className={cn(environment === 'live' && 'border-destructive/60')}>
         <CardHeader>
@@ -581,50 +1048,25 @@ export function NewFilingPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Declarant</CardTitle>
-          <CardDescription>The person making the declaration on this return.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-1.5">
-            <Label htmlFor="declarant-name">Name</Label>
-            <Input
-              id="declarant-name"
-              value={declarantName}
-              onChange={(e) => setDeclarantName(e.target.value)}
-            />
-            <Select
-              value={declarantStatus}
-              onValueChange={(v) => v !== null && setDeclarantStatus(v)}
-              items={declarantStatuses.map((status) => ({ value: status, label: status }))}
-            >
-              <SelectTrigger id="declarant-status" className="w-full">
-                <SelectValue placeholder="Select role" />
-              </SelectTrigger>
-              <SelectContent>
-                {declarantStatuses.map((status) => (
-                  <SelectItem key={status} value={status}>
-                    {status}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
+      {!draftValidated && (
+        <p className="text-muted-foreground text-sm">
+          Run a preview first — submission unlocks once the current draft passes HMRC validation.
+        </p>
+      )}
     </div>
   )
+
+  const stepValid = [companyStepValid, accountsStepValid, taxStepValid, declarationStepValid][step]
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">New CT600 filing</h1>
         <p className="text-muted-foreground text-sm">
-          Prepare and submit a Company Tax Return.
+          Prepare and submit a Company Tax Return with accounts attached.
         </p>
       </div>
-      {environment === 'sandbox' && <SandboxBanner />}
+      {environment === 'sandbox' && step === 4 && <SandboxBanner />}
 
       {/* Stepper */}
       <ol className="flex items-center gap-2">
@@ -671,8 +1113,11 @@ export function NewFilingPage() {
 
         {step < steps.length - 1 ? (
           <Button
-            onClick={() => setStep((s) => Math.min(steps.length - 1, s + 1))}
-            disabled={step === 0 && !companyStepValid}
+            onClick={() => {
+              setIssues([])
+              setStep((s) => Math.min(steps.length - 1, s + 1))
+            }}
+            disabled={!stepValid}
           >
             Continue
             <ChevronRightIcon />
@@ -695,7 +1140,10 @@ export function NewFilingPage() {
               variant={environment === 'live' ? 'destructive' : 'default'}
               onClick={() => void handleSubmit()}
               disabled={
-                previewMutation.isPending || submitMutation.isPending || !credentialsReady
+                previewMutation.isPending ||
+                submitMutation.isPending ||
+                !credentialsReady ||
+                !draftValidated
               }
             >
               {submitMutation.isPending ? (
@@ -755,7 +1203,7 @@ export function NewFilingPage() {
           <DialogHeader>
             <DialogTitle>Filing preview</DialogTitle>
             <DialogDescription>
-              Generated iXBRL for review. This is not a submission.
+              Generated iXBRL — exactly what will be submitted to HMRC.
             </DialogDescription>
           </DialogHeader>
           <div className="bg-muted/40 min-h-0 flex-1 overflow-hidden rounded-md border">

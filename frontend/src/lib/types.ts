@@ -3,6 +3,8 @@
 export interface ApiErrorBody {
   code: string
   message: string
+  /** Field-level findings when code is "validation_error". */
+  issues?: FieldIssue[]
 }
 
 export interface Envelope<T> {
@@ -60,20 +62,20 @@ export interface CreateCompanyRequest {
 
 /** All figures number-or-null per contract. */
 export interface PriorYear {
-  fixed_assets?: number | null
-  current_assets?: number | null
-  creditors_within_one_year?: number | null
-  creditors_after_one_year?: number | null
-  share_capital?: number | null
-  members_capital?: number | null
-  profit_and_loss_account?: number | null
-  turnover?: number | null
-  profit_before_tax?: number | null
-  other_income?: number | null
-  staff_costs?: number | null
-  other_operating_expenses?: number | null
-  tax_charge?: number | null
-  profit_for_period?: number | null
+  fixed_assets?: number
+  current_assets?: number
+  creditors_within_one_year?: number
+  creditors_after_one_year?: number
+  share_capital?: number
+  members_capital?: number
+  profit_and_loss_account?: number
+  turnover?: number
+  profit_before_tax?: number
+  other_income?: number
+  staff_costs?: number
+  other_operating_expenses?: number
+  tax_charge?: number
+  profit_for_period?: number
 }
 
 export interface PrefillResult {
@@ -127,6 +129,7 @@ export interface BalanceSheet {
   share_capital?: number
   members_capital?: number
   profit_and_loss_account?: number
+  prior_year?: PriorYear
 }
 
 export interface Financials {
@@ -145,6 +148,157 @@ export interface CT600Request {
   first_year?: boolean
   accounts_type?: string
   financials?: Financials
+  /** Full CT600 form data; see lib/ct600-form.ts for the wizard's schema. */
+  ct600?: CT600Data
+}
+
+// --- CT600 form sections (mirrors internal/models/ct600.go) ---------------
+
+export interface CompanyInfo {
+  company_name?: string
+  type_of_company?: string
+}
+
+export interface SupplementaryPages {
+  ct600_a?: boolean
+  ct600_b?: boolean
+  ct600_c?: boolean
+  ct600_d?: boolean
+  ct600_e?: boolean
+  ct600_f?: boolean
+  ct600_g?: boolean
+  ct600_h?: boolean
+  ct600_i?: boolean
+  ct600_j?: boolean
+  ct600_k?: boolean
+  ct600_l?: boolean
+  ct600_m?: boolean
+}
+
+export interface AboutThisReturn {
+  repayments_this_period?: boolean
+  making_more_than_one_return_now?: boolean
+  estimated_figures?: boolean
+  company_part_of_group_not_small?: boolean
+  notice_of_disclosable_avoidance_schemes?: boolean
+  compensating_adjustment_claimed?: boolean
+  company_qualifies_for_sme_exemption?: boolean
+  attached_accounts_and_computations_for_this_period?: boolean
+  attached_accounts_and_computations_for_different_period?: boolean
+  reason_for_not_attaching_accounts?: string
+  supplementary_pages?: SupplementaryPages
+}
+
+export interface Income {
+  banks_and_other_financial_concerns?: boolean
+  bank_interest_and_non_trading_profits?: number
+  annual_payments_not_otherwise_charged?: number
+  non_exempt_dividends_from_non_uk_resident?: number
+  income_tax_deducted?: number
+  non_trading_gains_on_intangible_fixed_assets?: number
+  tonnage_tax_profits?: number
+  income_not_under_any_other_heading?: number
+}
+
+export interface ChargeableGains {
+  gross_chargeable_gains?: number
+  allowable_losses_including_brought_forward?: number
+  net_chargeable_gains?: number
+}
+
+export interface DeductionsAndReliefs {
+  losses_brought_forward_against_investment_income?: number
+  non_trade_deficits_brought_forward?: number
+  management_expenses?: number
+  non_trade_deficits_for_this_period?: number
+  qualifying_donations?: number
+  group_relief?: number
+}
+
+export interface ReliefsAndDeductions {
+  community_investment_relief?: number
+  double_taxation_relief?: number
+  advance_corporation_tax?: number
+  cjrs_and_job_support_scheme_received?: number
+}
+
+export interface TaxReconciliation {
+  income_tax_deducted_from_gross_income?: number
+  income_tax_repayable_to_company?: number
+  tax_already_paid?: number
+}
+
+export interface Indicators {
+  export_yes_goods?: boolean
+  export_yes_services?: boolean
+  export_no_neither?: boolean
+  franked_investment_income?: number
+  number_of_51_percent_group_companies?: number
+  within_a_group_payments_arrangement?: boolean
+}
+
+export interface CapitalAllowances {
+  annual_investment_allowance?: number
+  machinery_and_plant_main_pool?: number
+  machinery_and_plant_special_rate_pool?: number
+  structures_and_buildings?: number
+  electric_charge_points?: number
+  enterprise_zones?: number
+  zero_emissions_goods_vehicles?: number
+  zero_emissions_cars?: number
+  business_premises_renovation?: number
+  other_allowances_and_charges?: number
+}
+
+export interface LossesDeficitsAndExcessAmounts {
+  losses_of_trades_wholly_or_partly_in_uk?: number
+  uk_property_business_losses_amount?: number
+  capital_losses?: number
+}
+
+export interface BankDetails {
+  bank_name?: string
+  branch_sort_code?: string
+  account_number?: string
+  name_of_account?: string
+  building_society_reference?: string
+}
+
+export interface OverpaymentsAndRepayments {
+  small_repayments?: boolean
+  repayment_of_corporation_tax?: number
+  joint_notice_attached?: boolean
+  bank_details?: BankDetails
+}
+
+export interface Declaration {
+  company_name?: string
+  nominated_person_name?: string
+  nominated_person_address?: string
+  nominated_person_reference?: string
+  date?: string
+}
+
+export interface CT600Data {
+  company_info?: CompanyInfo
+  about_this_return?: AboutThisReturn
+  income?: Income
+  chargeable_gains?: ChargeableGains
+  deductions_and_reliefs?: DeductionsAndReliefs
+  reliefs_and_deductions?: ReliefsAndDeductions
+  tax_reconciliation?: TaxReconciliation
+  indicators?: Indicators
+  capital_allowances?: CapitalAllowances
+  losses_deficits_and_excess_amounts?: LossesDeficitsAndExcessAmounts
+  overpayments_and_repayments?: OverpaymentsAndRepayments
+  declaration?: Declaration
+}
+
+/** A validation finding from POST /filings/ct600 (code validation_error or dry-run warnings). */
+export interface FieldIssue {
+  field: string
+  box?: string
+  message: string
 }
 
 export interface WebCT600Request extends CT600Request {
@@ -160,6 +314,8 @@ export interface DryRunResult {
   filing_type: string
   /** Base64-encoded iXBRL XHTML document. */
   ixbrl: string
+  /** Non-blocking plausibility findings. */
+  warnings?: FieldIssue[]
 }
 
 export interface SubmitResult {

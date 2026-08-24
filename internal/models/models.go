@@ -9,8 +9,12 @@ type ApiResponse struct {
 }
 
 type ApiError struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
+	Code    string       `json:"code"`
+	Message string       `json:"message"`
+	// Issues carries field-level validation findings for
+	// code="validation_error": each names the offending input so callers can
+	// deep-link to it.
+	Issues []FieldIssue `json:"issues,omitempty"`
 }
 
 // ApiSuccessResponse is the envelope for non-error responses (e.g. a 202
@@ -29,6 +33,9 @@ type CT600DryRunResponse struct {
 	FilingType string `json:"filing_type"`
 	// Ixbrl is the base64-encoded rendered iXBRL XHTML document.
 	Ixbrl string `json:"ixbrl"`
+	// Warnings are non-blocking plausibility findings (e.g. balance-sheet
+	// mismatch, micro-entity size thresholds).
+	Warnings []FieldIssue `json:"warnings,omitempty"`
 }
 
 // Common Structs

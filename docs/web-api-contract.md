@@ -58,10 +58,22 @@ type WebCT600Request = CT600Request & {
 }
 ```
 
-`CT600Request` (unchanged): `{company_number, utr, period: {start, end}, credentials: {government_gateway_id, government_gateway_password, company_auth_code?}, declarant?: {name, status}, dry_run?, first_year?, accounts_type?, financials?, ct600?}`.
+`CT600Request`: `{company_number, utr, period: {start, end}, credentials: {government_gateway_id, government_gateway_password, company_auth_code?}, declarant?: {name, status}, dry_run?, first_year?, accounts_type?, financials?, ct600?}`.
 
-- **Dry run**: `dry_run: true` → 200 `data: {dry_run: true, validation: "passed", filing_type: "ct600", ixbrl: <base64 XHTML>}`. No Idempotency-Key needed.
+**Validation (hard block).** Every request runs `ValidateCT600` before rendering. Failures return 400:
+
+```json
+{"success": false, "error": {"code": "validation_error",
+  "message": "Filing failed validation with N error(s)",
+  "issues": [{"field": "ct600.declaration.nominated_person_name", "box": "955", "message": "..."}]}}
+```
+
+`field` is the JSON path of the offending input (usable as a DOM id suffix for deep-linking), `box` is the official CT600 box number when applicable. Required: company_number; 10-digit UTR; valid ordered period dates; declarant name+status; declaration nominated-person name and date (boxes 955/980); P&L turnover and at least one balance-sheet figure; Government Gateway credentials on real submissions only (dry runs skip the credential check). Ticked supplementary pages (boxes 95–143) hard-fail: this service files the core CT600 only. Warnings (balance-sheet mismatch, turnover > £632k / balance sheet total > £316k micro-entity thresholds, periods over 12 months, box-220 arithmetic) never block; dry-run responses carry them in `data.warnings`.
+
+- **Dry run**: `dry_run: true` → 200 `data: {dry_run: true, validation: "passed", filing_type: "ct600", ixbrl: <base64 XHTML>, warnings?: [FieldIssue]}`. The preview document is rendered through the same tax-calculation path as a real submission. No Idempotency-Key needed.
 - **Submit**: `dry_run: false` → 202 `data: {filing_id}`. Requires header `Idempotency-Key: <uuid>` (fresh uuid per submission attempt; same uuid on retry).
+
+The `ct600` object accepts every section of the CT600 form (`company_info`, `about_this_return` incl. `supplementary_pages`, `income`, `chargeable_gains`, `deductions_and_reliefs`, `reliefs_and_deductions`, `tax_reconciliation`, `indicators`, `information_about_enhanced_expenditure`, `capital_allowances`, `losses_deficits_and_excess_amounts`, `overpayments_and_repayments` incl. `bank_details`, `declaration`) — field names mirror the Go structs in `internal/models/ct600.go`. Tax boxes 430–600 are derived server-side; values submitted for them are ignored.
 - **Fraud prevention headers** (submit only): frontend sends `Gov-Client-Device-Id`, `Gov-Client-Timezone`, `Gov-Client-Local-Ips` (omit if unobtainable), `Gov-Client-Screens`, `Gov-Client-Window-Size`, `Gov-Client-Browser-Plugins`, `Gov-Client-Browser-Do-Not-Track`, `Gov-Client-Browser-Js-User-Agent`. Backend injects `Gov-Client-Public-IP`, `Gov-Client-Public-Port` (from the connection) and `Gov-Client-User-Ids` (from the session).
 
 | Method | Path | Notes |

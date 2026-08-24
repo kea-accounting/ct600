@@ -58,6 +58,10 @@ _Avoid_: Autofill, import
 The rendered iXBRL document of a Filing shown to the user for review before submission.
 _Avoid_: Draft, mock-up
 
+**Validation**:
+The pre-submission check that a return carries the minimum content HMRC requires (identity, period, declaration, accounts figures). Failures hard-block submission with field-level issues; size and balance plausibility problems are warnings only.
+_Avoid_: Sanity check, lint
+
 **Fraud Prevention Headers**:
 The Gov-Client-* telemetry (device, screen, timezone, user agents) collected from the filing user's browser and forwarded to HMRC with each submission.
 _Avoid_: Device fingerprint, telemetry
