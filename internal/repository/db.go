@@ -80,6 +80,7 @@ var schemaStatements = []string{
 	`ALTER TABLE filings ADD COLUMN IF NOT EXISTS company_id VARCHAR(36) NOT NULL DEFAULT ''`,
 	`ALTER TABLE filings ADD COLUMN IF NOT EXISTS company_name TEXT NOT NULL DEFAULT ''`,
 	`ALTER TABLE filings ADD COLUMN IF NOT EXISTS environment VARCHAR(10) NOT NULL DEFAULT 'live'`,
+	`ALTER TABLE filings ADD COLUMN IF NOT EXISTS payload JSONB`,
 	`CREATE INDEX IF NOT EXISTS idx_filings_org_id ON filings (org_id, created_at DESC)`,
 	`CREATE INDEX IF NOT EXISTS idx_companies_org_id ON companies (org_id)`,
 }
@@ -122,23 +123,31 @@ type FilingRecord struct {
 	HMRCCorrelationID string
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
+
+	// Payload is the raw request snapshot kept for DRAFT filings so progress
+	// can be resumed or audited; nil for submitted filings.
+	Payload []byte
 }
 
 const filingColumns = `filing_id, type, org_id, company_id, company_number, company_name,
 	utr, period_end, environment, status, hmrc_status, hmrc_correlation_id,
-	created_at, updated_at`
+	payload, created_at, updated_at`
 
 func scanFiling(row interface{ Scan(dest ...any) error }) (*FilingRecord, error) {
 	var f FilingRecord
-	var periodEnd, hmrcStatus, corrID *string
+	var hmrcStatus, corrID *string
+	// period_end is a Postgres DATE: it must be scanned as time.Time (pgx
+	// refuses to decode the binary DATE into a string), then formatted.
+	var periodEnd *time.Time
+	var payload []byte
 	err := row.Scan(&f.FilingID, &f.FilingType, &f.OrgID, &f.CompanyID, &f.CompanyNumber, &f.CompanyName,
 		&f.UTR, &periodEnd, &f.Environment, &f.Status, &hmrcStatus, &corrID,
-		&f.CreatedAt, &f.UpdatedAt)
+		&payload, &f.CreatedAt, &f.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
 	if periodEnd != nil {
-		f.PeriodEnd = *periodEnd
+		f.PeriodEnd = periodEnd.Format("2006-01-02")
 	}
 	if hmrcStatus != nil {
 		f.HMRCStatus = *hmrcStatus
@@ -146,6 +155,7 @@ func scanFiling(row interface{ Scan(dest ...any) error }) (*FilingRecord, error)
 	if corrID != nil {
 		f.HMRCCorrelationID = *corrID
 	}
+	f.Payload = payload
 	return &f, nil
 }
 
@@ -207,6 +217,36 @@ func (s *FilingStore) ListFilings(ctx context.Context, orgID string) ([]FilingRe
 		filings = append(filings, *f)
 	}
 	return filings, rows.Err()
+}
+
+// UpsertDraft inserts a draft filing, or refreshes the snapshot of an
+// existing draft. The conflict guard refuses to overwrite a row that has
+// left DRAFT (e.g. a filing submitted after the save was queued).
+func (s *FilingStore) UpsertDraft(ctx context.Context, rec *FilingRecord, payload []byte) error {
+	query := `INSERT INTO filings (filing_id, type, org_id, company_id, company_number, company_name, utr, period_end, environment, status, payload)
+	          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+	          ON CONFLICT (filing_id) DO UPDATE SET
+	            company_id = EXCLUDED.company_id,
+	            company_number = EXCLUDED.company_number,
+	            company_name = EXCLUDED.company_name,
+	            utr = EXCLUDED.utr,
+	            period_end = EXCLUDED.period_end,
+	            environment = EXCLUDED.environment,
+	            payload = EXCLUDED.payload,
+	            updated_at = CURRENT_TIMESTAMP
+	          WHERE filings.status = 'DRAFT'`
+	_, err := Pool.Exec(ctx, query, rec.FilingID, rec.FilingType, rec.OrgID, rec.CompanyID,
+		rec.CompanyNumber, rec.CompanyName, rec.UTR, rec.PeriodEnd, rec.Environment, rec.Status, payload)
+	return err
+}
+
+// DeleteDraft removes an org's draft filing and reports whether a row went.
+func (s *FilingStore) DeleteDraft(ctx context.Context, orgID, filingID string) (bool, error) {
+	tag, err := Pool.Exec(ctx, `DELETE FROM filings WHERE filing_id = $1 AND org_id = $2 AND status = 'DRAFT'`, filingID, orgID)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
 }
 
 // CompanyStore represents the Postgres repository for saved companies.

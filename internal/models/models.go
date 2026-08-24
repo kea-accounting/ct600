@@ -9,8 +9,8 @@ type ApiResponse struct {
 }
 
 type ApiError struct {
-	Code    string       `json:"code"`
-	Message string       `json:"message"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
 	// Issues carries field-level validation findings for
 	// code="validation_error": each names the offending input so callers can
 	// deep-link to it.
@@ -247,6 +247,18 @@ type FilingCreatedResponse struct {
 	FilingID    string `json:"filing_id"`
 	Environment string `json:"environment"`
 	Status      string `json:"status"`
+}
+
+// DraftSavedResponse is the data payload of a draft save.
+type DraftSavedResponse struct {
+	FilingID string `json:"filing_id"`
+	Status   string `json:"status"`
+}
+
+// FilingDeletedResponse is the data payload of a successful delete.
+type FilingDeletedResponse struct {
+	FilingID string `json:"filing_id"`
+	Deleted  bool   `json:"deleted"`
 }
 
 type DocumentListResponse struct {

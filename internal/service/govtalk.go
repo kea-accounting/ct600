@@ -409,17 +409,18 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 
 	return msg
 }
+
 // taxFigures are the CompanyTaxCalculation values embedded in the GovTalk
 // XML. They mirror the CT600 boxes the renderer prints (430/440/470/475/528).
 type taxFigures struct {
-	fy1Year         string
-	fy1Profit       float64
-	fy1Rate         float64
-	fy1Tax          float64
-	corporationTax  float64 // box 430
-	taxChargeable   float64 // box 440
-	netLiability    float64 // box 475
-	selfAssessment  float64 // box 528
+	fy1Year        string
+	fy1Profit      float64
+	fy1Rate        float64
+	fy1Tax         float64
+	corporationTax float64 // box 430
+	taxChargeable  float64 // box 440
+	netLiability   float64 // box 475
+	selfAssessment float64 // box 528
 }
 
 // resolveTaxFigures returns the apportioned tax figures for a return. When
@@ -461,14 +462,12 @@ func resolveTaxFigures(payload models.CT600Request, ctData *models.CT600Data, pr
 	return f
 }
 
-
 func extractTurnover(payload models.CT600Request) float64 {
 	if payload.Financials != nil && payload.Financials.ProfitAndLoss != nil && payload.Financials.ProfitAndLoss.Turnover != nil {
 		return *payload.Financials.ProfitAndLoss.Turnover
 	}
 	return 0
 }
-
 
 func ptrVal(f *float64) float64 {
 	if f == nil {

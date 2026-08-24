@@ -200,16 +200,16 @@ func Test_GetFilingStatus(t *testing.T) {
 	defer func() { repository.Pool = previousPool }()
 
 	created := time.Now()
-	periodEnd := "2025-03-31"
+	periodEnd := time.Date(2025, 3, 31, 0, 0, 0, 0, time.UTC)
 	hmrcStatus := "processing"
 	corrID := "corr_9"
 	rows := pgxmock.NewRows([]string{
 		"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
 		"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
-		"created_at", "updated_at",
+		"payload", "created_at", "updated_at",
 	}).AddRow("fil_123", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd",
 		"1234567890", &periodEnd, "sandbox", "POLLING", &hmrcStatus, &corrID,
-		created, created)
+		nil, created, created)
 	mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
 		WithArgs("fil_123").
 		WillReturnRows(rows)
@@ -357,7 +357,10 @@ func Test_RegisterRoutes(t *testing.T) {
 	}{
 		{"GET", "/api/v1/health"},
 		{"GET", "/api/v1/filings"},
+		{"POST", "/api/v1/filings/ct600"},
+		{"POST", "/api/v1/filings/drafts"},
 		{"GET", "/api/v1/filings/{filing_id}"},
+		{"DELETE", "/api/v1/filings/{filing_id}"},
 		{"GET", "/api/v1/filings/{filing_id}/documents"},
 		{"POST", "/api/v1/prefill"},
 		{"GET", "/swagger.yaml"},
@@ -402,5 +405,105 @@ func Test_processSandbox(t *testing.T) {
 
 		assert.Equal(t, http.StatusAccepted, status)
 		assert.True(t, resp.Success)
+	})
+}
+
+func Test_SaveDraft(t *testing.T) {
+	mock, err := pgxmock.NewPool()
+	require.NoError(t, err)
+	defer mock.Close()
+
+	previousPool := repository.Pool
+	repository.Pool = mock
+	defer func() { repository.Pool = previousPool }()
+
+	apiHandler := &API{Store: repository.NewFilingStore()}
+
+	body := `{"company_id":"cmp_1","company_number":"12345678","utr":"1234567890","period":{"end":"2025-03-31"}}`
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/drafts", bytes.NewBufferString(body))
+	req = req.WithContext(context.WithValue(req.Context(), IdentityContextKey, &Identity{Kind: "session", OrgID: "org_1"}))
+	rec := httptest.NewRecorder()
+
+	mock.ExpectExec("INSERT INTO filings").
+		WithArgs(pgxmock.AnyArg(), "ct600", "org_1", "cmp_1", "12345678", "",
+			"1234567890", "2025-03-31", "live", "DRAFT", []byte(body)).
+		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+
+	apiHandler.HandleSaveDraft(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Contains(t, rec.Body.String(), `"success":true`)
+	assert.Contains(t, rec.Body.String(), `"status":"DRAFT"`)
+	assert.NotContains(t, rec.Body.String(), `"filing_id":""`)
+}
+
+func Test_DeleteFiling(t *testing.T) {
+	t.Run("draft is deleted", func(t *testing.T) {
+		mock, err := pgxmock.NewPool()
+		require.NoError(t, err)
+		defer mock.Close()
+
+		previousPool := repository.Pool
+		repository.Pool = mock
+		defer func() { repository.Pool = previousPool }()
+
+		created := time.Now()
+		rows := pgxmock.NewRows([]string{
+			"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
+			"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
+			"payload", "created_at", "updated_at",
+		}).AddRow("fil_d1", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd",
+			"1234567890", nil, "sandbox", "DRAFT", nil, nil,
+			nil, created, created)
+		mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
+			WithArgs("fil_d1").
+			WillReturnRows(rows)
+		mock.ExpectExec("DELETE FROM filings WHERE filing_id = \\$1 AND org_id = \\$2 AND status = 'DRAFT'").
+			WithArgs("fil_d1", "org_1").
+			WillReturnResult(pgxmock.NewResult("DELETE", 1))
+
+		req := httptest.NewRequest(http.MethodDelete, "/api/v1/filings/fil_d1", nil)
+		req.SetPathValue("filing_id", "fil_d1")
+		req = req.WithContext(context.WithValue(req.Context(), IdentityContextKey, &Identity{Kind: "api_key", OrgID: "org_1"}))
+		rec := httptest.NewRecorder()
+
+		apiHandler := &API{Store: repository.NewFilingStore()}
+		apiHandler.HandleDeleteFiling(rec, req)
+
+		assert.Equal(t, http.StatusOK, rec.Code)
+		assert.Contains(t, rec.Body.String(), `"deleted":true`)
+	})
+
+	t.Run("submitted filing is refused", func(t *testing.T) {
+		mock, err := pgxmock.NewPool()
+		require.NoError(t, err)
+		defer mock.Close()
+
+		previousPool := repository.Pool
+		repository.Pool = mock
+		defer func() { repository.Pool = previousPool }()
+
+		created := time.Now()
+		rows := pgxmock.NewRows([]string{
+			"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
+			"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
+			"payload", "created_at", "updated_at",
+		}).AddRow("fil_s1", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd",
+			"1234567890", nil, "sandbox", "POLLING", nil, nil,
+			nil, created, created)
+		mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
+			WithArgs("fil_s1").
+			WillReturnRows(rows)
+
+		req := httptest.NewRequest(http.MethodDelete, "/api/v1/filings/fil_s1", nil)
+		req.SetPathValue("filing_id", "fil_s1")
+		req = req.WithContext(context.WithValue(req.Context(), IdentityContextKey, &Identity{Kind: "api_key", OrgID: "org_1"}))
+		rec := httptest.NewRecorder()
+
+		apiHandler := &API{Store: repository.NewFilingStore()}
+		apiHandler.HandleDeleteFiling(rec, req)
+
+		assert.Equal(t, http.StatusConflict, rec.Code)
+		assert.Contains(t, rec.Body.String(), "not_deletable")
 	})
 }

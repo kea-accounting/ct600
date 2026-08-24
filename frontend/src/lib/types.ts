@@ -89,11 +89,17 @@ export interface PrefillResult {
 export type Environment = 'sandbox' | 'live'
 
 export type FilingStatus =
+  | 'DRAFT'
   | 'PENDING'
   | 'TRANSMITTING'
   | 'POLLING'
   | 'ACCEPTED'
   | 'REJECTED'
+
+export interface DraftSaveResult {
+  filing_id: string
+  status: string
+}
 
 export interface Period {
   start: string

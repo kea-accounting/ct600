@@ -409,6 +409,14 @@ func IdempotencyMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
+		// Draft saves are idempotent upserts server-side (the draft_id in the
+		// body selects the row to refresh), so replaying one cannot duplicate
+		// anything.
+		if r.URL.Path == "/api/v1/filings/drafts" {
+			next.ServeHTTP(w, r)
+			return
+		}
+
 		// Read body to string for hashing
 		bodyBytes, _ := io.ReadAll(r.Body)
 		r.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))

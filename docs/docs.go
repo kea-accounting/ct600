@@ -134,6 +134,67 @@ const docTemplate = `{
                 }
             }
         },
+        "/filings/drafts": {
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Store the current state of a CT600 return as a DRAFT filing so\nit can be resumed or discarded later. No validation is applied —\ndrafts are incomplete by nature and never reach HMRC. Sending a\npreviously returned \"draft_id\" updates that draft in place;\nomit it to create a new one. The request body is stored\nverbatim as the draft snapshot.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Filings"
+                ],
+                "summary": "Save CT600 Draft",
+                "parameters": [
+                    {
+                        "description": "Partial CT600 Filing Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer",
+                                "format": "int32"
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/kea-api_internal_models.DraftSavedResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/filings/{filing_id}": {
             "get": {
                 "security": [
@@ -175,6 +236,62 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Permanently remove a filing. Only filings still in DRAFT state\ncan be deleted; anything submitted to HMRC is part of the audit\ntrail and returns 409.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Filings"
+                ],
+                "summary": "Delete a Draft Filing",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filing ID",
+                        "name": "filing_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/kea-api_internal_models.FilingDeletedResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
                         }
                     }
                 }
@@ -959,6 +1076,17 @@ const docTemplate = `{
                 }
             }
         },
+        "kea-api_internal_models.DraftSavedResponse": {
+            "type": "object",
+            "properties": {
+                "filing_id": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
         "kea-api_internal_models.ExtraFields": {
             "type": "object",
             "properties": {
@@ -1288,6 +1416,17 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "kea-api_internal_models.FilingDeletedResponse": {
+            "type": "object",
+            "properties": {
+                "deleted": {
+                    "type": "boolean"
+                },
+                "filing_id": {
                     "type": "string"
                 }
             }

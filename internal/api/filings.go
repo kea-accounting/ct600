@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -35,12 +36,11 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 	mux.HandleFunc("GET "+v1+"/health", api.HandleHealth)
 	mux.HandleFunc("GET "+v1+"/filings", api.HandleListFilings)
 	mux.HandleFunc("POST "+v1+"/filings/ct600", api.HandleCreateCT600)
+	mux.HandleFunc("POST "+v1+"/filings/drafts", api.HandleSaveDraft)
 	mux.HandleFunc("GET "+v1+"/filings/{filing_id}", api.HandleGetFilingStatus)
-	mux.HandleFunc("GET "+v1+"/filings/{filing_id}/documents", api.HandleListDocuments)
-
+	mux.HandleFunc("DELETE "+v1+"/filings/{filing_id}", api.HandleDeleteFiling)
 	mux.HandleFunc("POST "+v1+"/prefill", api.HandlePrefill)
-
-	// OpenAPI spec stays at the root, outside the versioned API.
+	mux.HandleFunc("GET "+v1+"/filings/{filing_id}/documents", api.HandleListDocuments)
 	mux.HandleFunc("GET /swagger.yaml", api.HandleServeOpenAPI)
 	mux.HandleFunc("GET /swagger.yml", api.HandleServeOpenAPI)
 }
@@ -497,6 +497,156 @@ func (api *API) HandleGetFilingStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: filingRecordToModel(record)})
+}
+
+// HandleSaveDraft godoc
+// @Summary Save CT600 Draft
+// @Description Store the current state of a CT600 return as a DRAFT filing so
+// @Description it can be resumed or discarded later. No validation is applied —
+// @Description drafts are incomplete by nature and never reach HMRC. Sending a
+// @Description previously returned "draft_id" updates that draft in place;
+// @Description omit it to create a new one. The request body is stored
+// @Description verbatim as the draft snapshot.
+// @Tags Filings
+// @Accept json
+// @Produce json
+// @Security ApiKeyAuth
+// @Param request body json.RawMessage true "Partial CT600 Filing Request"
+// @Success 200 {object} models.ApiSuccessResponse{data=models.DraftSavedResponse}
+// @Failure 401 {object} models.ApiResponse
+// @Router /filings/drafts [post]
+func (api *API) HandleSaveDraft(w http.ResponseWriter, r *http.Request) {
+	orgID := ""
+	if id := identityFromContext(r); id != nil {
+		orgID = id.OrgID
+	}
+	if orgID == "" {
+		writeJSON(w, http.StatusUnauthorized, apiErr("unauthenticated", "Sign-in required"))
+		return
+	}
+	if api.Store == nil || repository.Pool == nil {
+		writeJSON(w, http.StatusServiceUnavailable, apiErr("db_unavailable", "Filing store is not configured"))
+		return
+	}
+
+	body, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, apiErr("invalid_request", err.Error()))
+		return
+	}
+
+	var partial struct {
+		DraftID       string `json:"draft_id"`
+		CompanyID     string `json:"company_id"`
+		CompanyNumber string `json:"company_number"`
+		UTR           string `json:"utr"`
+		Period        *struct {
+			End string `json:"end"`
+		} `json:"period"`
+		Environment string `json:"environment"`
+	}
+	if err := json.Unmarshal(body, &partial); err != nil {
+		writeJSON(w, http.StatusBadRequest, apiErr("invalid_request", err.Error()))
+		return
+	}
+
+	companyName := ""
+	if partial.CompanyID != "" && api.Companies != nil {
+		if company, err := api.Companies.GetCompany(r.Context(), orgID, partial.CompanyID); err == nil {
+			companyName = company.CompanyName
+			if partial.UTR == "" {
+				partial.UTR = company.UTR
+			}
+			if partial.CompanyNumber == "" {
+				partial.CompanyNumber = company.CompanyNumber
+			}
+		}
+	}
+
+	environment := resolveEnvironment(r, partial.Environment)
+
+	filingID := partial.DraftID
+	if filingID != "" {
+		existing, err := api.Store.GetFiling(r.Context(), filingID)
+		if err != nil || existing.OrgID != orgID || existing.Status != string(service.StateDraft) {
+			writeJSON(w, http.StatusNotFound, apiErr("not_found", "Draft not found"))
+			return
+		}
+	} else {
+		filingID = newFilingID(environment)
+	}
+
+	record := &repository.FilingRecord{
+		FilingID:      filingID,
+		FilingType:    "ct600",
+		OrgID:         orgID,
+		CompanyID:     partial.CompanyID,
+		CompanyNumber: partial.CompanyNumber,
+		CompanyName:   companyName,
+		UTR:           partial.UTR,
+		Environment:   environment,
+		Status:        string(service.StateDraft),
+	}
+	if partial.Period != nil {
+		record.PeriodEnd = partial.Period.End
+	}
+	if err := api.Store.UpsertDraft(r.Context(), record, body); err != nil {
+		log.Printf("save draft: %v", err)
+		writeJSON(w, http.StatusServiceUnavailable, apiErr("db_unavailable", "Failed to save draft"))
+		return
+	}
+
+	writeJSON(w, http.StatusOK, okResponse(models.DraftSavedResponse{
+		FilingID: filingID,
+		Status:   string(service.StateDraft),
+	}))
+}
+
+// HandleDeleteFiling godoc
+// @Summary Delete a Draft Filing
+// @Description Permanently remove a filing. Only filings still in DRAFT state
+// @Description can be deleted; anything submitted to HMRC is part of the audit
+// @Description trail and returns 409.
+// @Tags Filings
+// @Produce json
+// @Security ApiKeyAuth
+// @Param filing_id path string true "Filing ID"
+// @Success 200 {object} models.ApiSuccessResponse{data=models.FilingDeletedResponse}
+// @Failure 404 {object} models.ApiResponse
+// @Failure 409 {object} models.ApiResponse
+// @Router /filings/{filing_id} [delete]
+func (api *API) HandleDeleteFiling(w http.ResponseWriter, r *http.Request) {
+	filingID := r.PathValue("filing_id")
+	orgID := ""
+	if id := identityFromContext(r); id != nil {
+		orgID = id.OrgID
+	}
+	if api.Store == nil || repository.Pool == nil {
+		writeJSON(w, http.StatusServiceUnavailable, apiErr("db_unavailable", "Filing store is not configured"))
+		return
+	}
+
+	record, err := api.Store.GetFiling(r.Context(), filingID)
+	if err != nil || orgID == "" || record.OrgID == "" || record.OrgID != orgID {
+		writeJSON(w, http.StatusNotFound, apiErr("not_found", "Filing not found"))
+		return
+	}
+	if record.Status != string(service.StateDraft) {
+		writeJSON(w, http.StatusConflict, apiErr("not_deletable", "Only draft filings can be deleted"))
+		return
+	}
+
+	deleted, err := api.Store.DeleteDraft(r.Context(), orgID, filingID)
+	if err != nil {
+		log.Printf("delete draft: %v", err)
+		writeJSON(w, http.StatusInternalServerError, apiErr("db_error", "Failed to delete filing"))
+		return
+	}
+	if !deleted {
+		writeJSON(w, http.StatusConflict, apiErr("not_deletable", "Only draft filings can be deleted"))
+		return
+	}
+	writeJSON(w, http.StatusOK, okResponse(models.FilingDeletedResponse{FilingID: filingID, Deleted: true}))
 }
 
 // HandleListDocuments godoc

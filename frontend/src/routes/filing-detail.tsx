@@ -50,7 +50,7 @@ export function FilingDetailPage() {
   const filing = useQuery({
     ...filingOptions(filingId),
     refetchInterval: (query) =>
-      NON_TERMINAL_STATUSES.has(query.state.data?.status ?? 'PENDING') ? 5_000 : false,
+      NON_TERMINAL_STATUSES[query.state.data?.status ?? 'PENDING'] ? 5_000 : false,
   })
 
   const data = filing.data

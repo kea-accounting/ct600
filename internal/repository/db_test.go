@@ -131,6 +131,7 @@ func TestFilingStore_GetState(t *testing.T) {
 var filingCols = []string{
 	"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
 	"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
+	"payload",
 	"created_at", "updated_at",
 }
 
@@ -144,13 +145,13 @@ func TestFilingStore_GetFiling(t *testing.T) {
 
 	t.Run("found", func(t *testing.T) {
 		created := time.Now()
-		periodEnd := "2025-03-31"
+		periodEnd := time.Date(2025, 3, 31, 0, 0, 0, 0, time.UTC)
 		hmrcStatus := "processing"
 		corrID := "corr_9"
 		rows := pgxmock.NewRows(filingCols).
 			AddRow("fil_123", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd",
 				"1234567890", &periodEnd, "sandbox", "POLLING", &hmrcStatus, &corrID,
-				created, created)
+				nil, created, created)
 
 		mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
 			WithArgs("fil_123").
@@ -183,12 +184,12 @@ func TestFilingStore_ListFilings(t *testing.T) {
 	store := NewFilingStore()
 
 	created := time.Now()
-	periodEnd1 := "2025-03-31"
-	periodEnd2 := "2024-03-31"
+	periodEnd1 := time.Date(2025, 3, 31, 0, 0, 0, 0, time.UTC)
+	periodEnd2 := time.Date(2024, 3, 31, 0, 0, 0, 0, time.UTC)
 	hmrcStatus2 := "failed"
 	rows := pgxmock.NewRows(filingCols).
-		AddRow("fil_1", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", &periodEnd1, "sandbox", "ACCEPTED", nil, nil, created, created).
-		AddRow("fil_2", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", &periodEnd2, "live", "REJECTED", &hmrcStatus2, nil, created, created)
+		AddRow("fil_1", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", &periodEnd1, "sandbox", "ACCEPTED", nil, nil, nil, created, created).
+		AddRow("fil_2", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", &periodEnd2, "live", "REJECTED", &hmrcStatus2, nil, []byte(`{}`), created, created)
 
 	mock.ExpectQuery("SELECT .* FROM filings WHERE org_id = \\$1").
 		WithArgs("org_1").
@@ -199,6 +200,68 @@ func TestFilingStore_ListFilings(t *testing.T) {
 	require.Len(t, filings, 2)
 	assert.Equal(t, "ACCEPTED", filings[0].Status)
 	assert.Equal(t, "live", filings[1].Environment)
+}
+
+func TestFilingStore_UpsertDraft(t *testing.T) {
+	mock, err := pgxmock.NewPool()
+	require.NoError(t, err)
+	defer mock.Close()
+	Pool = mock
+
+	store := NewFilingStore()
+	rec := &FilingRecord{
+		FilingID: "fil_draft_1", FilingType: "ct600", OrgID: "org_1",
+		CompanyID: "cmp_1", CompanyNumber: "12345678", CompanyName: "Acme Ltd",
+		UTR: "1234567890", PeriodEnd: "2025-03-31", Environment: "sandbox",
+		Status: "DRAFT",
+	}
+	payload := []byte(`{"company_id":"cmp_1"}`)
+
+	t.Run("insert", func(t *testing.T) {
+		mock.ExpectExec("INSERT INTO filings").
+			WithArgs("fil_draft_1", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd",
+				"1234567890", "2025-03-31", "sandbox", "DRAFT", payload).
+			WillReturnResult(pgxmock.NewResult("INSERT", 1))
+
+		assert.NoError(t, store.UpsertDraft(context.Background(), rec, payload))
+	})
+
+	t.Run("db error", func(t *testing.T) {
+		mock.ExpectExec("INSERT INTO filings").
+			WillReturnError(errors.New("db error"))
+
+		err := store.UpsertDraft(context.Background(), rec, payload)
+		assert.Error(t, err)
+	})
+}
+
+func TestFilingStore_DeleteDraft(t *testing.T) {
+	mock, err := pgxmock.NewPool()
+	require.NoError(t, err)
+	defer mock.Close()
+	Pool = mock
+
+	store := NewFilingStore()
+
+	t.Run("deleted", func(t *testing.T) {
+		mock.ExpectExec("DELETE FROM filings WHERE filing_id = \\$1 AND org_id = \\$2 AND status = 'DRAFT'").
+			WithArgs("fil_draft_1", "org_1").
+			WillReturnResult(pgxmock.NewResult("DELETE", 1))
+
+		deleted, err := store.DeleteDraft(context.Background(), "org_1", "fil_draft_1")
+		assert.NoError(t, err)
+		assert.True(t, deleted)
+	})
+
+	t.Run("no rows", func(t *testing.T) {
+		mock.ExpectExec("DELETE FROM filings WHERE filing_id = \\$1 AND org_id = \\$2 AND status = 'DRAFT'").
+			WithArgs("fil_missing", "org_1").
+			WillReturnResult(pgxmock.NewResult("DELETE", 0))
+
+		deleted, err := store.DeleteDraft(context.Background(), "org_1", "fil_missing")
+		assert.NoError(t, err)
+		assert.False(t, deleted)
+	})
 }
 
 func TestCompanyStore(t *testing.T) {

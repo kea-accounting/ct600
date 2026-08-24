@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"kea-api/internal/service"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"kea-api/internal/service"
 )
 
 // Smoke tests for the comprehensive web filing flow: validation errors,

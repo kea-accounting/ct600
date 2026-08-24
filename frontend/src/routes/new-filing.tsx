@@ -1,9 +1,10 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  FileDownIcon,
   EyeIcon,
   LoaderCircleIcon,
   PrinterIcon,
@@ -13,7 +14,15 @@ import {
 import { toast } from 'sonner'
 import { useEffect, useRef, useState } from 'react'
 
-import { ApiError, listCompanies, prefillCompany, previewFiling, submitFiling } from '@/lib/api'
+import {
+  ApiError,
+  deleteFiling,
+  listCompanies,
+  prefillCompany,
+  previewFiling,
+  saveFilingDraft,
+  submitFiling,
+} from '@/lib/api'
 import { buildFraudHeaders } from '@/lib/fraud-headers'
 import {
   balanceSheetFields,
@@ -362,6 +371,7 @@ export function NewFilingPage() {
   const preselected = useSearch({ strict: false }) as { companyId?: string }
 
   const companies = useQuery({ queryKey: ['companies'], queryFn: listCompanies })
+  const queryClient = useQueryClient()
 
   const [step, setStep] = useState(0)
 
@@ -387,6 +397,9 @@ export function NewFilingPage() {
   const [declarantStatus, setDeclarantStatus] = useState('')
   const todayIso = new Date().toISOString().slice(0, 10)
   const [declarationDate, setDeclarationDate] = useState(todayIso)
+
+  // Server-side draft: set once progress has been saved, reused for updates.
+  const [draftId, setDraftId] = useState<string | null>(null)
 
   // Step 4 — review & submit
   const [environment, setEnvironment] = useState<Environment>('sandbox')
@@ -619,9 +632,12 @@ export function NewFilingPage() {
       fraudHeaders: Record<string, string>
     }) => submitFiling(vars.request, { idempotencyKey: vars.idempotencyKey, fraudHeaders: vars.fraudHeaders }),
     onSuccess: (data) => {
+      // The submitted return supersedes any saved draft; drop it best-effort.
+      if (draftId !== null) void deleteFiling(draftId).catch(() => {})
       toast.success('Filing submitted')
       navigate({ to: '/filings/$filingId', params: { filingId: data.filing_id } })
     },
+
     onError: (error: Error) => {
       if (error instanceof ApiError && error.code === 'validation_error') {
         setIssues(error.issues ?? [])
@@ -630,6 +646,32 @@ export function NewFilingPage() {
       toast.error('Submission failed', { description: error.message })
     },
   })
+
+  const saveDraftMutation = useMutation({
+    mutationFn: (request: WebCT600Request) => saveFilingDraft(request, draftId),
+    onSuccess: (data) => {
+      setDraftId(data.filing_id)
+      void queryClient.invalidateQueries({ queryKey: ['filings'] })
+      toast.success('Draft saved', {
+        description: 'Your progress is stored — find it under Filings as a draft.',
+      })
+    },
+    onError: (error: Error) => {
+      toast.error('Could not save draft', { description: error.message })
+    },
+  })
+  const handleSaveDraft = () => {
+    let request: WebCT600Request
+    try {
+      request = buildRequest()
+    } catch (error) {
+      toast.error('Could not save draft', {
+        description: error instanceof Error ? error.message : 'Invalid filing data',
+      })
+      return
+    }
+    saveDraftMutation.mutate(request)
+  }
 
   const handlePreview = () => {
     try {
@@ -1263,14 +1305,28 @@ export function NewFilingPage() {
       {stepContent}
 
       <div className="flex items-center justify-between">
-        <Button
-          variant="outline"
-          onClick={() => setStep((s) => Math.max(0, s - 1))}
-          disabled={step === 0}
-        >
-          <ChevronLeftIcon />
-          Back
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setStep((s) => Math.max(0, s - 1))}
+            disabled={step === 0}
+          >
+            <ChevronLeftIcon />
+            Back
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={handleSaveDraft}
+            disabled={!selectedCompany || saveDraftMutation.isPending}
+          >
+            {saveDraftMutation.isPending ? (
+              <LoaderCircleIcon className="animate-spin" />
+            ) : (
+              <FileDownIcon />
+            )}
+            {draftId === null ? 'Save draft' : 'Update draft'}
+          </Button>
+        </div>
 
         {step < steps.length - 1 ? (
           <Button

@@ -21,7 +21,6 @@ func NewRenderer(dir string) *Renderer {
 	return &Renderer{TemplatesDir: dir}
 }
 
-
 // GenerateAccountsHTML renders the combined accounts/computations/CT600 HTML
 // template using the supplied AccountsView and returns the rendered string.
 func (r *Renderer) GenerateAccountsHTML(view *models.AccountsView) (string, error) {

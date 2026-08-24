@@ -464,6 +464,13 @@ definitions:
       filing_id:
         type: string
     type: object
+  kea-api_internal_models.DraftSavedResponse:
+    properties:
+      filing_id:
+        type: string
+      status:
+        type: string
+    type: object
   kea-api_internal_models.ExtraFields:
     properties:
       arepaymentisdueforthisreturnperiod:
@@ -708,6 +715,13 @@ definitions:
       filing_id:
         type: string
       status:
+        type: string
+    type: object
+  kea-api_internal_models.FilingDeletedResponse:
+    properties:
+      deleted:
+        type: boolean
+      filing_id:
         type: string
     type: object
   kea-api_internal_models.FilingListResponse:
@@ -1282,6 +1296,42 @@ paths:
       tags:
       - Filings
   /filings/{filing_id}:
+    delete:
+      description: |-
+        Permanently remove a filing. Only filings still in DRAFT state
+        can be deleted; anything submitted to HMRC is part of the audit
+        trail and returns 409.
+      parameters:
+      - description: Filing ID
+        in: path
+        name: filing_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/kea-api_internal_models.ApiSuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/kea-api_internal_models.FilingDeletedResponse'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Delete a Draft Filing
+      tags:
+      - Filings
     get:
       description: Retrieve the current status of a filing.
       parameters:
@@ -1385,6 +1435,48 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Create CT600 Filing
+      tags:
+      - Filings
+  /filings/drafts:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Store the current state of a CT600 return as a DRAFT filing so
+        it can be resumed or discarded later. No validation is applied —
+        drafts are incomplete by nature and never reach HMRC. Sending a
+        previously returned "draft_id" updates that draft in place;
+        omit it to create a new one. The request body is stored
+        verbatim as the draft snapshot.
+      parameters:
+      - description: Partial CT600 Filing Request
+        in: body
+        name: request
+        required: true
+        schema:
+          items:
+            format: int32
+            type: integer
+          type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/kea-api_internal_models.ApiSuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/kea-api_internal_models.DraftSavedResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Save CT600 Draft
       tags:
       - Filings
   /health:

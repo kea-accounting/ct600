@@ -1,9 +1,21 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { PlusIcon } from 'lucide-react'
+import { PlusIcon, Trash2Icon } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
 
+import { deleteFiling } from '@/lib/api'
 import { filingsOptions } from '@/lib/queries'
 import { formatDateTime } from '@/lib/format'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { EnvironmentBadge, StatusBadge } from '@/components/status-badges'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -18,6 +30,21 @@ import {
 
 export function FilingsPage() {
   const filings = useQuery(filingsOptions)
+  const queryClient = useQueryClient()
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null)
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteFiling,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: filingsOptions.queryKey })
+      setPendingDelete(null)
+      toast.success('Draft deleted')
+    },
+    onError: (error: Error) => {
+      setPendingDelete(null)
+      toast.error('Could not delete draft', { description: error.message })
+    },
+  })
 
   return (
     <div className="space-y-6">
@@ -52,6 +79,7 @@ export function FilingsPage() {
                 <TableHead>Environment</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Created</TableHead>
+                <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -69,6 +97,24 @@ export function FilingsPage() {
                   <TableCell className="uppercase">{filing.filing_type}</TableCell>
                   <TableCell>
                     <EnvironmentBadge environment={filing.environment} />
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={filing.status} />
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {formatDateTime(filing.created_at)}
+                  </TableCell>
+                  <TableCell>
+                    {filing.status === 'DRAFT' && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Delete draft for ${filing.company_name}`}
+                        onClick={() => setPendingDelete(filing.filing_id)}
+                      >
+                        <Trash2Icon className="text-muted-foreground" />
+                      </Button>
+                    )}
                   </TableCell>
                   <TableCell>
                     <StatusBadge status={filing.status} />
@@ -97,6 +143,32 @@ export function FilingsPage() {
           </Link>
         </div>
       )}
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete draft?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The saved progress for this filing will be permanently removed. This cannot be
+              undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={() => pendingDelete !== null && deleteMutation.mutate(pendingDelete)}
+            >
+              Delete draft
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

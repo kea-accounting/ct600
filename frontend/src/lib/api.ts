@@ -4,6 +4,7 @@ import type {
   AuthMe,
   Company,
   CreateCompanyRequest,
+  DraftSaveResult,
   DryRunResult,
   Envelope,
   Filing,
@@ -160,6 +161,17 @@ export const listFilings = async () =>
   (await api<{ filings: Filing[] }>('/api/v1/filings')).filings
 
 export const getFiling = (filingId: string) => api<Filing>(`/api/v1/filings/${filingId}`)
+
+/** Stores the wizard's current state as a resumable DRAFT filing. */
+export const saveFilingDraft = (request: WebCT600Request, draftId?: string | null) =>
+  api<DraftSaveResult>('/api/v1/filings/drafts', {
+    method: 'POST',
+    body: { ...request, ...(draftId ? { draft_id: draftId } : {}) },
+  })
+
+/** Permanently removes a filing; the backend only allows DRAFT filings. */
+export const deleteFiling = (filingId: string) =>
+  api<void>(`/api/v1/filings/${filingId}`, { method: 'DELETE' })
 
 export const previewFiling = (request: WebCT600Request) =>
   api<DryRunResult>('/api/v1/filings/ct600', { method: 'POST', body: { ...request, dry_run: true } })

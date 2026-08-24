@@ -86,13 +86,22 @@ type Filing = {
   filing_id: string; filing_type: "ct600";
   company_number: string; company_name: string;
   environment: "sandbox" | "live";
-  status: "PENDING" | "TRANSMITTING" | "POLLING" | "ACCEPTED" | "REJECTED";
+  status: "DRAFT" | "PENDING" | "TRANSMITTING" | "POLLING" | "ACCEPTED" | "REJECTED";
   hmrc_status?: string; hmrc_correlation_id?: string;
   created_at: string; updated_at: string;
 }
 ```
 
 Frontend polls `GET /api/v1/filings/{filing_id}` every 5s while status is PENDING/TRANSMITTING/POLLING.
+
+**Drafts.** The wizard can store in-progress returns so they appear in the filings list as `status: "DRAFT"`:
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/api/v1/filings/drafts` | Body = the same partial request the wizard would submit, plus optional `draft_id`. Stores the body verbatim as a JSONB snapshot; no validation runs (drafts are incomplete by nature). With `draft_id` it refreshes that draft in place (must be this org's, still DRAFT, else 404); without it a new draft is created → 200 `data: {filing_id, status: "DRAFT"}`. No Idempotency-Key needed — saves are upserts and cannot duplicate. |
+| DELETE | `/api/v1/filings/{filing_id}` | Permanently removes a filing. Only DRAFT filings qualify: anything else → 409 `not_deletable`; unknown or other org's → 404. |
+
+The wizard's "Save draft"/"Update draft" button calls POST with its current state and remembers the returned `filing_id` for subsequent updates; on successful submission any saved draft is deleted best-effort.
 
 ## API Keys
 

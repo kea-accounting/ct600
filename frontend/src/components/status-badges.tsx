@@ -1,4 +1,4 @@
-import { CircleCheckIcon, CircleXIcon, LoaderCircleIcon, TriangleAlertIcon } from 'lucide-react'
+import { CircleCheckIcon, CircleXIcon, LoaderCircleIcon, PenLineIcon, TriangleAlertIcon } from 'lucide-react'
 
 import type { Environment, FilingStatus } from '@/lib/types'
 import { Badge } from '@/components/ui/badge'
@@ -6,8 +6,9 @@ import { cn } from '@/lib/utils'
 
 const statusConfig: Record<
   FilingStatus,
-  { label: string; className: string; icon: 'spinner' | 'check' | 'x' }
+  { label: string; className: string; icon: 'spinner' | 'check' | 'x' | 'pencil' }
 > = {
+  DRAFT: { label: 'Draft', className: 'bg-violet-100 text-violet-700', icon: 'pencil' },
   PENDING: { label: 'Pending', className: 'bg-slate-100 text-slate-700', icon: 'spinner' },
   TRANSMITTING: { label: 'Transmitting', className: 'bg-sky-100 text-sky-700', icon: 'spinner' },
   POLLING: { label: 'Awaiting HMRC response', className: 'bg-sky-100 text-sky-700', icon: 'spinner' },
@@ -15,10 +16,16 @@ const statusConfig: Record<
   REJECTED: { label: 'Rejected', className: 'bg-red-100 text-red-800', icon: 'x' },
 }
 
+const statusIcons = {
+  spinner: LoaderCircleIcon,
+  check: CircleCheckIcon,
+  x: CircleXIcon,
+  pencil: PenLineIcon,
+} as const
+
 export function StatusBadge({ status, className }: { status: FilingStatus; className?: string }) {
   const config = statusConfig[status]
-  const Icon =
-    config.icon === 'spinner' ? LoaderCircleIcon : config.icon === 'check' ? CircleCheckIcon : CircleXIcon
+  const Icon = statusIcons[config.icon]
   return (
     <Badge variant="outline" className={cn('gap-1 border-transparent', config.className, className)}>
       <Icon className={cn('size-3', config.icon === 'spinner' && 'animate-spin')} />
@@ -38,8 +45,12 @@ export function EnvironmentBadge({ environment }: { environment: Environment }) 
   )
 }
 
-export const NON_TERMINAL_STATUSES: ReadonlySet<FilingStatus> = new Set([
-  'PENDING',
-  'TRANSMITTING',
-  'POLLING',
-])
+/** True for statuses that should keep polling; static lookup, not a Set. */
+export const NON_TERMINAL_STATUSES: Record<FilingStatus, boolean> = {
+  DRAFT: false,
+  PENDING: true,
+  TRANSMITTING: true,
+  POLLING: true,
+  ACCEPTED: false,
+  REJECTED: false,
+}

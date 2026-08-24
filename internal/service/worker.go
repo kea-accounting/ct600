@@ -18,6 +18,7 @@ var pollSem = make(chan struct{}, 64)
 type WorkerState string
 
 const (
+	StateDraft        WorkerState = "DRAFT"
 	StatePending      WorkerState = "PENDING"
 	StateTransmitting WorkerState = "TRANSMITTING"
 	StatePolling      WorkerState = "POLLING"
