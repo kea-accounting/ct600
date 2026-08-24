@@ -1009,7 +1009,7 @@ export function NewFilingPage() {
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
         <div className="grid content-start gap-1.5">
-          <Label htmlFor="declarant-name" className="text-sm font-medium">Declarant name</Label>
+          <Label htmlFor="declarant-name" className="min-h-10 text-sm leading-5 font-medium">Declarant name</Label>
           <Input
             id="declarant-name"
             value={declarantName}
@@ -1018,7 +1018,7 @@ export function NewFilingPage() {
           <p className="text-muted-foreground min-h-4 text-xs" />
         </div>
         <div className="grid content-start gap-1.5">
-          <Label htmlFor="declarant-status">Declarant status</Label>
+          <Label htmlFor="declarant-status" className="min-h-10 text-sm leading-5 font-medium">Declarant status</Label>
           <Select
             value={declarantStatus}
             onValueChange={(v) => v !== null && setDeclarantStatus(v)}
