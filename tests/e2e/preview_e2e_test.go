@@ -93,6 +93,17 @@ func TestE2E_CT600DryRun_ReturnsIXBRL(t *testing.T) {
 			"start": "2024-01-01",
 			"end": "2024-12-31"
 		},
+		"declarant": {"name": "John Smith", "status": "Director"},
+		"financials": {
+			"profit_and_loss": {"turnover": 500000},
+			"balance_sheet": {
+				"fixed_assets": 100000,
+				"current_assets": 200000,
+				"creditors_within_one_year": 50000,
+				"share_capital": 1000,
+				"profit_and_loss_account": 249000
+			}
+		},
 		"ct600": {
 			"company_info": {
 				"company_name": "Test Corp Ltd",
@@ -174,12 +185,21 @@ func TestE2E_CT600DryRun_ContainsIXBRLTags(t *testing.T) {
 			"start": "2024-01-01",
 			"end": "2024-12-31"
 		},
+		"declarant": {"name": "Jane Roe", "status": "Director"},
+		"financials": {
+			"profit_and_loss": {"turnover": 100000},
+			"balance_sheet": {"fixed_assets": 10000}
+		},
 		"ct600": {
 			"company_info": {
 				"company_name": "IXBRL Test Ltd"
 			},
 			"income": {
 				"turnover_from_trade": 100000
+			},
+			"declaration": {
+				"nominated_person_name": "Jane Roe",
+				"date": "2025-06-01"
 			}
 		}
 	}`
