@@ -225,7 +225,41 @@ interface FieldGridProps {
   fields: { key: string; label: string; hint?: string }[]
   values: Record<string, string>
   onChange: (key: string, value: string) => void
+
   idPrefix: string
+}
+/** Read-only derived figure (e.g. box 220 = 210 − 215), recomputed live. */
+function CalcDisplay({ field, values }: { field: CtField; values: Record<string, string> }) {
+  const toNum = (v: string | undefined) => {
+    const t = (v ?? '').trim()
+    if (t === '') return undefined
+    const n = Number(t)
+    return Number.isFinite(n) ? n : undefined
+  }
+  const left = toNum(values[field.calc?.left ?? ''])
+  const right = toNum(values[field.calc?.right ?? ''])
+  const computed =
+    left === undefined && right === undefined
+      ? ''
+      : ((left ?? 0) - (right ?? 0)).toLocaleString('en-GB', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })
+  return (
+    <div className="relative">
+      <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm">
+        £
+      </span>
+      <Input
+        id={`ct600-${field.path}`}
+        readOnly
+        tabIndex={-1}
+        className="bg-muted/40 pl-7"
+        value={computed}
+        placeholder="0.00"
+      />
+    </div>
+  )
 }
 
 function FieldGrid({ fields, values, onChange, idPrefix }: FieldGridProps) {
@@ -301,7 +335,9 @@ function CtFieldRow({ field, values, flags, onValue, onFlag }: CtFieldRowProps) 
           {boxTag}
         </span>
       </Label>
-      {field.type === 'number' ? (
+      {field.type === 'calc' && field.calc ? (
+        <CalcDisplay field={field} values={values} />
+      ) : field.type === 'number' ? (
         <MoneyInput
           id={id}
           value={values[field.path] ?? ''}
@@ -1321,8 +1357,8 @@ export function NewFilingPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
       {/* Preview dialog */}
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent className="flex h-[95vh] w-[96vw] max-w-[1600px] flex-col sm:max-w-[1600px]">
           <DialogHeader>
             <DialogTitle>Filing preview</DialogTitle>
@@ -1348,8 +1384,11 @@ export function NewFilingPage() {
             {(previewUrl !== null || previewHtml !== null) && (
               <iframe
                 ref={previewFrameRef}
-                title="Filing preview"
-                sandbox={previewUrl !== null ? 'allow-same-origin' : ''}
+                sandbox={
+                  previewUrl !== null
+                    ? 'allow-same-origin allow-modals allow-scripts'
+                    : 'allow-modals'
+                }
                 src={previewUrl ?? undefined}
                 srcDoc={previewHtml ?? undefined}
                 className="h-full w-full border-0 bg-white"
