@@ -1,80 +1,41 @@
 const RED = '#c7151d'
+const RED_BRIGHT = '#ed3032'
 const RED_LIGHT = '#f1393b'
-const RED_MID = '#e72427'
+const RED_DEEP = '#a51419'
 const RED_DARK = '#a01219'
+const RED_WARM = '#e01e23'
 const GRAY = '#7c7c7d'
 const GRAY_LIGHT = '#a0a0a2'
 const GRAY_DARK = '#797a7b'
+const WHITE = '#ffffff'
 
 /**
- * The Kea parrot mark (low-poly head study). Full-color by default; `mono`
- * renders a single-color silhouette (via currentColor) for watermarks and
- * tinted backgrounds.
+ * The Kea parrot mark — a low-poly head study in the brand reds and grays.
+ * Facets share vertices so the mark tiles with no gaps. `mono` renders a
+ * single-color silhouette (via currentColor) for watermarks.
  */
 export function KeaLogo({ className, mono = false }: { className?: string; mono?: boolean }) {
   const c = mono
-    ? { RED: 'currentColor', RED_LIGHT: 'currentColor', RED_MID: 'currentColor', RED_DARK: 'currentColor', GRAY: 'currentColor', GRAY_LIGHT: 'currentColor', GRAY_DARK: 'currentColor' }
-    : { RED, RED_LIGHT, RED_MID, RED_DARK, GRAY, GRAY_LIGHT, GRAY_DARK }
+    ? { RED: 'currentColor', RED_BRIGHT: 'currentColor', RED_LIGHT: 'currentColor', RED_DEEP: 'currentColor', RED_DARK: 'currentColor', RED_WARM: 'currentColor', GRAY: 'currentColor', GRAY_LIGHT: 'currentColor', GRAY_DARK: 'currentColor', WHITE: 'currentColor' }
+    : { RED, RED_BRIGHT, RED_LIGHT, RED_DEEP, RED_DARK, RED_WARM, GRAY, GRAY_LIGHT, GRAY_DARK, WHITE }
   return (
     <svg viewBox="0 0 842 961" className={className} aria-hidden="true">
-      {/* shard */}
-      <polygon fill={c.RED_MID} points="378,36 366,24 252,84 240,108 144,144 198,192 252,180 234,162 288,156 348,90" />
-      {/* shard */}
-      <polygon fill={c.RED_MID} points="804,312 780,330 762,312 786,336 768,342 780,414 798,408 786,372 804,324" />
-      {/* shard */}
-      <polygon fill={c.GRAY} points="30,696 54,696 54,714 228,684 36,690" />
-      {/* shard */}
-      <polygon fill={c.GRAY} points="228,708 216,750 204,738 174,780 186,786 162,798 198,804 192,816 216,828 252,786 294,846 264,858 348,906 360,912 360,876 342,840 324,846 336,816 318,828 330,804 306,744 270,750 264,726 234,732 246,720" />
-      {/* shard */}
-      <polygon fill={c.GRAY} points="396,816 372,834 396,900 444,870 396,822" />
-      {/* shard */}
-      <polygon fill={c.RED_DARK} points="780,480 726,504 750,504 732,540 744,672 774,486" />
-      {/* shard */}
-      <polygon fill={c.RED_DARK} points="360,534 420,654 420,624 438,636 426,660 522,834 468,528" />
-      {/* shard */}
-      <polygon fill={c.RED_DARK} points="30,576 54,654 240,654 60,654 192,654 216,636 96,558 48,558" />
-      {/* shard */}
-      <polygon fill={c.RED} points="396,12 270,222 456,144" />
-      {/* shard */}
-      <polygon fill={c.RED} points="666,102 468,144 654,216" />
-      {/* shard */}
-      <polygon fill={c.RED} points="132,150 36,540 264,234" />
-      {/* shard */}
-      <polygon fill={c.RED} points="408,252 426,300 474,306 504,270 480,222 432,222" />
-      {/* shard */}
-      <polygon fill={c.RED} points="654,222 588,324 726,504 786,474 744,678 828,510 786,468 762,318" />
-      {/* shard */}
-      <polygon fill={c.RED} points="264,414 96,558 252,654" />
-      {/* shard */}
-      <polygon fill={c.RED} points="348,534 264,660 522,834" />
-      {/* shard */}
-      <polygon fill={c.RED} points="486,612 522,846 600,762" />
-      {/* shard */}
-      <polygon fill={c.GRAY_LIGHT} points="240,684 12,720 156,798" />
-      {/* shard */}
-      <polygon fill={c.RED_LIGHT} points="654,216 762,312 816,300 696,168" />
-      {/* shard */}
-      <polygon fill={c.RED_DARK} points="720,504 672,474 642,522 468,522 552,582 654,564 702,522" />
-      {/* shard */}
-      <polygon fill={c.RED_MID} points="264,234 24,558 90,558 264,414" />
-      {/* shard */}
-      <polygon fill={c.RED_LIGHT} points="408,24 462,144 660,102 414,12" />
-      {/* shard */}
-      <polygon fill={c.RED_DARK} points="570,360 576,384 528,432 534,480 510,468 516,486 462,528 486,618 594,732 552,582 468,528 498,516 486,528 642,522 678,474 654,486 666,468 618,432 588,360 576,384" />
-      {/* shard */}
-      <polygon fill={c.RED_DARK} points="666,102 654,216 696,168 666,108" />
-      {/* shard */}
-      <polygon fill={c.RED_MID} points="330,120 288,156 234,162 252,180 198,192 246,222 234,198 282,198" />
-      {/* shard */}
-      <polygon fill={c.RED_MID} points="810,300 768,312 780,330 810,312 786,372 798,408 780,414 786,468 828,504 816,312" />
-      {/* shard */}
-      <polygon fill={c.RED_MID} points="270,420 258,642 348,528 270,432" />
-      {/* shard */}
-      <polygon fill={c.GRAY_DARK} points="228,714 246,738 264,726 264,756 306,744 318,774 300,720 234,702" />
-      {/* shard */}
-      <polygon fill={c.GRAY_DARK} points="348,756 372,774 360,792 390,786 366,810 396,804 372,834 402,816 444,858 438,882 420,882 426,858 408,846 384,858 396,888 384,864 408,858 396,894 414,948 516,876 504,888 498,864" />
-      {/* shard */}
-      <polygon fill={c.GRAY_DARK} points="174,804 360,906 276,864 294,846 258,780 216,828 198,804 186,816" />
+      <polygon fill={c.GRAY_LIGHT} points="245,700 15,732 160,808 258,748" />
+      <polygon fill={c.GRAY} points="230,718 165,812 300,885 345,765 262,730" />
+      <polygon fill={c.GRAY_DARK} points="350,770 310,890 420,950 470,915 500,868 430,800" />
+      <polygon fill={c.RED} points="410,14 268,226 462,142" />
+      <polygon fill={c.RED_BRIGHT} points="410,14 462,142 660,110" />
+      <polygon fill={c.RED} points="462,142 531,170 548,177 655,219 697,171 660,110" />
+      <polygon fill={c.RED} points="268,226 131,148 34,538 262,412" />
+      <polygon fill={c.RED_WARM} points="34,538 25,556 92,556 262,412" />
+      <polygon fill={c.RED_LIGHT} points="655,219 762,315 808,300 697,171" />
+      <polygon fill={c.RED} points="655,219 588,326 724,502 787,474 798,462 762,315" />
+      <polygon fill={c.RED_DEEP} points="787,474 750,690 825,505 798,462" />
+      <polygon fill={c.RED_DARK} points="588,326 724,502 620,560 455,535 525,435 565,395" />
+      <polygon fill={c.RED_WARM} points="262,412 350,535 490,700 460,800 311,695 265,650" />
+      <polygon fill={c.RED} points="350,535 455,535 620,560 600,742 518,838 460,800 490,700" />
+      <polygon fill={c.WHITE} points="268,226 462,142 531,170 548,177 655,219 588,326 565,395 525,435 455,535 350,535 262,412" />
+      <polygon fill={c.RED} points="458,212 504,238 504,290 458,316 412,290 412,238" />
     </svg>
   )
 }
