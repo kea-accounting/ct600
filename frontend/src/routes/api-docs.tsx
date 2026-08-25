@@ -1,5 +1,7 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowLeftIcon, LandmarkIcon, PlugIcon } from 'lucide-react'
+import { ArrowLeftIcon, PlugIcon } from 'lucide-react'
+
+import { KeaLogo } from '@/components/logo'
 import { ApiReferenceReact } from '@scalar/api-reference-react'
 import '@scalar/api-reference-react/style.css'
 
@@ -11,7 +13,7 @@ export function ApiDocsPage() {
     <div className="flex h-screen flex-col">
       <header className="flex h-14 shrink-0 items-center gap-4 border-b bg-background px-4">
         <Link to="/" className="flex items-center gap-2 font-semibold">
-          <LandmarkIcon className="size-5" />
+          <KeaLogo className="size-6" />
           Kea
         </Link>
         <span className="text-muted-foreground text-sm">API Reference</span>

@@ -6,10 +6,11 @@ import {
   CircleCheckIcon,
   CircleXIcon,
   KeyRoundIcon,
-  LandmarkIcon,
   PlusIcon,
   ScrollTextIcon,
 } from 'lucide-react'
+
+import { KeaLogo } from '@/components/logo'
 
 import { apiKeysOptions, authMeOptions, companiesOptions, filingsOptions } from '@/lib/queries'
 import { formatDateTime } from '@/lib/format'
@@ -62,7 +63,7 @@ export function DashboardPage() {
     <div className="space-y-6">
       {/* Hero */}
       <section className="from-primary/95 via-primary to-primary/80 dark:from-primary dark:via-primary/90 dark:to-primary/70 relative overflow-hidden rounded-2xl bg-gradient-to-br px-6 py-8 text-white sm:px-8 sm:py-10">
-        <LandmarkIcon className="absolute -right-6 -bottom-10 size-56 rotate-12 opacity-[0.07]" />
+        <KeaLogo mono className="absolute -right-6 -bottom-10 size-56 rotate-12 opacity-[0.07]" />
         <div className="relative max-w-2xl">
           <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">
             {me?.user.first_name ? `Welcome back, ${me.user.first_name}` : 'Welcome back'}

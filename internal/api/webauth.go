@@ -102,7 +102,7 @@ func (api *API) HandleMockLogin(w http.ResponseWriter, r *http.Request) {
             padding: 2rem 3rem; text-align: center; max-width: 26rem; }
     a { text-decoration: none; }
     button { margin-top: 1rem; padding: 0.6rem 1.5rem; font-size: 1rem;
-             cursor: pointer; border-radius: 8px; border: none; background: #2563eb; color: #fff; }
+             cursor: pointer; border-radius: 8px; border: none; background: #ce2b2b; color: #fff; }
   </style>
 </head>
 <body>

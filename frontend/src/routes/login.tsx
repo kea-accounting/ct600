@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { CircleXIcon, LandmarkIcon } from 'lucide-react'
+import { CircleXIcon } from 'lucide-react'
+
+import { KeaLogo } from '@/components/logo'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -24,9 +26,7 @@ export function LoginPage() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-muted/30 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-2">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <LandmarkIcon className="size-6" />
-          </div>
+          <KeaLogo className="size-12" />
           <h1 className="text-xl font-semibold">Kea</h1>
           <p className="text-muted-foreground text-sm">File your Company Tax Return (CT600)</p>
         </div>

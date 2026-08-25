@@ -4,10 +4,11 @@ import {
   BookOpenIcon,
   Building2Icon,
   KeyRoundIcon,
-  LandmarkIcon,
   LogOutIcon,
   ScrollTextIcon,
 } from 'lucide-react'
+
+import { KeaLogo } from '@/components/logo'
 
 import { logout } from '@/lib/api'
 import { authMeOptions } from '@/lib/queries'
@@ -78,7 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="border-b bg-background">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
           <Link to="/" className="flex items-center gap-2 font-semibold">
-            <LandmarkIcon className="size-5" />
+            <KeaLogo className="size-6" />
             Kea
           </Link>
           <nav className="flex items-center gap-1">

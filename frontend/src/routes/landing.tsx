@@ -5,9 +5,11 @@ import {
   Building2Icon,
   ClipboardListIcon,
   FileSearchIcon,
-  LandmarkIcon,
   ShieldCheckIcon,
 } from 'lucide-react'
+
+import { KeaLogo } from '@/components/logo'
+
 
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -63,9 +65,7 @@ const steps = [
 function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2 font-semibold">
-      <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg">
-        <LandmarkIcon className="size-4" />
-      </span>
+      <KeaLogo className="size-8" />
       Kea
     </Link>
   )
@@ -98,7 +98,7 @@ export function LandingPage() {
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="from-primary/95 via-primary to-primary/80 absolute inset-0 bg-gradient-to-br" />
-        <LandmarkIcon className="absolute -right-16 -bottom-24 size-96 rotate-12 text-white opacity-[0.06]" />
+        <KeaLogo mono className="absolute -right-16 -bottom-24 size-96 rotate-12 text-white opacity-[0.06]" />
         <div className="relative mx-auto max-w-3xl px-4 py-20 text-center sm:py-28">
           <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-sm font-medium text-white">
             <span className="size-2 animate-pulse rounded-full bg-emerald-300" aria-hidden="true" />

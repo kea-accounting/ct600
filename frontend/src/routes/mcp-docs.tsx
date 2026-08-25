@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowLeftIcon, BookOpenIcon, LandmarkIcon, PlugIcon } from 'lucide-react'
+import { ArrowLeftIcon, BookOpenIcon, PlugIcon } from 'lucide-react'
 
+import { KeaLogo } from '@/components/logo'
 import { Badge } from '@/components/ui/badge'
 import {
   Card,
@@ -81,7 +82,7 @@ export function McpDocsPage() {
     <div className="flex h-screen flex-col">
       <header className="flex h-14 shrink-0 items-center gap-4 border-b bg-background px-4">
         <Link to="/" className="flex items-center gap-2 font-semibold">
-          <LandmarkIcon className="size-5" />
+          <KeaLogo className="size-6" />
           Kea
         </Link>
         <span className="text-muted-foreground flex items-center gap-2 text-sm">
