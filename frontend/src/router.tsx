@@ -14,10 +14,11 @@ import { CompaniesPage } from '@/routes/companies'
 import { HomePage } from '@/routes/home'
 import { CompanyDetailPage } from '@/routes/company-detail'
 import { FilingsPage } from '@/routes/filings'
+import { ApiDocsRoute } from '@/routes/api-docs-route'
+import { McpDocsPage } from '@/routes/mcp-docs'
 import { FilingDetailPage } from '@/routes/filing-detail'
 import { NewFilingPage } from '@/routes/new-filing'
 import { ApiKeysPage } from '@/routes/keys'
-import { ApiDocsRoute } from '@/routes/api-docs-route'
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: RootLayout,
@@ -104,9 +105,17 @@ const docsRoute = createRoute({
   component: ApiDocsRoute,
 })
 
+// Public MCP setup guide, linked from the API reference header.
+const mcpDocsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/docs/mcp',
+  component: McpDocsPage,
+})
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   docsRoute,
+  mcpDocsRoute,
   indexRoute,
   authedRoute.addChildren([
     companiesRoute,

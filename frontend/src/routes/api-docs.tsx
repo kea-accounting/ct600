@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowLeftIcon, LandmarkIcon } from 'lucide-react'
+import { ArrowLeftIcon, LandmarkIcon, PlugIcon } from 'lucide-react'
 import { ApiReferenceReact } from '@scalar/api-reference-react'
 import '@scalar/api-reference-react/style.css'
 
@@ -15,6 +15,13 @@ export function ApiDocsPage() {
           Kea
         </Link>
         <span className="text-muted-foreground text-sm">API Reference</span>
+        <Link
+          to="/docs/mcp"
+          className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-sm underline-offset-4 hover:underline"
+        >
+          <PlugIcon className="size-4" />
+          MCP Server
+        </Link>
         <Link
           to="/"
           className="text-muted-foreground hover:text-foreground ml-auto flex items-center gap-1 text-sm underline-offset-4 hover:underline"
