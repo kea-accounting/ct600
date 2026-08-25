@@ -25,6 +25,19 @@ This project is a RESTful JSON API designed to abstract the complexity of UK Cor
 3. **Execution:** Use surgical edits. After any code change, run `make test` and update relevant tests.
 4. **Validation:** Verify iXBRL and XML outputs against HMRC/Companies House schemas where possible.
 
+## Mock Mode (local run & browser/API verification)
+
+Start the server fully self-contained with `MOCK_MODE=true go run ./cmd/server` (also accepts `MOCK_MODE=1`). Use it whenever you need to exercise the running app without real WorkOS, Postgres, or HMRC credentials:
+
+- **Auth bypass:** WorkOS is replaced by an in-process stub. Open `/auth/mock-login` and click Continue — signs in as `dev@kea.local` (organization "Mock Organization") by completing the real OAuth callback with a mock code. No credential check happens.
+- **Storage:** in-memory stores replace Postgres, lazily seeded per organization (company `Acme Industries Ltd` / `12345678`, one draft and one accepted filing).
+- **Filings:** nothing is transmitted to HMRC; submissions jump straight to ACCEPTED with a `mock-correlation-id`. Sandbox environment + company numbers `00000004` (deterministic timeout failure) or `00000005` (accepted) short-circuit further.
+- **API keys:** every non-empty key validates and maps to the mock organization.
+- **Prefill:** sandbox-context Companies House lookups return static dummy data (`SANDBOX TEST LTD`) instead of hitting the live API.
+- **Cookies:** session cookies drop the `Secure` attribute so plain `http://localhost` works.
+
+Mock mode exists only for local development and testing; it must never be enabled in production.
+
 ## Technical Context
 
 - **Environment:** Supports Sandbox (ETS) and Production. Use the `GatewayTest` flag to route requests appropriately.
