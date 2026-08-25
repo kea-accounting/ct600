@@ -194,7 +194,13 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 	if req.Financials != nil && req.Financials.ProfitAndLoss != nil {
 		p := req.Financials.ProfitAndLoss
 		pl.Turnover = derefFloat(p.Turnover)
-		pl.OtherIncome = derefFloat(p.OtherIncome)
+		if p.OtherIncome != nil {
+			pl.OtherIncome = *p.OtherIncome
+		} else {
+			// Accounts "Other income" mirrors the income breakdown sum so
+			// the two views cannot disagree.
+			pl.OtherIncome = incomeBreakdownTotal(req.Financials.IncomeBreakdown)
+		}
 		pl.StaffCosts = derefFloat(p.StaffCosts)
 		pl.OtherOperatingExpenses = derefFloat(p.OtherOperatingExpenses)
 		pl.TaxCharge = derefFloat(p.TaxCharge)
@@ -307,6 +313,21 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 	}, nil
 }
 
+// incomeBreakdownTotal sums every line of the income breakdown; it is the
+// accounts "Other income" figure whenever that field is not entered directly.
+func incomeBreakdownTotal(ib *IncomeBreakdown) float64 {
+	if ib == nil {
+		return 0
+	}
+	return derefFloat(ib.BankBuildingSocietyInterest) +
+		derefFloat(ib.OtherInterestReceived) +
+		derefFloat(ib.UKDividendsReceived) +
+		derefFloat(ib.OverseasDividendsNonExempt) +
+		derefFloat(ib.AnnualPaymentsNotOtherwiseCharged) +
+		derefFloat(ib.UKPropertyBusinessIncome) +
+		derefFloat(ib.SundryOtherIncome)
+}
+
 func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsView {
 	comp := ComputationsView{}
 	if fin == nil {
@@ -318,6 +339,9 @@ func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsVi
 		turnover := derefFloat(pl.Turnover)
 		costOfSales := derefFloat(pl.CostOfSales)
 		otherIncome := derefFloat(pl.OtherIncome)
+		if pl.OtherIncome == nil {
+			otherIncome = incomeBreakdownTotal(fin.IncomeBreakdown)
+		}
 		staffCosts := derefFloat(pl.StaffCosts)
 		otherOperatingExpenses := derefFloat(pl.OtherOperatingExpenses)
 

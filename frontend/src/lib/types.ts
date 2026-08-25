@@ -154,6 +154,7 @@ export interface IncomeBreakdown {
   overseas_dividends_non_exempt?: number
   annual_payments_not_otherwise_charged?: number
   uk_property_business_income?: number
+  sundry_other_income?: number
 }
 
 export interface Financials {

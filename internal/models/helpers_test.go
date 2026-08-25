@@ -409,6 +409,33 @@ func TestBuildAccountsView(t *testing.T) {
 
 		assert.Equal(t, 150.0, view.Comp.InterestReceived)
 	})
+
+	t.Run("accounts other income sums breakdown when not entered directly", func(t *testing.T) {
+		req := AccountsRequest{
+			Period: Period{End: "2023-12-31"},
+			Financials: &Financials{
+				ProfitAndLoss: &ProfitAndLoss{
+					Turnover:               ptrFloat64(5000.0),
+					CostOfSales:            ptrFloat64(1000.0),
+					StaffCosts:             ptrFloat64(200.0),
+					OtherOperatingExpenses: ptrFloat64(500.0),
+					TaxCharge:              ptrFloat64(100.0),
+				},
+				IncomeBreakdown: &IncomeBreakdown{
+					BankBuildingSocietyInterest: ptrFloat64(250.0),
+					UKDividendsReceived:         ptrFloat64(120.0),
+					SundryOtherIncome:           ptrFloat64(30.0),
+				},
+			},
+		}
+
+		view, err := BuildAccountsView(req)
+		require.NoError(t, err)
+
+		assert.Equal(t, 400.0, view.PL.OtherIncome)        // 250 + 120 + 30
+		assert.Equal(t, 3700.0, view.Comp.ProfitBeforeTax) // 5000 + 400 - 1000 - 200 - 500
+	})
+
 	t.Run("carries income breakdown into CT600 boxes when unset", func(t *testing.T) {
 		ct := &CT600Data{}
 		fin := &Financials{IncomeBreakdown: &IncomeBreakdown{

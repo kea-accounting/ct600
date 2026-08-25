@@ -37,6 +37,7 @@ export const incomeBreakdownFields: NumberFieldDef[] = [
   { key: 'overseas_dividends_non_exempt', label: 'Overseas dividends (non-exempt)', hint: 'Feeds CT600 box 180' },
   { key: 'annual_payments_not_otherwise_charged', label: 'Annual payments not otherwise charged', hint: 'Feeds CT600 box 175' },
   { key: 'uk_property_business_income', label: 'UK property business income', hint: 'Feeds CT600 box 190' },
+  { key: 'sundry_other_income', label: 'Sundry other income', hint: 'Any other income not listed above' },
 ]
 
 export const balanceSheetFields: NumberFieldDef[] = [

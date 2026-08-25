@@ -140,6 +140,7 @@ type IncomeBreakdown struct {
 	OverseasDividendsNonExempt        *float64 `json:"overseas_dividends_non_exempt,omitempty"`
 	AnnualPaymentsNotOtherwiseCharged *float64 `json:"annual_payments_not_otherwise_charged,omitempty"`
 	UKPropertyBusinessIncome          *float64 `json:"uk_property_business_income,omitempty"`
+	SundryOtherIncome                 *float64 `json:"sundry_other_income,omitempty"`
 }
 
 // ComputationsExpenses is the explicit expense breakdown for the computations

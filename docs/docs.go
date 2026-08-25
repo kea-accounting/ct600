@@ -1600,6 +1600,9 @@ const docTemplate = `{
                 "overseas_dividends_non_exempt": {
                     "type": "number"
                 },
+                "sundry_other_income": {
+                    "type": "number"
+                },
                 "uk_dividends_received": {
                     "type": "number"
                 },

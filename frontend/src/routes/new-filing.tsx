@@ -641,6 +641,11 @@ export function NewFilingPage() {
       const value = toNumber(plValues[field.key] ?? '')
       if (value !== undefined) (pl as Record<string, number>)[field.key] = value
     }
+    // When the income breakdown has any entry, "Other income" is defined as
+    // its sum — keep the payload consistent with what the read-only field shows.
+    if (otherIncomeLocked) {
+      ;(pl as Record<string, number>).other_income = otherIncomeSum
+    }
     const bs: BalanceSheet = {}
     for (const field of balanceSheetFields) {
       const value = toNumber(bsValues[field.key] ?? '')
@@ -868,6 +873,30 @@ export function NewFilingPage() {
   const declarationStepValid =
     declarantName.trim() !== '' && declarantStatus !== '' && declarationDate.trim() !== ''
 
+  // Live totals for the accounts step. "Other income" is locked to the income
+  // breakdown sum whenever any breakdown line has a value.
+  const otherIncomeSum = Object.values(ibValues).reduce<number>((acc, v) => acc + (Number.parseFloat(v) || 0), 0)
+  const otherIncomeLocked = Object.values(ibValues).some((v) => v.trim() !== '')
+  const expenseTotal = Object.values(expenseValues).reduce<number>((acc, v) => acc + (Number.parseFloat(v) || 0), 0)
+
+  const missingForStep: Record<number, string[]> = {
+    0: [
+      ...(companyId === '' ? ['choose a company'] : []),
+      ...(displayUtr.trim().length !== 10 ? ['enter the 10-digit UTR'] : []),
+      ...(periodStart === '' ? ['pick a period start'] : []),
+      ...(periodEnd === '' || periodEnd <= periodStart ? ['pick a period end after the start'] : []),
+    ],
+    1: [
+      ...((plValues['turnover'] ?? '').trim() === '' ? ['enter turnover'] : []),
+      ...(Object.values(bsValues).every((v) => v.trim() === '') ? ['enter at least one balance sheet figure'] : []),
+    ],
+    3: [
+      ...(declarantName.trim() === '' ? ['enter the declarant name'] : []),
+      ...(declarantStatus === '' ? ['choose the declarant status'] : []),
+      ...(declarationDate.trim() === '' ? ['set the declaration date'] : []),
+    ],
+  }
+
   const credentialsReady = gatewayId.trim() !== '' && gatewayPassword !== ''
   // Submission unlocks only after the exact current draft passed validation.
   const draftValidated = validatedSignature !== null && validatedSignature === requestSignature
@@ -962,11 +991,20 @@ export function NewFilingPage() {
         </CardHeader>
         <CardContent>
           <FieldGrid
-            fields={profitAndLossFields}
+            fields={profitAndLossFields.filter((f) => !(otherIncomeLocked && f.key === 'other_income'))}
             values={plValues}
             idPrefix="pl"
             onChange={(key, value) => setPlValues((prev) => ({ ...prev, [key]: value }))}
           />
+          {otherIncomeLocked && (
+            <div className="grid content-start gap-1.5 sm:grid-cols-2">
+              <Label htmlFor="pl-other_income">Other income</Label>
+              <Input id="pl-other_income" value={`£${otherIncomeSum.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} readOnly disabled />
+              <p className="text-muted-foreground min-h-4 text-xs">
+                Read-only: the sum of the income breakdown below.
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
       <Card>
@@ -983,6 +1021,10 @@ export function NewFilingPage() {
             idPrefix="exp"
             onChange={(key, value) => setExpenseValues((prev) => ({ ...prev, [key]: value }))}
           />
+          <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm font-medium">
+            <span>Total expenses</span>
+            <span>£{expenseTotal.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+          </div>
         </CardContent>
       </Card>
       <Card>
@@ -1488,6 +1530,11 @@ export function NewFilingPage() {
             {draftId === null ? 'Save draft' : 'Update draft'}
           </Button>
         </div>
+        {step < steps.length - 1 && !stepValid && (missingForStep[step]?.length ?? 0) > 0 && (
+          <p className="text-muted-foreground mr-auto text-sm">
+            To continue: {missingForStep[step]!.join(', ')}.
+          </p>
+        )}
 
         {step < steps.length - 1 ? (
           <Button
