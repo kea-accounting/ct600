@@ -1,12 +1,30 @@
-import { useQuery } from '@tanstack/react-query'
-import { Link, useParams } from '@tanstack/react-router'
-import { ChevronLeftIcon, CircleCheckIcon, CircleXIcon } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
+import {
+  ChevronLeftIcon,
+  CircleCheckIcon,
+  CircleXIcon,
+  PenLineIcon,
+  Trash2Icon,
+} from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
 
+import { deleteFiling } from '@/lib/api'
 import { filingOptions } from '@/lib/queries'
 import { NON_TERMINAL_STATUSES, EnvironmentBadge, StatusBadge } from '@/components/status-badges'
 import { SandboxBanner } from '@/components/sandbox-banner'
 import { formatDateTime } from '@/lib/format'
 import { Button } from '@/components/ui/button'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -55,6 +73,24 @@ export function FilingDetailPage() {
 
   const data = filing.data
 
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  // Draft-only actions: resume the wizard or discard the saved progress.
+  const deleteDraft = useMutation({
+    mutationFn: () => deleteFiling(filingId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['filings'] })
+      toast.success('Draft deleted')
+      void navigate({ to: '/filings' })
+    },
+    onError: (error: Error) => {
+      setConfirmDelete(false)
+      toast.error('Could not delete draft', { description: error.message })
+    },
+  })
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
@@ -77,6 +113,28 @@ export function FilingDetailPage() {
 
           {(data.status === 'ACCEPTED' || data.status === 'REJECTED') && (
             <ResultPanel status={data.status} environment={data.environment} />
+          )}
+          {data.status === 'DRAFT' && (
+            <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-violet-200 bg-violet-50 p-4 sm:flex-row sm:items-center">
+              <div>
+                <p className="text-sm font-medium text-violet-900">This filing is a draft</p>
+                <p className="text-sm text-violet-700">
+                  Resume it in the wizard to finish, or delete it to discard the saved progress.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link to="/filings/new" search={{ draft: filingId }}>
+                  <Button variant="outline" size="sm">
+                    <PenLineIcon />
+                    Edit draft
+                  </Button>
+                </Link>
+                <Button variant="destructive" size="sm" onClick={() => setConfirmDelete(true)}>
+                  <Trash2Icon />
+                  Delete draft
+                </Button>
+              </div>
+            </div>
           )}
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -144,6 +202,27 @@ export function FilingDetailPage() {
           </p>
         </div>
       )}
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete draft?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The saved progress for this filing will be permanently removed. This cannot be
+              undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={deleteDraft.isPending}
+              onClick={() => deleteDraft.mutate()}
+            >
+              Delete draft
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

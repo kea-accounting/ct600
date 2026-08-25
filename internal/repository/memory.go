@@ -94,6 +94,13 @@ func (s *MemoryFilingStore) seedDummyData(orgID string) {
 		},
 	}
 }
+// SeedMockData pre-seeds the dummy rows for an organization so they resolve
+// even when a filing is fetched directly without a prior list request.
+func (s *MemoryFilingStore) SeedMockData(orgID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.seedDummyData(orgID)
+}
 
 // CreateFiling records a new submission in memory.
 func (s *MemoryFilingStore) CreateFiling(_ context.Context, filingID, filingType, orgID, companyID, companyNumber, companyName, utr, periodEnd, environment, status string) error {
