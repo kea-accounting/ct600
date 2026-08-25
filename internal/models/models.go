@@ -44,7 +44,6 @@ type CT600DryRunResponse struct {
 type Credentials struct {
 	GovernmentGatewayID       string `json:"government_gateway_id,omitempty"`
 	GovernmentGatewayPassword string `json:"government_gateway_password,omitempty"`
-	CompanyAuthCode           string `json:"company_auth_code,omitempty"`
 }
 
 type Period struct {

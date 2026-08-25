@@ -962,9 +962,6 @@ const docTemplate = `{
         "kea-api_internal_models.Credentials": {
             "type": "object",
             "properties": {
-                "company_auth_code": {
-                    "type": "string"
-                },
                 "government_gateway_id": {
                     "type": "string"
                 },

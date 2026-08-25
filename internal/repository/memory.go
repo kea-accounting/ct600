@@ -94,6 +94,7 @@ func (s *MemoryFilingStore) seedDummyData(orgID string) {
 		},
 	}
 }
+
 // SeedMockData pre-seeds the dummy rows for an organization so they resolve
 // even when a filing is fetched directly without a prior list request.
 func (s *MemoryFilingStore) SeedMockData(orgID string) {
@@ -266,6 +267,14 @@ func (s *MemoryCompanyStore) seedDummyData(orgID string) {
 		PrincipalActivities: "Manufacture of machine tools",
 		CreatedAt:           time.Now().UTC().Add(-30 * 24 * time.Hour),
 	}
+}
+
+// SeedMockData pre-seeds the dummy rows for an organization so they resolve
+// even when a company is fetched directly without a prior list request.
+func (s *MemoryCompanyStore) SeedMockData(orgID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.seedDummyData(orgID)
 }
 
 // CreateCompany saves a new profile; duplicate numbers are rejected like the

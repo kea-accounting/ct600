@@ -61,8 +61,14 @@ func main() {
 	var companyRepo repository.CompanyRepository
 	if mockMode {
 		log.Println("MOCK_MODE enabled — WorkOS, database, and HMRC are mocked; dummy data is seeded per organization")
-		store = repository.NewMemoryFilingStore()
-		companyRepo = repository.NewMemoryCompanyStore()
+		memFilings := repository.NewMemoryFilingStore()
+		memCompanies := repository.NewMemoryCompanyStore()
+		// Pre-seed so direct links to the dummy filings/companies resolve
+		// without a prior list request.
+		memFilings.SeedMockData(workos.MockOrgID)
+		memCompanies.SeedMockData(workos.MockOrgID)
+		store = memFilings
+		companyRepo = memCompanies
 	} else {
 		store = repository.NewFilingStore()
 		companyRepo = repository.NewCompanyStore()

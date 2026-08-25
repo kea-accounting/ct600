@@ -109,7 +109,6 @@ export interface Period {
 export interface Credentials {
   government_gateway_id: string
   government_gateway_password: string
-  company_auth_code?: string
 }
 
 export interface Declarant {

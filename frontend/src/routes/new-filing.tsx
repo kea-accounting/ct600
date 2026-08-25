@@ -427,7 +427,6 @@ export function NewFilingPage() {
   const [liveTyped, setLiveTyped] = useState('')
   const [gatewayId, setGatewayId] = useState('')
   const [gatewayPassword, setGatewayPassword] = useState('')
-  const [authCode, setAuthCode] = useState('')
 
   // Preview / validation state. The filing document is strict XHTML
   // (self-closing tags) and only lays out correctly when parsed as
@@ -648,7 +647,6 @@ export function NewFilingPage() {
       credentials: {
         government_gateway_id: gatewayId,
         government_gateway_password: gatewayPassword,
-        ...(authCode.trim() ? { company_auth_code: authCode.trim() } : {}),
       },
       ...(declarantName.trim() && declarantStatus
         ? { declarant: { name: declarantName.trim(), status: declarantStatus } }
@@ -1371,15 +1369,6 @@ export function NewFilingPage() {
               autoComplete="new-password"
               value={gatewayPassword}
               onChange={(e) => setGatewayPassword(e.target.value)}
-            />
-          </div>
-          <div className="grid gap-1.5 sm:col-span-2">
-            <Label htmlFor="auth-code">Company authentication code (optional)</Label>
-            <Input
-              id="auth-code"
-              autoComplete="off"
-              value={authCode}
-              onChange={(e) => setAuthCode(e.target.value)}
             />
           </div>
         </CardContent>

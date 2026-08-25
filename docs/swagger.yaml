@@ -383,8 +383,6 @@ definitions:
     type: object
   kea-api_internal_models.Credentials:
     properties:
-      company_auth_code:
-        type: string
       government_gateway_id:
         type: string
       government_gateway_password:
