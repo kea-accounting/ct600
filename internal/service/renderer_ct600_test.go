@@ -113,6 +113,7 @@ func TestCT600RenderingValidation(t *testing.T) {
 	view.Comp.NetTradingProfits = 155.5
 	view.CT600.ExtraFields.TradingLossesBroughtForwardSetAgainstTradingProfits = ptrFloat64Renderer(160.5)
 	view.Comp.ProfitsFromNonTradingLoan = 170.5
+	view.Comp.BankInterestBox170 = 170.5
 	view.CT600.Income.NetOfCarryingBackDeficit = ptrBool(true)
 	view.CT600.Income.AnnualPaymentsNotOtherwiseCharged = ptrFloat64Renderer(175.5)
 	view.CT600.Income.NonExemptDividendsFromNonUKResident = ptrFloat64Renderer(180.5)

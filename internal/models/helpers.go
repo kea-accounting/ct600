@@ -39,6 +39,74 @@ func MapToTrialBalance(p ProfitAndLoss) TrialBalance {
 	}
 }
 
+// applyIncomeBreakdown carries financials.income_breakdown values into the
+// CT600 boxes they feed (only when the user has not set those boxes directly)
+// and syncs UI-facing CT600 fields into their ExtraFields twins that the
+// rendered form actually reads. Mutates ct in place; safe on nil arguments.
+func applyIncomeBreakdown(fin *Financials, ct *CT600Data) {
+	if fin == nil || fin.IncomeBreakdown == nil {
+		return
+	}
+	ib := fin.IncomeBreakdown
+
+	if ct == nil {
+		ct = &CT600Data{}
+	}
+	if ct.ExtraFields == nil {
+		ct.ExtraFields = &ExtraFields{}
+	}
+
+	// ExtraFields twins: the rendered form reads these, not the section fields.
+	if ct.Indicators != nil && ct.Indicators.NumberOf51PercentGroupCompanies != nil &&
+		ct.ExtraFields.NumberOf51GroupCompanies == nil {
+		v := float64(*ct.Indicators.NumberOf51PercentGroupCompanies)
+		ct.ExtraFields.NumberOf51GroupCompanies = &v
+	}
+	if ct.ReliefsAndDeductions != nil && ct.ReliefsAndDeductions.UnderlyingRateReliefClaim != nil &&
+		ct.ExtraFields.PutAnXInBox455IfBox450IncludesAnUnderlyingRateReliefClaim == nil {
+		v := *ct.ReliefsAndDeductions.UnderlyingRateReliefClaim
+		ct.ExtraFields.PutAnXInBox455IfBox450IncludesAnUnderlyingRateReliefClaim = &v
+	}
+	if ct.Indicators != nil && ct.Indicators.ClaimMadeByLargeCompany != nil &&
+		ct.ExtraFields.PutAnXInBox655IfTheClaimIsMadeByALargeCompany == nil {
+		v := *ct.Indicators.ClaimMadeByLargeCompany
+		ct.ExtraFields.PutAnXInBox655IfTheClaimIsMadeByALargeCompany = &v
+	}
+
+	// Breakdown lines → CT600 income boxes when not entered directly.
+	if ib.AnnualPaymentsNotOtherwiseCharged != nil {
+		if ct.Income == nil {
+			ct.Income = &Income{}
+		}
+		if ct.Income.AnnualPaymentsNotOtherwiseCharged == nil {
+			v := *ib.AnnualPaymentsNotOtherwiseCharged
+			ct.Income.AnnualPaymentsNotOtherwiseCharged = &v
+		}
+	}
+	if ib.OverseasDividendsNonExempt != nil {
+		if ct.Income == nil {
+			ct.Income = &Income{}
+		}
+		if ct.Income.NonExemptDividendsFromNonUKResident == nil {
+			v := *ib.OverseasDividendsNonExempt
+			ct.Income.NonExemptDividendsFromNonUKResident = &v
+		}
+	}
+	if ib.UKPropertyBusinessIncome != nil && ct.ExtraFields.IncomeFromAPropertyBusiness == nil {
+		v := *ib.UKPropertyBusinessIncome
+		ct.ExtraFields.IncomeFromAPropertyBusiness = &v
+	}
+	if ib.UKDividendsReceived != nil {
+		if ct.Indicators == nil {
+			ct.Indicators = &Indicators{}
+		}
+		if ct.Indicators.FrankedInvestmentIncome == nil {
+			v := *ib.UKDividendsReceived
+			ct.Indicators.FrankedInvestmentIncome = &v
+		}
+	}
+}
+
 // BuildAccountsView constructs the presentation model for the accounts
 // template from an AccountsRequest.  Date variants are derived from the
 // ISO-8601 period strings; financial totals are computed from the submitted
@@ -109,6 +177,10 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 	} else {
 		// Try to parse and reformat to a human-readable form
 		if t, parseErr := time.Parse("2006-01-02", approvalDate); parseErr == nil {
+			// BuildAccountsView constructs the presentation model for the accounts
+			// template from an AccountsRequest.  Date variants are derived from the
+			// ISO-8601 period strings; financial totals are computed from the submitted
+			// Financials and Computations fields.
 			approvalDate = longDateEN(t)
 		}
 	}
@@ -176,6 +248,11 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 	if req.Financials != nil && req.Financials.AverageEmployees != nil {
 		avgEmployees = derefInt(req.Financials.AverageEmployees)
 	}
+
+	// ----------------------------------------------------------------
+	// Income breakdown → CT600 boxes and ExtraFields twins
+	// ----------------------------------------------------------------
+	applyIncomeBreakdown(req.Financials, req.CT600)
 
 	// ----------------------------------------------------------------
 	// Computations view (always derived from Financials)
@@ -249,6 +326,15 @@ func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsVi
 		comp.ProfitBeforeTax = turnover + otherIncome - costOfSales - staffCosts - otherOperatingExpenses
 
 	}
+	if fin.IncomeBreakdown != nil {
+		ib := fin.IncomeBreakdown
+		if ib.BankBuildingSocietyInterest != nil || ib.OtherInterestReceived != nil {
+			comp.InterestReceived = derefFloat(ib.BankBuildingSocietyInterest) + derefFloat(ib.OtherInterestReceived)
+			comp.OtherInterestReceived = derefFloat(ib.OtherInterestReceived)
+		}
+		comp.DividendsReceived = derefFloat(ib.UKDividendsReceived)
+	}
+
 	if fin.Expenses != nil {
 		e := fin.Expenses
 		comp.DirectorsPension = derefFloat(e.DirectorsPension)
@@ -300,6 +386,11 @@ func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsVi
 		comp.TotalProfitsChargeable = 0
 	}
 
+	if ct600 != nil && ct600.Income != nil && ct600.Income.BankInterestAndNonTradingProfits != nil {
+		comp.BankInterestBox170 = *ct600.Income.BankInterestAndNonTradingProfits
+	} else {
+		comp.BankInterestBox170 = comp.ProfitsFromNonTradingLoan
+	}
 	return comp
 }
 

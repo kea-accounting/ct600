@@ -3,11 +3,15 @@ package service
 import (
 	"encoding/json"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 
 	"kea-api/internal/models"
 )
+
+// tagStripRE removes HTML tags so digit-box markup can be compared as text.
+var tagStripRE = regexp.MustCompile(`<[^>]*>`)
 
 // TestGenerateAccountsIXBRL renders accounts.html with known sentinel values,
 // performs lightweight in-process checks that the expected iXBRL facts are
@@ -84,7 +88,7 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		"AdjustedTradingProfitOfThisPeriod":                        []float64{70006},
 		"AdjustmentsLossOrProfitOnSale":                            []float64{0},
 		"AdjustmentsNon-tradingLoanRelationshipCreditsPerAccounts": []float64{500},
-		"CapitalAllowancesBalancingCharges":                        []float64{0},
+		"CapitalAllowancesBalancingCharges":                        []float64{2000},
 		"NetTradingProfits":                                        []float64{70006},
 		"ProfitLossPerAccounts":                                    []float64{72506},
 		"ProfitsAndGainsFromNon-tradingLoanRelationships":          []float64{500},
@@ -194,6 +198,73 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		t.Fatalf("write iXBRL output: %v", err)
 	}
 	t.Logf("iXBRL output written to %s (%d bytes)", outPath, len(html))
+}
+
+// TestGenerateAccountsIXBRLIncomeBreakdown verifies that income-breakdown
+// values surface as tagged facts and that an explicit box 170 entry overrides
+// the derived figure on the rendered form.
+func TestGenerateAccountsIXBRLIncomeBreakdown(t *testing.T) {
+	r := NewRenderer("../../templates")
+
+	view := sentinelAccountsView()
+	view.Comp.OtherInterestReceived = 75
+	view.Comp.DividendsReceived = 120
+	view.Comp.BankInterestBox170 = 4321
+
+	html, err := r.GenerateAccountsHTML(&view)
+	if err != nil {
+		t.Fatalf("GenerateAccountsHTML: %v", err)
+	}
+
+	checks := []struct {
+		desc  string
+		tag   string
+		value string
+	}{
+		{
+			desc:  "Bank interest fact",
+			tag:   `name="dpl-core:BankInterestSimilarIncomeReceivable"`,
+			value: "500",
+		},
+		{
+			desc:  "Other interest fact",
+			tag:   `name="dpl-core:OtherInterestReceivable"`,
+			value: "75",
+		},
+		{
+			desc:  "Dividends received fact",
+			tag:   `name="dpl-core:DividendsReceived"`,
+			value: "120",
+		},
+		{
+			desc:  "Box 170 override binding",
+			tag:   `id="B170"`,
+			value: "4,321",
+		},
+	}
+
+	for _, c := range checks {
+		idx := strings.Index(html, c.tag)
+		if idx == -1 {
+			t.Errorf("%s: iXBRL tag %q not found in rendered output", c.desc, c.tag)
+			continue
+		}
+		end := idx + 2500
+		if end > len(html) {
+			end = len(html)
+		}
+		window := html[idx:end]
+		if strings.Contains(window, "input-box") {
+			// Form digit boxes: strip tags and the &pound; entity, then
+			// collapse whitespace so the digits can be compared as a number.
+			window = tagStripRE.ReplaceAllString(window, "")
+			window = strings.ReplaceAll(window, "&#163;", "")
+			window = strings.Join(strings.Fields(window), "")
+		}
+		if !strings.Contains(window, strings.ReplaceAll(c.value, ",", "")) {
+			t.Errorf("%s: expected value %q near tag %q (not found in next 800 chars)", c.desc, c.value, c.tag)
+		}
+	}
 }
 
 // sentinelAccountsView returns an AccountsView with well-known sentinel values

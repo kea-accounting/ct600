@@ -122,11 +122,24 @@ type BalanceSheet struct {
 
 type Financials struct {
 	ProfitAndLoss    *ProfitAndLoss        `json:"profit_and_loss,omitempty"`
+	IncomeBreakdown  *IncomeBreakdown      `json:"income_breakdown,omitempty"`
 	Expenses         *ComputationsExpenses `json:"expenses,omitempty"`
 	TaxAdjustments   *TaxAdjustments       `json:"tax_adjustments,omitempty"`
 	Losses           *Losses               `json:"losses,omitempty"`
 	BalanceSheet     *BalanceSheet         `json:"balance_sheet,omitempty"`
 	AverageEmployees *int                  `json:"average_employees,omitempty"`
+}
+
+// IncomeBreakdown itemises non-trading income streams so they can be shown
+// line-by-line in the detailed P&L and carried to the matching CT600 boxes.
+// Accepted as the `financials.income_breakdown` request block.
+type IncomeBreakdown struct {
+	BankBuildingSocietyInterest       *float64 `json:"bank_building_society_interest,omitempty"`
+	OtherInterestReceived             *float64 `json:"other_interest_received,omitempty"`
+	UKDividendsReceived               *float64 `json:"uk_dividends_received,omitempty"`
+	OverseasDividendsNonExempt        *float64 `json:"overseas_dividends_non_exempt,omitempty"`
+	AnnualPaymentsNotOtherwiseCharged *float64 `json:"annual_payments_not_otherwise_charged,omitempty"`
+	UKPropertyBusinessIncome          *float64 `json:"uk_property_business_income,omitempty"`
 }
 
 // ComputationsExpenses is the explicit expense breakdown for the computations

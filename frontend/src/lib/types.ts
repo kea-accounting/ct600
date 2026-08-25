@@ -147,9 +147,19 @@ export interface ExpenseBreakdown {
   sundry_expenses?: number
 }
 
+export interface IncomeBreakdown {
+  bank_building_society_interest?: number
+  other_interest_received?: number
+  uk_dividends_received?: number
+  overseas_dividends_non_exempt?: number
+  annual_payments_not_otherwise_charged?: number
+  uk_property_business_income?: number
+}
+
 export interface Financials {
   profit_and_loss?: ProfitAndLoss
   expenses?: ExpenseBreakdown
+  income_breakdown?: IncomeBreakdown
   balance_sheet?: BalanceSheet
   average_employees?: number
 }

@@ -1520,6 +1520,9 @@ const docTemplate = `{
                 "expenses": {
                     "$ref": "#/definitions/kea-api_internal_models.ComputationsExpenses"
                 },
+                "income_breakdown": {
+                    "$ref": "#/definitions/kea-api_internal_models.IncomeBreakdown"
+                },
                 "losses": {
                     "$ref": "#/definitions/kea-api_internal_models.Losses"
                 },
@@ -1582,6 +1585,29 @@ const docTemplate = `{
                 },
                 "tonnage_tax_profits": {
                     "description": "200",
+                    "type": "number"
+                }
+            }
+        },
+        "kea-api_internal_models.IncomeBreakdown": {
+            "type": "object",
+            "properties": {
+                "annual_payments_not_otherwise_charged": {
+                    "type": "number"
+                },
+                "bank_building_society_interest": {
+                    "type": "number"
+                },
+                "other_interest_received": {
+                    "type": "number"
+                },
+                "overseas_dividends_non_exempt": {
+                    "type": "number"
+                },
+                "uk_dividends_received": {
+                    "type": "number"
+                },
+                "uk_property_business_income": {
                     "type": "number"
                 }
             }

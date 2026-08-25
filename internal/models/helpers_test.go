@@ -16,6 +16,10 @@ func ptrInt(i int) *int {
 	return &i
 }
 
+func ptrBool(b bool) *bool {
+	return &b
+}
+
 func TestMapToTrialBalance(t *testing.T) {
 	t.Run("maps fully populated ProfitAndLoss", func(t *testing.T) {
 		pl := ProfitAndLoss{
@@ -355,6 +359,151 @@ func TestBuildAccountsView(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, "Software development", view.PrincipalActivities)
+	})
+	t.Run("derives interest and dividends from income breakdown", func(t *testing.T) {
+		req := AccountsRequest{
+			Period: Period{End: "2023-12-31"},
+			Financials: &Financials{
+				ProfitAndLoss: &ProfitAndLoss{
+					Turnover:               ptrFloat64(5000.0),
+					CostOfSales:            ptrFloat64(1000.0),
+					OtherIncome:            ptrFloat64(999.0), // must be overridden by breakdown
+					StaffCosts:             ptrFloat64(200.0),
+					OtherOperatingExpenses: ptrFloat64(500.0),
+					TaxCharge:              ptrFloat64(100.0),
+				},
+				IncomeBreakdown: &IncomeBreakdown{
+					BankBuildingSocietyInterest: ptrFloat64(250.0),
+					OtherInterestReceived:       ptrFloat64(75.0),
+					UKDividendsReceived:         ptrFloat64(120.0),
+				},
+			},
+		}
+
+		view, err := BuildAccountsView(req)
+		require.NoError(t, err)
+
+		assert.Equal(t, 325.0, view.Comp.InterestReceived) // 250 + 75
+		assert.Equal(t, 75.0, view.Comp.OtherInterestReceived)
+		assert.Equal(t, 120.0, view.Comp.DividendsReceived)
+		assert.Equal(t, 325.0, view.Comp.ProfitsFromNonTradingLoan)
+		assert.Equal(t, 325.0, view.Comp.BankInterestBox170)
+	})
+
+	t.Run("falls back to P&L other income without breakdown", func(t *testing.T) {
+		req := AccountsRequest{
+			Period: Period{End: "2023-12-31"},
+			Financials: &Financials{
+				ProfitAndLoss: &ProfitAndLoss{
+					Turnover:               ptrFloat64(5000.0),
+					CostOfSales:            ptrFloat64(1000.0),
+					OtherIncome:            ptrFloat64(150.0),
+					StaffCosts:             ptrFloat64(200.0),
+					OtherOperatingExpenses: ptrFloat64(500.0),
+					TaxCharge:              ptrFloat64(100.0),
+				},
+			},
+		}
+
+		view, err := BuildAccountsView(req)
+		require.NoError(t, err)
+
+		assert.Equal(t, 150.0, view.Comp.InterestReceived)
+		assert.Equal(t, 150.0, view.Comp.BankInterestBox170)
+	})
+
+	t.Run("explicit box 170 entry overrides derived figure", func(t *testing.T) {
+		req := AccountsRequest{
+			Period: Period{End: "2023-12-31"},
+			Financials: &Financials{
+				ProfitAndLoss: &ProfitAndLoss{
+					Turnover:               ptrFloat64(5000.0),
+					CostOfSales:            ptrFloat64(1000.0),
+					StaffCosts:             ptrFloat64(200.0),
+					OtherOperatingExpenses: ptrFloat64(500.0),
+					TaxCharge:              ptrFloat64(100.0),
+				},
+			},
+			CT600: &CT600Data{
+				Income: &Income{
+					BankInterestAndNonTradingProfits: ptrFloat64(4321.0),
+				},
+			},
+		}
+
+		view, err := BuildAccountsView(req)
+		require.NoError(t, err)
+
+		assert.Equal(t, 4321.0, view.Comp.BankInterestBox170)
+	})
+
+	t.Run("carries income breakdown into CT600 boxes when unset", func(t *testing.T) {
+		ct := &CT600Data{}
+		fin := &Financials{IncomeBreakdown: &IncomeBreakdown{
+			BankBuildingSocietyInterest:       ptrFloat64(10.0),
+			AnnualPaymentsNotOtherwiseCharged: ptrFloat64(20.0),
+			OverseasDividendsNonExempt:        ptrFloat64(30.0),
+			UKPropertyBusinessIncome:          ptrFloat64(40.0),
+			UKDividendsReceived:               ptrFloat64(50.0),
+		}}
+
+		applyIncomeBreakdown(fin, ct)
+
+		require.NotNil(t, ct.Income)
+		require.NotNil(t, ct.Income.AnnualPaymentsNotOtherwiseCharged)
+		assert.Equal(t, 20.0, *ct.Income.AnnualPaymentsNotOtherwiseCharged)
+		require.NotNil(t, ct.Income.NonExemptDividendsFromNonUKResident)
+		assert.Equal(t, 30.0, *ct.Income.NonExemptDividendsFromNonUKResident)
+		require.NotNil(t, ct.ExtraFields.IncomeFromAPropertyBusiness)
+		assert.Equal(t, 40.0, *ct.ExtraFields.IncomeFromAPropertyBusiness)
+		require.NotNil(t, ct.Indicators.FrankedInvestmentIncome)
+		assert.Equal(t, 50.0, *ct.Indicators.FrankedInvestmentIncome)
+	})
+
+	t.Run("does not overwrite directly entered CT600 boxes", func(t *testing.T) {
+		direct := 777.0
+		ct := &CT600Data{
+			Income: &Income{
+				AnnualPaymentsNotOtherwiseCharged: &direct,
+			},
+			ExtraFields: &ExtraFields{
+				IncomeFromAPropertyBusiness: &direct,
+			},
+		}
+		fin := &Financials{IncomeBreakdown: &IncomeBreakdown{
+			AnnualPaymentsNotOtherwiseCharged: ptrFloat64(20.0),
+			UKPropertyBusinessIncome:          ptrFloat64(40.0),
+		}}
+
+		applyIncomeBreakdown(fin, ct)
+
+		require.NotNil(t, ct.Income.AnnualPaymentsNotOtherwiseCharged)
+		assert.Equal(t, 777.0, *ct.Income.AnnualPaymentsNotOtherwiseCharged)
+		require.NotNil(t, ct.ExtraFields.IncomeFromAPropertyBusiness)
+		assert.Equal(t, 777.0, *ct.ExtraFields.IncomeFromAPropertyBusiness)
+	})
+
+	t.Run("syncs UI fields into ExtraFields twins", func(t *testing.T) {
+		groupCompanies := 2
+		ct := &CT600Data{
+			Indicators: &Indicators{
+				NumberOf51PercentGroupCompanies: &groupCompanies,
+				ClaimMadeByLargeCompany:         ptrBool(true),
+			},
+			ReliefsAndDeductions: &ReliefsAndDeductions{
+				UnderlyingRateReliefClaim: ptrBool(true),
+			},
+		}
+		fin := &Financials{IncomeBreakdown: &IncomeBreakdown{}}
+
+		applyIncomeBreakdown(fin, ct)
+
+		require.NotNil(t, ct.ExtraFields.NumberOf51GroupCompanies)
+		assert.Equal(t, 2.0, *ct.ExtraFields.NumberOf51GroupCompanies)
+		require.NotNil(t, ct.ExtraFields.PutAnXInBox655IfTheClaimIsMadeByALargeCompany)
+		assert.True(t, *ct.ExtraFields.PutAnXInBox655IfTheClaimIsMadeByALargeCompany)
+		require.NotNil(t, ct.ExtraFields.PutAnXInBox455IfBox450IncludesAnUnderlyingRateReliefClaim)
+		assert.True(t, *ct.ExtraFields.PutAnXInBox455IfBox450IncludesAnUnderlyingRateReliefClaim)
 	})
 }
 

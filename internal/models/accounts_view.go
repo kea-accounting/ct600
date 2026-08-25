@@ -69,6 +69,8 @@ type BSView struct {
 type ComputationsView struct {
 	GrossProfit                  float64 `json:"gross_profit"`
 	InterestReceived             float64 `json:"interest_received"`
+	OtherInterestReceived        float64 `json:"other_interest_received"`
+	DividendsReceived            float64 `json:"dividends_received"`
 	DirectorsPension             float64 `json:"directors_pension"`
 	DirectorsRemuneration        float64 `json:"directors_remuneration"`
 	BankCharges                  float64 `json:"bank_charges"`
@@ -84,6 +86,7 @@ type ComputationsView struct {
 	AdjustedTradingProfit        float64 `json:"adjusted_trading_profit"`
 	NetTradingProfits            float64 `json:"net_trading_profits"`
 	ProfitsFromNonTradingLoan    float64 `json:"profits_from_non_trading_loan"`
+	BankInterestBox170           float64 `json:"bank_interest_box_170"`
 	ProfitsBeforeOtherDeductions float64 `json:"profits_before_other_deductions"`
 	QualifyingDonations          float64 `json:"qualifying_donations"`
 	TotalProfitsChargeable       float64 `json:"total_profits_chargeable"`

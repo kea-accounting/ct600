@@ -4019,6 +4019,26 @@ $HELPER
                             </ix:nonFraction>
                         </td>
                     </tr>
+                    <tr>
+                        <td colspan="3">Other interest received:</td>
+                        <td class="figure">
+                            <ix:nonFraction contextRef="CY_Duration" decimals="0"
+                                format="ixt:numcommadot" name="dpl-core:OtherInterestReceivable"
+                                unitRef="GBP">
+                                {{commaNum .Comp.OtherInterestReceived}}
+                            </ix:nonFraction>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="3">Dividends received:</td>
+                        <td class="figure">
+                            <ix:nonFraction contextRef="CY_Duration" decimals="0"
+                                format="ixt:numcommadot" name="dpl-core:DividendsReceived"
+                                unitRef="GBP">
+                                {{commaNum .Comp.DividendsReceived}}
+                            </ix:nonFraction>
+                        </td>
+                    </tr>
                 </table>
                 <h2>Trading account</h2>
                 <table>
@@ -4719,9 +4739,10 @@ $HELPER
                     <tr>
                         <td colspan="2">Net capital allowances:</td>
                         <td class="figure" colspan="2">
-                            <ix:nonFraction contextRef="CY_Trade_Duration" decimals="0" format="ixt:numcommadot"
-                                name="ct-comp:CapitalAllowancesBalancingCharges" unitRef="GBP">
-                                0
+                            <ix:nonFraction contextRef="CY_Trade_Duration" decimals="0"
+                                format="ixt:numcommadot" name="ct-comp:CapitalAllowancesBalancingCharges"
+                                unitRef="GBP">
+                                {{commaNum .Comp.NetCapitalAllowances}}
                             </ix:nonFraction>
                         </td>
                     </tr>
@@ -5774,7 +5795,7 @@ $HELPER
                         <div class="ct600--question-cell cell-size-6 text-align--right">
                             <div class="input-box-container" id="B170">
                                 {{ renderCurrencyBoxes
-                                .Comp.ProfitsFromNonTradingLoan 14 }}
+                                .Comp.BankInterestBox170 14 }}
                             </div>
                         </div>
                     </div>
@@ -9489,8 +9510,9 @@ $HELPER
                         <div class="ct600--question-cell cell-size-12">
                             <div class="input-box-container input-box-container--inline input-box--full-width">
                                 <div class="input-box">
-                                    <span id="B955">{{ renderText .DirectorName
-                                        }}</span>
+                                    <span id="B955">{{ renderText (or
+                                        .CT600.Declaration.NominatedPersonName
+                                        .DirectorName) }}</span>
                                 </div>
                             </div>
                         </div>
@@ -9506,9 +9528,10 @@ $HELPER
                     </div>
                     <div class="ct600--question-row margin-bottom-medium" id="ct600-ptapottc-nominee-address">
                         <div class="ct600--question-cell cell-size-12">
-                            <div class="input-box-container input-box-container--inline input-box--full-width">
                                 <div class="input-box input-box--text-area">
-                                    <span> </span>
+                                    <span>{{ renderText
+                                        .CT600.Declaration.NominatedPersonAddress
+                                        }}</span>
                                 </div>
                             </div>
                         </div>

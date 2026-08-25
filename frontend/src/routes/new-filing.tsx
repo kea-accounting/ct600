@@ -29,6 +29,7 @@ import {
   balanceSheetFields,
   declarantStatuses,
   expenseBreakdownFields,
+  incomeBreakdownFields,
   profitAndLossFields,
   type NumberFieldDef,
 } from '@/lib/financials'
@@ -44,6 +45,7 @@ import type {
   Environment,
   FieldIssue,
   ExpenseBreakdown,
+  IncomeBreakdown,
   Financials,
   PriorYear,
   ProfitAndLoss,
@@ -191,6 +193,9 @@ function domIdForField(field: string): string | undefined {
   }
   if (field.startsWith('financials.expenses.')) {
     return `exp-${field.slice('financials.expenses.'.length)}`
+  }
+  if (field.startsWith('financials.income_breakdown.')) {
+    return `ib-${field.slice('financials.income_breakdown.'.length)}`
   }
   if (field === 'financials.balance_sheet') return 'bs-fixed_assets'
   if (field.startsWith('financials.balance_sheet.')) {
@@ -401,6 +406,7 @@ export function NewFilingPage() {
   // Step 1 — accounts figures (raw strings; empty = omitted)
   const [plValues, setPlValues] = useState<Record<string, string>>({})
   const [expenseValues, setExpenseValues] = useState<Record<string, string>>({})
+  const [ibValues, setIbValues] = useState<Record<string, string>>({})
   const [bsValues, setBsValues] = useState<Record<string, string>>({})
   const [priorBsValues, setPriorBsValues] = useState<Record<string, string>>({})
   const [priorPlValues, setPriorPlValues] = useState<Record<string, string>>({})
@@ -543,6 +549,15 @@ export function NewFilingPage() {
     }
     setExpenseValues(nextExpenses)
 
+    const income = (financials.income_breakdown ?? {}) as Record<string, unknown>
+    const nextIncome: Record<string, string> = {}
+    for (const field of incomeBreakdownFields) {
+      if (income[field.key] !== undefined && income[field.key] !== null) {
+        nextIncome[field.key] = String(income[field.key])
+      }
+    }
+    setIbValues(nextIncome)
+
     const bs = (financials.balance_sheet ?? {}) as Record<string, unknown>
     const nextBs: Record<string, string> = {}
     for (const field of balanceSheetFields) {
@@ -615,6 +630,12 @@ export function NewFilingPage() {
       if (value !== undefined) (expenses as Record<string, number>)[field.key] = value
     }
 
+    const income: IncomeBreakdown = {}
+    for (const field of incomeBreakdownFields) {
+      const value = toNumber(ibValues[field.key] ?? '')
+      if (value !== undefined) (income as Record<string, number>)[field.key] = value
+    }
+
     const pl: ProfitAndLoss = {}
     for (const field of profitAndLossFields) {
       const value = toNumber(plValues[field.key] ?? '')
@@ -634,6 +655,7 @@ export function NewFilingPage() {
 
     const financials: Financials = {}
     if (Object.keys(expenses).length > 0) financials.expenses = expenses
+    if (Object.keys(income).length > 0) financials.income_breakdown = income
     if (Object.keys(pl).length > 0) financials.profit_and_loss = pl
     if (Object.keys(bs).length > 0) financials.balance_sheet = bs
     const employees = toNumber(averageEmployees)
@@ -960,6 +982,22 @@ export function NewFilingPage() {
             values={expenseValues}
             idPrefix="exp"
             onChange={(key, value) => setExpenseValues((prev) => ({ ...prev, [key]: value }))}
+          />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Income breakdown</CardTitle>
+          <CardDescription>
+            Income lines shown in the computations section; all figures are optional.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FieldGrid
+            fields={incomeBreakdownFields}
+            values={ibValues}
+            idPrefix="ib"
+            onChange={(key, value) => setIbValues((prev) => ({ ...prev, [key]: value }))}
           />
         </CardContent>
       </Card>
