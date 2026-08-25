@@ -86,7 +86,6 @@ type ComputationsView struct {
 	AdjustedTradingProfit        float64 `json:"adjusted_trading_profit"`
 	NetTradingProfits            float64 `json:"net_trading_profits"`
 	ProfitsFromNonTradingLoan    float64 `json:"profits_from_non_trading_loan"`
-	BankInterestBox170           float64 `json:"bank_interest_box_170"`
 	ProfitsBeforeOtherDeductions float64 `json:"profits_before_other_deductions"`
 	QualifyingDonations          float64 `json:"qualifying_donations"`
 	TotalProfitsChargeable       float64 `json:"total_profits_chargeable"`

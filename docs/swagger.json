@@ -1552,10 +1552,6 @@
                     "description": "175",
                     "type": "number"
                 },
-                "bank_interest_and_non_trading_profits": {
-                    "description": "170",
-                    "type": "number"
-                },
                 "banks_and_other_financial_concerns": {
                     "description": "150",
                     "type": "boolean"

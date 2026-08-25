@@ -385,12 +385,6 @@ func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsVi
 	if comp.TotalProfitsChargeable < 0 {
 		comp.TotalProfitsChargeable = 0
 	}
-
-	if ct600 != nil && ct600.Income != nil && ct600.Income.BankInterestAndNonTradingProfits != nil {
-		comp.BankInterestBox170 = *ct600.Income.BankInterestAndNonTradingProfits
-	} else {
-		comp.BankInterestBox170 = comp.ProfitsFromNonTradingLoan
-	}
 	return comp
 }
 

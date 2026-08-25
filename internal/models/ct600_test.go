@@ -38,7 +38,7 @@ func TestCT600DataNormalize(t *testing.T) {
 				CompanyName: ptrString("Test Co"),
 			},
 			Income: &Income{
-				BankInterestAndNonTradingProfits: &val,
+				AnnualPaymentsNotOtherwiseCharged: &val,
 			},
 			ExtraFields: &ExtraFields{
 				CorporationTax: &val,
@@ -50,8 +50,8 @@ func TestCT600DataNormalize(t *testing.T) {
 		// Verify existing fields were untouched
 		assert.Equal(t, "Test Co", *ct.CompanyInfo.CompanyName)
 		assert.NotNil(t, ct.Income)
-		assert.NotNil(t, ct.Income.BankInterestAndNonTradingProfits)
-		assert.Equal(t, 1500.0, *ct.Income.BankInterestAndNonTradingProfits)
+		assert.NotNil(t, ct.Income.AnnualPaymentsNotOtherwiseCharged)
+		assert.Equal(t, 1500.0, *ct.Income.AnnualPaymentsNotOtherwiseCharged)
 		assert.NotNil(t, ct.ExtraFields)
 		assert.Equal(t, 1500.0, *ct.ExtraFields.CorporationTax)
 

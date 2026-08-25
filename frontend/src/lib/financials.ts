@@ -30,14 +30,13 @@ export const expenseBreakdownFields: NumberFieldDef[] = [
 ]
 
 // Income lines rendered in the computations section of the accounts. Maps 1:1
-// to financials.income_breakdown on CT600Request.
 export const incomeBreakdownFields: NumberFieldDef[] = [
-  { key: 'bank_building_society_interest', label: 'Bank and building society interest' },
-  { key: 'other_interest_received', label: 'Other interest received' },
-  { key: 'uk_dividends_received', label: 'UK dividends received (franked investment income)' },
-  { key: 'overseas_dividends_non_exempt', label: 'Overseas dividends (non-exempt)' },
-  { key: 'annual_payments_not_otherwise_charged', label: 'Annual payments not otherwise charged' },
-  { key: 'uk_property_business_income', label: 'UK property business income' },
+  { key: 'bank_building_society_interest', label: 'Bank and building society interest', hint: 'Feeds CT600 box 170' },
+  { key: 'other_interest_received', label: 'Other interest received', hint: 'Feeds CT600 box 170' },
+  { key: 'uk_dividends_received', label: 'UK dividends received (franked investment income)', hint: 'Feeds CT600 box 620' },
+  { key: 'overseas_dividends_non_exempt', label: 'Overseas dividends (non-exempt)', hint: 'Feeds CT600 box 180' },
+  { key: 'annual_payments_not_otherwise_charged', label: 'Annual payments not otherwise charged', hint: 'Feeds CT600 box 175' },
+  { key: 'uk_property_business_income', label: 'UK property business income', hint: 'Feeds CT600 box 190' },
 ]
 
 export const balanceSheetFields: NumberFieldDef[] = [

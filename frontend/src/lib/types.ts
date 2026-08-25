@@ -220,7 +220,6 @@ export interface AboutThisReturn {
 export interface Income {
   banks_and_other_financial_concerns?: boolean
   net_of_carrying_back_deficit?: boolean
-  bank_interest_and_non_trading_profits?: number
   annual_payments_not_otherwise_charged?: number
   non_exempt_dividends_from_non_uk_resident?: number
   income_tax_deducted?: number

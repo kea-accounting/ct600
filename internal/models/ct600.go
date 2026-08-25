@@ -39,7 +39,6 @@ type SupplementaryPages struct {
 
 type Income struct {
 	BanksAndOtherFinancialConcerns         *bool    `json:"banks_and_other_financial_concerns,omitempty"`           // 150
-	BankInterestAndNonTradingProfits       *float64 `json:"bank_interest_and_non_trading_profits,omitempty"`        // 170
 	NetOfCarryingBackDeficit               *bool    `json:"net_of_carrying_back_deficit,omitempty"`                 // 172
 	AnnualPaymentsNotOtherwiseCharged      *float64 `json:"annual_payments_not_otherwise_charged,omitempty"`        // 175
 	NonExemptDividendsFromNonUKResident    *float64 `json:"non_exempt_dividends_from_non_uk_resident,omitempty"`    // 180

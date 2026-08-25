@@ -387,7 +387,6 @@ func TestBuildAccountsView(t *testing.T) {
 		assert.Equal(t, 75.0, view.Comp.OtherInterestReceived)
 		assert.Equal(t, 120.0, view.Comp.DividendsReceived)
 		assert.Equal(t, 325.0, view.Comp.ProfitsFromNonTradingLoan)
-		assert.Equal(t, 325.0, view.Comp.BankInterestBox170)
 	})
 
 	t.Run("falls back to P&L other income without breakdown", func(t *testing.T) {
@@ -409,34 +408,7 @@ func TestBuildAccountsView(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, 150.0, view.Comp.InterestReceived)
-		assert.Equal(t, 150.0, view.Comp.BankInterestBox170)
 	})
-
-	t.Run("explicit box 170 entry overrides derived figure", func(t *testing.T) {
-		req := AccountsRequest{
-			Period: Period{End: "2023-12-31"},
-			Financials: &Financials{
-				ProfitAndLoss: &ProfitAndLoss{
-					Turnover:               ptrFloat64(5000.0),
-					CostOfSales:            ptrFloat64(1000.0),
-					StaffCosts:             ptrFloat64(200.0),
-					OtherOperatingExpenses: ptrFloat64(500.0),
-					TaxCharge:              ptrFloat64(100.0),
-				},
-			},
-			CT600: &CT600Data{
-				Income: &Income{
-					BankInterestAndNonTradingProfits: ptrFloat64(4321.0),
-				},
-			},
-		}
-
-		view, err := BuildAccountsView(req)
-		require.NoError(t, err)
-
-		assert.Equal(t, 4321.0, view.Comp.BankInterestBox170)
-	})
-
 	t.Run("carries income breakdown into CT600 boxes when unset", func(t *testing.T) {
 		ct := &CT600Data{}
 		fin := &Financials{IncomeBreakdown: &IncomeBreakdown{

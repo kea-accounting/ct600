@@ -209,7 +209,6 @@ func TestGenerateAccountsIXBRLIncomeBreakdown(t *testing.T) {
 	view := sentinelAccountsView()
 	view.Comp.OtherInterestReceived = 75
 	view.Comp.DividendsReceived = 120
-	view.Comp.BankInterestBox170 = 4321
 
 	html, err := r.GenerateAccountsHTML(&view)
 	if err != nil {
@@ -237,9 +236,9 @@ func TestGenerateAccountsIXBRLIncomeBreakdown(t *testing.T) {
 			value: "120",
 		},
 		{
-			desc:  "Box 170 override binding",
+			desc:  "Box 170 derives from loan relationship profits",
 			tag:   `id="B170"`,
-			value: "4,321",
+			value: "500",
 		},
 	}
 

@@ -42,13 +42,11 @@ export const ctSections: CtSection[] = [
   {
     id: 'income',
     title: 'Income',
-    description: 'Income not already covered by the accounts figures you entered.',
+    description:
+      'Income not already covered by the accounts figures you entered. Interest, dividends, annual payments and property income are entered on the Accounts step (income breakdown).',
     fields: [
       { path: 'income.banks_and_other_financial_concerns', label: 'Banks or other financial concern', type: 'bool', box: '150' },
-      { path: 'income.bank_interest_and_non_trading_profits', label: 'Bank interest and non-trading profits', type: 'number', box: '170' },
       { path: 'income.net_of_carrying_back_deficit', label: 'Box 170 figure is net of carrying back a deficit from a later period', type: 'bool', box: '172' },
-      { path: 'income.annual_payments_not_otherwise_charged', label: 'Annual payments not otherwise charged', type: 'number', box: '175' },
-      { path: 'income.non_exempt_dividends_from_non_uk_resident', label: 'Non-exempt dividends from non-UK residents', type: 'number', box: '180' },
       { path: 'income.income_tax_deducted', label: 'Income tax deducted from income', type: 'number', box: '185' },
       { path: 'income.non_trading_gains_on_intangible_fixed_assets', label: 'Non-trading gains on intangible fixed assets', type: 'number', box: '195' },
       { path: 'income.tonnage_tax_profits', label: 'Tonnage tax profits', type: 'number', box: '200' },
@@ -142,8 +140,6 @@ export const ctSections: CtSection[] = [
     fields: [
       { path: 'indicators.export_yes_goods', label: 'Exports — goods', type: 'bool', box: '616' },
       { path: 'indicators.export_yes_services', label: 'Exports — services', type: 'bool', box: '617' },
-      { path: 'indicators.export_no_neither', label: 'No exports', type: 'bool', box: '618' },
-      { path: 'indicators.franked_investment_income', label: 'Franked investment income received', type: 'number', box: '620' },
       { path: 'indicators.number_of_51_percent_group_companies', label: 'Number of 51% group companies', type: 'number', box: '625' },
       { path: 'indicators.within_a_group_payments_arrangement', label: 'Within a group payments arrangement', type: 'bool', box: '635' },
     ],
