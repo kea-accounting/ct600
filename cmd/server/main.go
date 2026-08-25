@@ -50,55 +50,76 @@ func main() {
 		hmrcURL = "https://transaction-engine.tax.service.gov.uk/submission"
 	}
 	hmrcClient := hmrc.NewClient(hmrcURL)
-
-	store := repository.NewFilingStore()
-	companies := repository.NewCompanyStore()
 	renderer := service.NewRenderer("templates")
 
-	// Optional Postgres: when DATABASE_URL is set the filing/company stores
-	// persist; otherwise submission endpoints run without persistence.
-	if dbURL := os.Getenv("DATABASE_URL"); dbURL != "" {
-		if err := repository.InitDB(dbURL); err != nil {
-			log.Fatalf("failed to initialize database: %v", err)
-		}
-		defer repository.CloseDB()
-		if err := repository.EnsureSchema(context.Background()); err != nil {
-			log.Fatalf("failed to ensure schema: %v", err)
-		}
+	// MOCK_MODE: run entirely in-process — dummy WorkOS (sign-in, org,
+	// API keys), seeded in-memory stores instead of Postgres, and filings
+	// that never reach HMRC. Intended for local development and testing.
+	mockMode := strings.EqualFold(os.Getenv("MOCK_MODE"), "true") || os.Getenv("MOCK_MODE") == "1"
+
+	var store repository.FilingRepository
+	var companyRepo repository.CompanyRepository
+	if mockMode {
+		log.Println("MOCK_MODE enabled — WorkOS, database, and HMRC are mocked; dummy data is seeded per organization")
+		store = repository.NewMemoryFilingStore()
+		companyRepo = repository.NewMemoryCompanyStore()
 	} else {
-		log.Println("DATABASE_URL not set — filings and companies will not be persisted")
+		store = repository.NewFilingStore()
+		companyRepo = repository.NewCompanyStore()
+		// Optional Postgres: when DATABASE_URL is set the filing/company
+		// stores persist; otherwise submission endpoints run without persistence.
+		if dbURL := os.Getenv("DATABASE_URL"); dbURL != "" {
+			if err := repository.InitDB(dbURL); err != nil {
+				log.Fatalf("failed to initialize database: %v", err)
+			}
+			defer repository.CloseDB()
+			if err := repository.EnsureSchema(context.Background()); err != nil {
+				log.Fatalf("failed to ensure schema: %v", err)
+			}
+		} else {
+			log.Println("DATABASE_URL not set — filings and companies will not be persisted")
+		}
 	}
 
 	// WorkOS: API-key validation plus AuthKit sessions for the web app.
 	var workosClient workos.WorkOSClient
 	var authKit workos.AuthKit
-	var sessions *workos.SessionValidator
-	workosApiKey := os.Getenv("WORKOS_API_KEY")
-	clientID := os.Getenv("WORKOS_CLIENT_ID")
-	switch {
-	case workosApiKey == "":
-		log.Println("WORKOS_API_KEY not set — sign-in and API-key management disabled")
-	case clientID == "":
-		log.Println("WORKOS_CLIENT_ID not set — AuthKit sign-in disabled; set it to enable sign-in/sign-up")
-	default:
-		redirectURI := os.Getenv("WORKOS_REDIRECT_URI")
-		if redirectURI == "" {
-			log.Println("WORKOS_REDIRECT_URI not set — relying on the WorkOS dashboard callback; set it to <your-origin>/auth/callback to be explicit")
-		}
-		workosClient = workos.NewClient(workosApiKey, clientID, "", redirectURI)
-		client := workosClient.(*workos.Client)
+	var sessions workos.SessionValidator
+	if mockMode {
+		client := workos.NewMockClient()
+		workosClient = client
 		authKit = client
-		sessions = workos.NewSessionValidator(clientID, client.APIURL())
+		sessions = workos.NewMockSessionValidator()
+	} else {
+		workosApiKey := os.Getenv("WORKOS_API_KEY")
+		clientID := os.Getenv("WORKOS_CLIENT_ID")
+		switch {
+		case workosApiKey == "":
+			log.Println("WORKOS_API_KEY not set — sign-in and API-key management disabled")
+		case clientID == "":
+			log.Println("WORKOS_CLIENT_ID not set — AuthKit sign-in disabled; set it to enable sign-in/sign-up")
+		default:
+			redirectURI := os.Getenv("WORKOS_REDIRECT_URI")
+			if redirectURI == "" {
+				log.Println("WORKOS_REDIRECT_URI not set — relying on the WorkOS dashboard callback; set it to <your-origin>/auth/callback to be explicit")
+			}
+			workosClient = workos.NewClient(workosApiKey, clientID, "", redirectURI)
+			client := workosClient.(*workos.Client)
+			authKit = client
+			sessions = workos.NewSessionValidator(clientID, client.APIURL())
+		}
 	}
 
 	apiHandler := &api.API{
-		HMRCClient:   hmrcClient,
-		Store:        store,
-		Renderer:     renderer,
-		Companies:    companies,
-		WorkOSClient: workosClient,
-		AuthKit:      authKit,
-		Sessions:     sessions,
+		HMRCClient:      hmrcClient,
+		Store:           store,
+		Renderer:        renderer,
+		Companies:       companyRepo,
+		WorkOSClient:    workosClient,
+		AuthKit:         authKit,
+		Sessions:        sessions,
+		Mock:            mockMode,
+		InsecureCookies: mockMode,
 	}
 
 	mux := http.NewServeMux()

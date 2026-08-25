@@ -161,7 +161,8 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "type": "integer"
+                                "type": "integer",
+                                "format": "int32"
                             }
                         }
                     }
@@ -1485,10 +1486,7 @@ const docTemplate = `{
                 },
                 "draft_data": {
                     "description": "DraftData carries the stored request snapshot for DRAFT filings so a\nclient can resume editing; omitted for submitted filings.",
-                    "type": "array",
-                    "items": {
-                        "type": "integer"
-                    }
+                    "type": "object"
                 },
                 "environment": {
                     "type": "string"

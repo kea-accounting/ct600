@@ -234,7 +234,7 @@ type FilingStatusResponse struct {
 
 	// DraftData carries the stored request snapshot for DRAFT filings so a
 	// client can resume editing; omitted for submitted filings.
-	DraftData json.RawMessage `json:"draft_data,omitempty"`
+	DraftData json.RawMessage `json:"draft_data,omitempty" swaggertype:"object"`
 }
 
 type FilingListResponse struct {

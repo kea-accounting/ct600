@@ -2,8 +2,10 @@ package api
 
 import (
 	"crypto/subtle"
+	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -13,13 +15,13 @@ import (
 // setSessionCookies stores the AuthKit tokens as httpOnly cookies. The
 // session cookie holds the short-lived access token JWT; the refresh cookie
 // holds the rotating refresh token used by POST /auth/refresh.
-func setSessionCookies(w http.ResponseWriter, auth *workos.AuthResponse) {
+func (api *API) setSessionCookies(w http.ResponseWriter, auth *workos.AuthResponse) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     SessionCookieName,
 		Value:    auth.AccessToken,
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   !api.InsecureCookies,
 		SameSite: http.SameSiteLaxMode,
 		Expires:  time.Now().Add(24 * time.Hour),
 	})
@@ -28,13 +30,13 @@ func setSessionCookies(w http.ResponseWriter, auth *workos.AuthResponse) {
 		Value:    auth.RefreshToken,
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   !api.InsecureCookies,
 		SameSite: http.SameSiteLaxMode,
 		Expires:  time.Now().Add(30 * 24 * time.Hour),
 	})
 }
 
-func clearSessionCookies(w http.ResponseWriter) {
+func (api *API) clearSessionCookies(w http.ResponseWriter) {
 	for _, name := range []string{SessionCookieName, RefreshCookieName} {
 		http.SetCookie(w, &http.Cookie{
 			Name:     name,
@@ -65,11 +67,54 @@ func (api *API) HandleLogin(w http.ResponseWriter, r *http.Request) {
 		Value:    state,
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   !api.InsecureCookies,
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   600, // 10 minutes, enough for the hosted sign-in round trip
 	})
 	http.Redirect(w, r, api.AuthKit.AuthorizationURL(hint, state), http.StatusFound)
+}
+
+// HandleMockLogin serves the dummy sign-in page used under MOCK_MODE. It
+// stands in for the hosted AuthKit screen: "signing in" just completes the
+// OAuth round trip by hitting the real callback with a mock code and the
+// state nonce issued at /auth/login, so the production flow is exercised
+// unchanged. No credential is checked.
+func (api *API) HandleMockLogin(w http.ResponseWriter, r *http.Request) {
+	if _, ok := api.AuthKit.(*workos.MockClient); !ok {
+		http.NotFound(w, r)
+		return
+	}
+	state := url.QueryEscape(r.URL.Query().Get("state"))
+	screen := "Sign in"
+	if r.URL.Query().Get("screen_hint") == "sign-up" {
+		screen = "Sign up"
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	fmt.Fprintf(w, `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Kea — %s (mock)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; display: flex; justify-content: center;
+           padding-top: 15vh; background: #f6f7f9; margin: 0; }
+    .card { background: #fff; border: 1px solid #ddd; border-radius: 12px;
+            padding: 2rem 3rem; text-align: center; max-width: 26rem; }
+    a { text-decoration: none; }
+    button { margin-top: 1rem; padding: 0.6rem 1.5rem; font-size: 1rem;
+             cursor: pointer; border-radius: 8px; border: none; background: #2563eb; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>%s to Kea</h1>
+    <p>MOCK_MODE is enabled &mdash; no real authentication is performed.</p>
+    <p>You will be signed in as <strong>dev@kea.local</strong> (organization
+       <strong>Mock Organization</strong>, seeded with dummy companies and filings).</p>
+    <a href="/auth/callback?code=mock-code&amp;state=%s"><button>Continue</button></a>
+  </div>
+</body>
+</html>`, screen, screen, state)
 }
 
 // HandleAuthCallback exchanges the authorization code for a session,
@@ -109,7 +154,7 @@ func (api *API) HandleAuthCallback(w http.ResponseWriter, r *http.Request) {
 		Value:    "",
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   !api.InsecureCookies,
 		MaxAge:   -1,
 	})
 
@@ -162,7 +207,7 @@ func (api *API) HandleAuthCallback(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	setSessionCookies(w, auth)
+	api.setSessionCookies(w, auth)
 	http.Redirect(w, r, "/", http.StatusFound)
 	_ = orgID // org travels inside the JWT org_id claim
 }
@@ -171,7 +216,7 @@ func (api *API) HandleAuthCallback(w http.ResponseWriter, r *http.Request) {
 // session cookies.
 func (api *API) HandleAuthRefresh(w http.ResponseWriter, r *http.Request) {
 	fail := func() {
-		clearSessionCookies(w)
+		api.clearSessionCookies(w)
 		writeJSON(w, http.StatusUnauthorized, apiErr("unauthenticated", "Sign-in required"))
 	}
 
@@ -189,7 +234,7 @@ func (api *API) HandleAuthRefresh(w http.ResponseWriter, r *http.Request) {
 		fail()
 		return
 	}
-	setSessionCookies(w, auth)
+	api.setSessionCookies(w, auth)
 	writeJSON(w, http.StatusOK, okResponse(map[string]bool{"refreshed": true}))
 }
 
@@ -232,6 +277,6 @@ func (api *API) HandleLogout(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	clearSessionCookies(w)
+	api.clearSessionCookies(w)
 	writeJSON(w, http.StatusOK, okResponse(data))
 }

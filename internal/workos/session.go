@@ -17,9 +17,16 @@ type SessionClaims struct {
 	Email     string
 }
 
-// SessionValidator validates AuthKit JWTs locally against the WorkOS JWKS.
-// Keys are cached and refreshed on demand.
-type SessionValidator struct {
+// SessionValidator validates web-session tokens and exposes the claims the
+// app relies on. The production implementation checks AuthKit JWTs against
+// the WorkOS JWKS; mock mode substitutes a self-contained dev validator.
+type SessionValidator interface {
+	Validate(tokenString string) (*SessionClaims, error)
+}
+
+// jwksSessionValidator validates AuthKit JWTs locally against the WorkOS
+// JWKS. Keys are cached and refreshed on demand.
+type jwksSessionValidator struct {
 	clientID string
 	apiURL   string
 	keyfunc  jwt.Keyfunc
@@ -30,11 +37,11 @@ type SessionValidator struct {
 }
 
 // NewSessionValidator builds a validator for the given WorkOS application.
-func NewSessionValidator(clientID, apiURL string) *SessionValidator {
+func NewSessionValidator(clientID, apiURL string) SessionValidator {
 	if apiURL == "" {
 		apiURL = "https://api.workos.com"
 	}
-	v := &SessionValidator{clientID: clientID, apiURL: apiURL}
+	v := &jwksSessionValidator{clientID: clientID, apiURL: apiURL}
 	v.keyfunc = func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodRSA); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
@@ -45,7 +52,7 @@ func NewSessionValidator(clientID, apiURL string) *SessionValidator {
 	return v
 }
 
-func (v *SessionValidator) lookupKey(kid string) (interface{}, error) {
+func (v *jwksSessionValidator) lookupKey(kid string) (interface{}, error) {
 	v.mu.Lock()
 	key, ok := v.keys[kid]
 	stale := time.Since(v.fetchedAt) > time.Hour
@@ -68,7 +75,7 @@ func (v *SessionValidator) lookupKey(kid string) (interface{}, error) {
 	return key, nil
 }
 
-func (v *SessionValidator) refreshKeys() error {
+func (v *jwksSessionValidator) refreshKeys() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
@@ -97,7 +104,7 @@ func (v *SessionValidator) refreshKeys() error {
 }
 
 // Validate parses and validates an AuthKit access token, returning its claims.
-func (v *SessionValidator) Validate(tokenString string) (*SessionClaims, error) {
+func (v *jwksSessionValidator) Validate(tokenString string) (*SessionClaims, error) {
 	token, err := jwt.Parse(tokenString, v.keyfunc,
 		jwt.WithExpirationRequired(),
 	)

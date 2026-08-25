@@ -38,7 +38,7 @@ func companyToModel(c *repository.CompanyRecord) models.Company {
 }
 
 func (api *API) requireCompanyStore(w http.ResponseWriter) bool {
-	if api.Companies == nil || repository.Pool == nil {
+	if api.Companies == nil || !api.Companies.Ready() {
 		writeJSON(w, http.StatusServiceUnavailable, apiErr("db_unavailable", "Company store is not configured"))
 		return false
 	}

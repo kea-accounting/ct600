@@ -159,8 +159,36 @@ func scanFiling(row interface{ Scan(dest ...any) error }) (*FilingRecord, error)
 	return &f, nil
 }
 
+// FilingRepository is the persistence seam for filings: Postgres in
+// production, a seeded in-memory store under MOCK_MODE.
+type FilingRepository interface {
+	// Ready reports whether the store can serve requests.
+	Ready() bool
+	CreateFiling(ctx context.Context, filingID, filingType, orgID, companyID, companyNumber, companyName, utr, periodEnd, environment, status string) error
+	UpdateState(ctx context.Context, filingId string, status string, hmrcStatus string, hmrcCorrelationId string) error
+	GetState(ctx context.Context, filingId string) (string, string, error)
+	GetFiling(ctx context.Context, filingID string) (*FilingRecord, error)
+	ListFilings(ctx context.Context, orgID string) ([]FilingRecord, error)
+	UpsertDraft(ctx context.Context, rec *FilingRecord, payload []byte) error
+	DeleteDraft(ctx context.Context, orgID, filingID string) (bool, error)
+}
+
+// CompanyRepository is the persistence seam for saved companies.
+type CompanyRepository interface {
+	// Ready reports whether the store can serve requests.
+	Ready() bool
+	CreateCompany(ctx context.Context, c *CompanyRecord) error
+	GetCompany(ctx context.Context, orgID, id string) (*CompanyRecord, error)
+	GetCompanyByNumber(ctx context.Context, orgID, companyNumber string) (*CompanyRecord, error)
+	ListCompanies(ctx context.Context, orgID string) ([]CompanyRecord, error)
+	DeleteCompany(ctx context.Context, orgID, id string) error
+}
+
 // FilingStore represents the Postgres repository for filings.
 type FilingStore struct{}
+
+// Ready reports whether the Postgres pool is configured.
+func (s *FilingStore) Ready() bool { return Pool != nil }
 
 func NewFilingStore() *FilingStore {
 	return &FilingStore{}
@@ -251,6 +279,9 @@ func (s *FilingStore) DeleteDraft(ctx context.Context, orgID, filingID string) (
 
 // CompanyStore represents the Postgres repository for saved companies.
 type CompanyStore struct{}
+
+// Ready reports whether the Postgres pool is configured.
+func (s *CompanyStore) Ready() bool { return Pool != nil }
 
 func NewCompanyStore() *CompanyStore {
 	return &CompanyStore{}

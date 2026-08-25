@@ -102,7 +102,7 @@ func requireSession(next http.HandlerFunc) http.HandlerFunc {
 // SessionMiddleware validates the web session cookie and injects the session
 // identity when present. Requests without a valid cookie pass through
 // unchanged so API-key and public routes keep working.
-func SessionMiddleware(sessions *workos.SessionValidator) func(http.Handler) http.Handler {
+func SessionMiddleware(sessions workos.SessionValidator) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if sessions != nil {

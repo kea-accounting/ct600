@@ -23,12 +23,21 @@ import (
 
 type API struct {
 	HMRCClient   *hmrc.Client
-	Store        *repository.FilingStore
+	Store        repository.FilingRepository
 	Renderer     *service.Renderer
-	Companies    *repository.CompanyStore
+	Companies    repository.CompanyRepository
 	WorkOSClient workos.WorkOSClient
 	AuthKit      workos.AuthKit
-	Sessions     *workos.SessionValidator
+	Sessions     workos.SessionValidator
+
+	// Mock enables MOCK_MODE: nothing leaves the process — WorkOS is a stub,
+	// stores are in-memory dummies, and submissions land on ACCEPTED without
+	// contacting HMRC.
+	Mock bool
+
+	// InsecureCookies drops the Secure attribute from session cookies so the
+	// dummy sign-in flow works over plain http://localhost.
+	InsecureCookies bool
 }
 
 func RegisterRoutes(mux *http.ServeMux, api *API) {
@@ -53,6 +62,7 @@ func RegisterWebRoutes(mux *http.ServeMux, api *API) {
 	mux.HandleFunc("GET /auth/login", api.HandleLogin)
 	mux.HandleFunc("GET /auth/callback", api.HandleAuthCallback)
 	mux.HandleFunc("POST /auth/refresh", api.HandleAuthRefresh)
+	mux.HandleFunc("GET /auth/mock-login", api.HandleMockLogin)
 	mux.HandleFunc("GET /auth/me", api.HandleAuthMe)
 	mux.HandleFunc("POST /auth/logout", api.HandleLogout)
 
@@ -119,7 +129,7 @@ func (api *API) HandleListFilings(w http.ResponseWriter, r *http.Request) {
 		},
 	}
 
-	if api.Store == nil || repository.Pool == nil || orgID == "" {
+	if api.Store == nil || !api.Store.Ready() || orgID == "" {
 		writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: resp})
 		return
 	}
@@ -326,7 +336,7 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 	companyID := payload.CompanyID
 	companyName := ""
 	if companyID != "" {
-		if api.Companies == nil || repository.Pool == nil {
+		if api.Companies == nil || !api.Companies.Ready() {
 			writeJSON(w, http.StatusServiceUnavailable, models.ApiResponse{
 				Success: false,
 				Error:   &models.ApiError{Code: "db_unavailable", Message: "Company store is not configured"},
@@ -440,7 +450,7 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 
 	// Persistence (skipped when the database is not configured).
 	filingID := newFilingID(environment)
-	if api.Store != nil && repository.Pool != nil {
+	if api.Store != nil && api.Store.Ready() {
 		if err := api.Store.CreateFiling(r.Context(), filingID, "ct600", orgID, companyID, payload.CompanyNumber, companyName, payload.UTR, payload.Period.End, environment, string(service.StatePending)); err != nil {
 			writeJSON(w, http.StatusServiceUnavailable, models.ApiResponse{
 				Success: false,
@@ -450,16 +460,26 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Fire the async dispatcher with the fraud-prevention headers.
-	if api.HMRCClient != nil && api.Store != nil && repository.Pool != nil {
-		go service.RunPollingCycle(context.Background(), filingID, xmlPayload, api.HMRCClient, api.Store, collectFraudHeaders(r))
+	// Fire the async dispatcher with the fraud-prevention headers. Under
+	// MOCK_MODE nothing is transmitted: the filing lands directly on ACCEPTED
+	// so polling clients see a terminal state immediately.
+	if api.Store != nil && api.Store.Ready() && api.HMRCClient != nil {
+		if api.Mock {
+			_ = api.Store.UpdateState(r.Context(), filingID, string(service.StateAccepted), "accepted", "mock-correlation-id")
+		} else {
+			go service.RunPollingCycle(context.Background(), filingID, xmlPayload, api.HMRCClient, api.Store, collectFraudHeaders(r))
+		}
+	}
+	status := service.StatePending
+	if api.Mock {
+		status = service.StateAccepted
 	}
 	writeJSON(w, http.StatusAccepted, models.ApiResponse{
 		Success: true,
 		Data: models.FilingCreatedResponse{
 			FilingID:    filingID,
 			Environment: environment,
-			Status:      string(service.StatePending),
+			Status:      string(status),
 		},
 	})
 }
@@ -481,7 +501,7 @@ func (api *API) HandleGetFilingStatus(w http.ResponseWriter, r *http.Request) {
 		orgID = id.OrgID
 	}
 
-	if api.Store == nil || repository.Pool == nil {
+	if api.Store == nil || !api.Store.Ready() {
 		writeJSON(w, http.StatusServiceUnavailable, apiErr("db_unavailable", "Filing store is not configured"))
 		return
 	}
@@ -528,7 +548,7 @@ func (api *API) HandleSaveDraft(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, apiErr("unauthenticated", "Sign-in required"))
 		return
 	}
-	if api.Store == nil || repository.Pool == nil {
+	if api.Store == nil || !api.Store.Ready() {
 		writeJSON(w, http.StatusServiceUnavailable, apiErr("db_unavailable", "Filing store is not configured"))
 		return
 	}
@@ -636,7 +656,7 @@ func (api *API) HandleDeleteFiling(w http.ResponseWriter, r *http.Request) {
 	if id := identityFromContext(r); id != nil {
 		orgID = id.OrgID
 	}
-	if api.Store == nil || repository.Pool == nil {
+	if api.Store == nil || !api.Store.Ready() {
 		writeJSON(w, http.StatusServiceUnavailable, apiErr("db_unavailable", "Filing store is not configured"))
 		return
 	}

@@ -763,9 +763,7 @@ definitions:
         description: |-
           DraftData carries the stored request snapshot for DRAFT filings so a
           client can resume editing; omitted for submitted filings.
-        items:
-          type: integer
-        type: array
+        type: object
       environment:
         type: string
       filing_id:
@@ -1468,6 +1466,7 @@ paths:
         required: true
         schema:
           items:
+            format: int32
             type: integer
           type: array
       produces:

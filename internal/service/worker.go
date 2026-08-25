@@ -29,7 +29,7 @@ const (
 // RunPollingCycle starts the background async DSP state machine logic.
 // An optional extraHeaders set (HMRC fraud-prevention Gov-Client-* headers)
 // is forwarded on the initial submission.
-func RunPollingCycle(ctx context.Context, filingID string, payload []byte, client *hmrc.Client, ds *repository.FilingStore, extraHeaders ...http.Header) error {
+func RunPollingCycle(ctx context.Context, filingID string, payload []byte, client *hmrc.Client, ds repository.FilingRepository, extraHeaders ...http.Header) error {
 	// Bound how many poll cycles run at once (each leaks an outbound poller).
 	pollSem <- struct{}{}
 	defer func() { <-pollSem }()
