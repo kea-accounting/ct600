@@ -3,6 +3,8 @@ package api
 import (
 	"encoding/base64"
 	"encoding/json"
+	"encoding/xml"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -89,6 +91,15 @@ func TestDryRun_ComprehensiveFiling(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(html), `id="microAccounts"`, "combined document must contain the accounts")
 	assert.Contains(t, string(html), `id="CT600Section"`, "combined document must contain the CT600 form")
+
+	decoder := xml.NewDecoder(strings.NewReader(string(html)))
+	for {
+		_, err := decoder.Token()
+		if err == io.EOF {
+			break
+		}
+		require.NoError(t, err, "rendered iXBRL XHTML must be well-formed XML")
+	}
 }
 
 func DryRun_WarningsReported(t *testing.T) {}
