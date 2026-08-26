@@ -2,6 +2,8 @@ package service
 
 import (
 	"encoding/json"
+	"encoding/xml"
+	"io"
 	"os"
 	"regexp"
 	"strings"
@@ -189,6 +191,18 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		}
 		if !strings.Contains(html[idx:end], c.value) {
 			t.Errorf("%s: expected value %q near tag %q (not found in next 500 chars)", c.desc, c.value, c.tag)
+		}
+	}
+
+	// ── Validate XML Well-Formedness ─────────────────────────────────────────
+	decoder := xml.NewDecoder(strings.NewReader(html))
+	for {
+		_, err := decoder.Token()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatalf("rendered XHTML is not well-formed XML: %v", err)
 		}
 	}
 
