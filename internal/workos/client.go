@@ -259,7 +259,7 @@ func (c *Client) CreateOrganization(ctx context.Context, name string, metadata m
 // display name.
 func (c *Client) UpdateOrganization(ctx context.Context, orgID, name string) (*OrganizationResponse, error) {
 	var org OrganizationResponse
-	if err := c.do(ctx, http.MethodPatch, "/organizations/"+orgID, map[string]string{"name": name}, &org); err != nil {
+	if err := c.do(ctx, http.MethodPut, "/organizations/"+orgID, map[string]string{"name": name}, &org); err != nil {
 		return nil, err
 	}
 	return &org, nil
