@@ -56,19 +56,19 @@ func TestFilingStore_CreateFiling(t *testing.T) {
 
 	t.Run("success", func(t *testing.T) {
 		mock.ExpectExec("INSERT INTO filings").
-			WithArgs("fil_123", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", "2025-03-31", "sandbox", "PENDING").
+			WithArgs("fil_123", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", "2025-03-31", "sandbox", "PENDING", []byte(nil)).
 			WillReturnResult(pgxmock.NewResult("INSERT", 1))
 
-		err := store.CreateFiling(context.Background(), "fil_123", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", "2025-03-31", "sandbox", "PENDING")
+		err := store.CreateFiling(context.Background(), "fil_123", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", "2025-03-31", "sandbox", "PENDING", nil)
 		assert.NoError(t, err)
 	})
 
 	t.Run("db error", func(t *testing.T) {
 		mock.ExpectExec("INSERT INTO filings").
-			WithArgs("fil_456", "accounts", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", "2025-03-31", "live", "PENDING").
+			WithArgs("fil_456", "accounts", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", "2025-03-31", "live", "PENDING", []byte(nil)).
 			WillReturnError(errors.New("db error"))
 
-		err := store.CreateFiling(context.Background(), "fil_456", "accounts", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", "2025-03-31", "live", "PENDING")
+		err := store.CreateFiling(context.Background(), "fil_456", "accounts", "org_1", "cmp_1", "12345678", "Acme Ltd", "1234567890", "2025-03-31", "live", "PENDING", nil)
 		assert.Error(t, err)
 		assert.Equal(t, "db error", err.Error())
 	})

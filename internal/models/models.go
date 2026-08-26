@@ -248,6 +248,11 @@ type FilingStatusResponse struct {
 	// DraftData carries the stored request snapshot for DRAFT filings so a
 	// client can resume editing; omitted for submitted filings.
 	DraftData json.RawMessage `json:"draft_data,omitempty" swaggertype:"object"`
+
+	// SubmittedData carries the stored request snapshot (credentials
+	// stripped) for filings that reached HMRC, so the exact return can be
+	// re-rendered for viewing or printing later; omitted for drafts.
+	SubmittedData json.RawMessage `json:"submitted_data,omitempty" swaggertype:"object"`
 }
 
 type FilingListResponse struct {

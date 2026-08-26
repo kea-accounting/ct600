@@ -16,7 +16,7 @@ import (
 
 type memoryFiling struct {
 	rec  FilingRecord
-	body []byte // draft request snapshot; nil once submitted
+	body []byte // request snapshot (credentials stripped); may be nil
 }
 
 // MemoryFilingStore keeps filings in memory, keyed by filing ID.
@@ -76,11 +76,36 @@ func (s *MemoryFilingStore) seedDummyData(orgID string) {
 		},
 		body: draftPayload,
 	}
+	submittedPayload, _ := json.Marshal(map[string]interface{}{
+		"company_id":     "cmp_mock_1",
+		"company_number": "12345678",
+		"utr":            "1234567890",
+		"environment":    "sandbox",
+		"period":         models.Period{Start: "2023-04-01", End: "2024-03-31"},
+		"declarant":      models.Declarant{Name: "Jane Doe", Status: "Director"},
+		"financials": models.Financials{
+			ProfitAndLoss: &models.ProfitAndLoss{
+				Turnover:   floatPtr(250000),
+				StaffCosts: floatPtr(90000),
+			},
+			BalanceSheet: &models.BalanceSheet{
+				FixedAssets:            floatPtr(40000),
+				CurrentAssets:          floatPtr(60000),
+				CreditorsWithinOneYear: floatPtr(15000),
+				ShareCapital:           floatPtr(1000),
+				ProfitAndLossAccount:   floatPtr(84000),
+			},
+		},
+		"ct600": models.CT600Data{
+			Declaration: &models.Declaration{Name: stringPtr("Jane Doe"), Date: stringPtr("2024-06-01")},
+		},
+	})
 	s.filings["fil_test_mock_2"] = &memoryFiling{
 		rec: FilingRecord{
 			FilingID:          "fil_test_mock_2",
 			FilingType:        "ct600",
 			OrgID:             orgID,
+			CompanyID:         "cmp_mock_1",
 			CompanyNumber:     "12345678",
 			CompanyName:       "Acme Industries Ltd",
 			UTR:               "1234567890",
@@ -92,8 +117,13 @@ func (s *MemoryFilingStore) seedDummyData(orgID string) {
 			CreatedAt:         now.Add(-90 * 24 * time.Hour),
 			UpdatedAt:         now.Add(-89 * 24 * time.Hour),
 		},
+		body: submittedPayload,
 	}
 }
+
+func floatPtr(v float64) *float64 { return &v }
+
+func stringPtr(v string) *string { return &v }
 
 // SeedMockData pre-seeds the dummy rows for an organization so they resolve
 // even when a filing is fetched directly without a prior list request.
@@ -104,7 +134,7 @@ func (s *MemoryFilingStore) SeedMockData(orgID string) {
 }
 
 // CreateFiling records a new submission in memory.
-func (s *MemoryFilingStore) CreateFiling(_ context.Context, filingID, filingType, orgID, companyID, companyNumber, companyName, utr, periodEnd, environment, status string) error {
+func (s *MemoryFilingStore) CreateFiling(_ context.Context, filingID, filingType, orgID, companyID, companyNumber, companyName, utr, periodEnd, environment, status string, payload []byte) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.seedDummyData(orgID)
@@ -124,6 +154,7 @@ func (s *MemoryFilingStore) CreateFiling(_ context.Context, filingID, filingType
 			CreatedAt:     now,
 			UpdatedAt:     now,
 		},
+		body: append([]byte(nil), payload...),
 	}
 	return nil
 }
@@ -140,9 +171,6 @@ func (s *MemoryFilingStore) UpdateState(_ context.Context, filingID, status, hmr
 	f.rec.HMRCStatus = hmrcStatus
 	f.rec.HMRCCorrelationID = hmrcCorrelationID
 	f.rec.UpdatedAt = time.Now().UTC()
-	if status != "DRAFT" {
-		f.body = nil // snapshots are kept only while a filing is a draft
-	}
 	return nil
 }
 

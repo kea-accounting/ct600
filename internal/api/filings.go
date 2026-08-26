@@ -163,8 +163,30 @@ func filingRecordToModel(f *repository.FilingRecord) models.FilingStatusResponse
 	}
 	if f.Status == string(service.StateDraft) {
 		out.DraftData = f.Payload
+	} else if len(f.Payload) > 0 {
+		out.SubmittedData = f.Payload
 	}
 	return out
+}
+
+// redactCredentials strips the government_gateway_id/password from a raw
+// CT600 request body before it's persisted. Gateway credentials are
+// collected at filing time and never stored (see CONTEXT.md); the rest of
+// the request is kept so the return can be resumed (drafts) or
+// reconstructed for viewing/printing (submitted filings).
+func redactCredentials(body []byte) []byte {
+	var stored map[string]json.RawMessage
+	if err := json.Unmarshal(body, &stored); err != nil {
+		return body
+	}
+	if creds, ok := stored["credentials"]; ok && len(creds) > 0 {
+		stripped, _ := json.Marshal(struct{}{})
+		stored["credentials"] = stripped
+		if redacted, err := json.Marshal(stored); err == nil {
+			return redacted
+		}
+	}
+	return body
 }
 
 func processSandbox(companyNumber string) (models.ApiResponse, int, string) {
@@ -301,8 +323,16 @@ func resolveEnvironment(r *http.Request, explicit string) string {
 // @Failure 400 {object} models.ApiResponse
 // @Router /filings/ct600 [post]
 func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
+			Success: false,
+			Error:   &models.ApiError{Code: "invalid_request", Message: err.Error()},
+		})
+		return
+	}
 	var payload models.WebCT600Request
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+	if err := json.Unmarshal(body, &payload); err != nil {
 		writeJSON(w, http.StatusBadRequest, models.ApiResponse{
 			Success: false,
 			Error:   &models.ApiError{Code: "invalid_request", Message: err.Error()},
@@ -475,10 +505,13 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Persistence (skipped when the database is not configured).
+	// Persistence (skipped when the database is not configured). The
+	// submitted request snapshot (credentials stripped) is stored alongside
+	// so the filing can be reconstructed and reprinted later.
 	filingID := newFilingID(environment)
+	submittedSnapshot := redactCredentials(body)
 	if api.Store != nil && api.Store.Ready() {
-		if err := api.Store.CreateFiling(r.Context(), filingID, "ct600", orgID, companyID, payload.CompanyNumber, companyName, payload.UTR, payload.Period.End, environment, string(service.StatePending)); err != nil {
+		if err := api.Store.CreateFiling(r.Context(), filingID, "ct600", orgID, companyID, payload.CompanyNumber, companyName, payload.UTR, payload.Period.End, environment, string(service.StatePending), submittedSnapshot); err != nil {
 			writeJSON(w, http.StatusServiceUnavailable, models.ApiResponse{
 				Success: false,
 				Error:   &models.ApiError{Code: "db_unavailable", Message: "Failed to record filing"},
@@ -641,17 +674,7 @@ func (api *API) HandleSaveDraft(w http.ResponseWriter, r *http.Request) {
 	if partial.Period != nil {
 		record.PeriodEnd = partial.Period.End
 	}
-	// Gateway credentials are collected at filing time and never stored
-	// (see CONTEXT.md): strip them from the snapshot before persisting. The
-	// user re-enters them when the draft is submitted.
-	var stored map[string]json.RawMessage
-	if err := json.Unmarshal(body, &stored); err == nil {
-		if creds, ok := stored["credentials"]; ok && len(creds) > 0 {
-			stripped, _ := json.Marshal(struct{}{})
-			stored["credentials"] = stripped
-			body, _ = json.Marshal(stored)
-		}
-	}
+	body = redactCredentials(body)
 	if err := api.Store.UpsertDraft(r.Context(), record, body); err != nil {
 		log.Printf("save draft: %v", err)
 		writeJSON(w, http.StatusServiceUnavailable, apiErr("db_unavailable", "Failed to save draft"))

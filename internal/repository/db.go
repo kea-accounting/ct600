@@ -164,7 +164,7 @@ func scanFiling(row interface{ Scan(dest ...any) error }) (*FilingRecord, error)
 type FilingRepository interface {
 	// Ready reports whether the store can serve requests.
 	Ready() bool
-	CreateFiling(ctx context.Context, filingID, filingType, orgID, companyID, companyNumber, companyName, utr, periodEnd, environment, status string) error
+	CreateFiling(ctx context.Context, filingID, filingType, orgID, companyID, companyNumber, companyName, utr, periodEnd, environment, status string, payload []byte) error
 	UpdateState(ctx context.Context, filingId string, status string, hmrcStatus string, hmrcCorrelationId string) error
 	GetState(ctx context.Context, filingId string) (string, string, error)
 	GetFiling(ctx context.Context, filingID string) (*FilingRecord, error)
@@ -195,10 +195,13 @@ func NewFilingStore() *FilingStore {
 }
 
 // CreateFiling persists a new filing with ownership and routing metadata.
-func (s *FilingStore) CreateFiling(ctx context.Context, filingID, filingType, orgID, companyID, companyNumber, companyName, utr, periodEnd, environment, status string) error {
-	query := `INSERT INTO filings (filing_id, type, org_id, company_id, company_number, company_name, utr, period_end, environment, status)
-	          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`
-	_, err := Pool.Exec(ctx, query, filingID, filingType, orgID, companyID, companyNumber, companyName, utr, periodEnd, environment, status)
+// payload is an optional snapshot (credentials stripped) of the request that
+// produced this filing, kept so the submission can be reconstructed later
+// for viewing or printing; pass nil when there is nothing to store.
+func (s *FilingStore) CreateFiling(ctx context.Context, filingID, filingType, orgID, companyID, companyNumber, companyName, utr, periodEnd, environment, status string, payload []byte) error {
+	query := `INSERT INTO filings (filing_id, type, org_id, company_id, company_number, company_name, utr, period_end, environment, status, payload)
+	          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`
+	_, err := Pool.Exec(ctx, query, filingID, filingType, orgID, companyID, companyNumber, companyName, utr, periodEnd, environment, status, payload)
 	return err
 }
 
