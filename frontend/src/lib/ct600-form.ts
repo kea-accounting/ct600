@@ -124,6 +124,19 @@ export const ctSections: CtSection[] = [
     ],
   },
   {
+    id: 'tax_calculation',
+    title: 'Tax calculation',
+    description: 'Questions that determine how the computation charges your profits.',
+    fields: [
+      {
+        path: 'extra_fields.charging_at_small_profit_rate_or_marginal_relief',
+        label: 'Company is chargeable at the small profits rate or entitled to marginal relief',
+        type: 'bool',
+        box: '329',
+      },
+    ],
+  },
+  {
     id: 'tax_reconciliation',
     title: 'Tax reconciliation',
     description: 'Tax already paid or deducted — reduces the amount payable.',

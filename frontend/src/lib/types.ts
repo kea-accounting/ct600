@@ -322,6 +322,10 @@ export interface CT600Data {
   capital_allowances?: CapitalAllowances
   losses_deficits_and_excess_amounts?: LossesDeficitsAndExcessAmounts
   overpayments_and_repayments?: OverpaymentsAndRepayments
+  extra_fields?: {
+    /** Box 329 — small profits rate or marginal relief. */
+    charging_at_small_profit_rate_or_marginal_relief?: boolean
+  }
   declaration?: Declaration
 }
 

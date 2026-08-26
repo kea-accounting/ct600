@@ -311,6 +311,10 @@ func (d *CT600Data) Normalize() {
 	if d.AboutThisReturn.SupplementaryPages == nil {
 		d.AboutThisReturn.SupplementaryPages = &SupplementaryPages{}
 	}
+	// Box 80: every return this service files carries the generated iXBRL
+	// accounts and computations attachment, so the box is always ticked.
+	attached := true
+	d.AboutThisReturn.AttachedAccountsAndComputationsForThisPeriod = &attached
 	if d.Income == nil {
 		d.Income = &Income{}
 	}
