@@ -8009,7 +8009,7 @@ $HELPER
                                 >
                                     <span class="tax-table--label-left">£</span>
                                     <span>
-                                        {{ renderAmount
+                                        {{ renderRoundedAmount
                                         .CT600.TaxCalculation.FY1Profit1 }}
                                     </span>
                                 </td>
@@ -8106,7 +8106,7 @@ $HELPER
                                 >
                                     <span class="tax-table--label-left">£</span>
                                     <span>
-                                        {{ renderAmount
+                                        {{ renderRoundedAmount
                                         .CT600.TaxCalculation.FY2Profit1 }}
                                     </span>
                                 </td>
@@ -8210,7 +8210,7 @@ $HELPER
                                 class="ct600--question-cell cell-size-6 text-align--right"
                             >
                                 <div class="input-box-container" id="B430">
-                                    {{ renderCurrencyBoxes
+                                    {{ renderCurrencyBoxesWithDecimals
                                     .CT600.ExtraFields.CorporationTax 15 }}
                                 </div>
                             </div>
@@ -8226,7 +8226,7 @@ $HELPER
                                 class="ct600--question-cell cell-size-6 text-align--right"
                             >
                                 <div class="input-box-container" id="B435">
-                                    {{ renderCurrencyBoxes
+                                    {{ renderCurrencyBoxesWithDecimals
                                     .CT600.TaxCalculation.MarginalReliefForRingFenceTrades
                                     15 }}
                                 </div>
@@ -8244,7 +8244,7 @@ $HELPER
                                 class="ct600--question-cell cell-size-6 text-align--right"
                             >
                                 <div class="input-box-container" id="B440">
-                                    {{ renderCurrencyBoxes
+                                    {{ renderCurrencyBoxesWithDecimals
                                     .CT600.ExtraFields.CorporationTaxChargeable
                                     15 }}
                                 </div>

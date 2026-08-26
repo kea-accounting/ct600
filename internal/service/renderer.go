@@ -79,6 +79,12 @@ func accountsFuncMap() template.FuncMap {
 			}
 			return fmt.Sprintf("%.2f", *val)
 		},
+		"renderRoundedAmount": func(val *float64) string {
+			if val == nil {
+				return ""
+			}
+			return fmt.Sprintf("%.0f", *val)
+		},
 		"renderNumber": func(val *int) string {
 			if val == nil {
 				return ""
