@@ -4,6 +4,7 @@
 export interface NumberFieldDef {
   key: string
   label: string
+  box?: string
   hint?: string
 }
 
@@ -31,12 +32,12 @@ export const expenseBreakdownFields: NumberFieldDef[] = [
 
 // Income lines rendered in the computations section of the accounts. Maps 1:1
 export const incomeBreakdownFields: NumberFieldDef[] = [
-  { key: 'bank_building_society_interest', label: 'Bank and building society interest', hint: 'Feeds CT600 box 170' },
-  { key: 'other_interest_received', label: 'Other interest received', hint: 'Feeds CT600 box 170' },
-  { key: 'uk_dividends_received', label: 'UK dividends received (franked investment income)', hint: 'Feeds CT600 box 620' },
-  { key: 'overseas_dividends_non_exempt', label: 'Overseas dividends (non-exempt)', hint: 'Feeds CT600 box 180' },
-  { key: 'annual_payments_not_otherwise_charged', label: 'Annual payments not otherwise charged', hint: 'Feeds CT600 box 175' },
-  { key: 'uk_property_business_income', label: 'UK property business income', hint: 'Feeds CT600 box 190' },
+  { key: 'bank_building_society_interest', label: 'Bank and building society interest', box: '170' },
+  { key: 'other_interest_received', label: 'Other interest received', box: '170' },
+  { key: 'uk_dividends_received', label: 'UK dividends received (franked investment income)', box: '620' },
+  { key: 'overseas_dividends_non_exempt', label: 'Overseas dividends (non-exempt)', box: '180' },
+  { key: 'annual_payments_not_otherwise_charged', label: 'Annual payments not otherwise charged', box: '175' },
+  { key: 'uk_property_business_income', label: 'UK property business income', box: '190' },
   { key: 'sundry_other_income', label: 'Sundry other income', hint: 'Any other income not listed above' },
 ]
 

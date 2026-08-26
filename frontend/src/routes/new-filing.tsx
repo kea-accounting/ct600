@@ -286,13 +286,25 @@ function CalcDisplay({ field, values }: { field: CtField; values: Record<string,
 }
 
 interface FieldGridProps {
-  fields: { key: string; label: string; hint?: string }[]
+  fields: NumberFieldDef[]
   values: Record<string, string>
   onChange: (key: string, value: string) => void
   idPrefix: string
   isReadOnly?: (key: string) => boolean
   getReadOnlyValue?: (key: string) => string
   getHint?: (key: string) => string | undefined
+}
+
+/** Official CT600 box number rendered as a compact dark badge. */
+function BoxTag({ box }: { box: string }) {
+  return (
+    <span
+      title={`CT600 box ${box}`}
+      className="bg-primary text-primary-foreground ml-1.5 inline-flex translate-y-[-1px] items-center rounded px-1.5 py-0.5 align-middle font-mono text-[10px] leading-none font-medium"
+    >
+      {box}
+    </span>
+  )
 }
 
 function FieldGrid({
@@ -319,7 +331,10 @@ function FieldGrid({
         return (
           <div key={field.key} className="grid content-start gap-1.5">
             <Label htmlFor={`${idPrefix}-${field.key}`} className="min-h-10 text-sm leading-5 font-medium">
-              {field.label}
+              <span>
+                {field.label}
+                {field.box && <BoxTag box={field.box} />}
+              </span>
             </Label>
             {readOnly ? (
               <div className="relative">
@@ -356,18 +371,6 @@ interface CtFieldRowProps {
   flags: Record<string, boolean>
   onValue: (path: string, value: string) => void
   onFlag: (path: string, checked: boolean) => void
-}
-
-/** Official CT600 box number rendered as a compact dark badge. */
-function BoxTag({ box }: { box: string }) {
-  return (
-    <span
-      title={`CT600 box ${box}`}
-      className="bg-primary text-primary-foreground ml-1.5 inline-flex translate-y-[-1px] items-center rounded px-1.5 py-0.5 align-middle font-mono text-[10px] leading-none font-medium"
-    >
-      {box}
-    </span>
-  )
 }
 
 function CtFieldRow({ field, values, flags, onValue, onFlag }: CtFieldRowProps) {
