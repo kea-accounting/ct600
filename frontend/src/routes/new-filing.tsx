@@ -433,7 +433,10 @@ export function NewFilingPage() {
   const companies = useQuery({ queryKey: ['companies'], queryFn: listCompanies })
   const queryClient = useQueryClient()
 
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(() => {
+    const s = Number.parseInt(new URLSearchParams(window.location.search).get('step') ?? '', 10)
+    return Number.isInteger(s) && s >= 0 && s < steps.length ? s : 0
+  })
 
   // Step 0 — company
   const [companyId, setCompanyId] = useState(preselected.companyId ?? '')
