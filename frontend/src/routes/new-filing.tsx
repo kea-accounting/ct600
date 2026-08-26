@@ -87,7 +87,6 @@ const steps = ['Company', 'Accounts', 'Tax return', 'Declaration', 'Review & sub
 const prefillPLKeys = [
   'turnover',
   'staff_costs',
-  'other_operating_expenses',
   'other_income',
   'tax_charge',
 ] as const
@@ -923,8 +922,12 @@ export function NewFilingPage() {
   // breakdown sum whenever any breakdown line has a value.
   const otherIncomeSum = Object.values(ibValues).reduce<number>((acc, v) => acc + (Number.parseFloat(v) || 0), 0)
   const otherIncomeLocked = Object.values(ibValues).some((v) => v.trim() !== '')
-  const expenseTotal = Object.values(expenseValues).reduce<number>((acc, v) => acc + (Number.parseFloat(v) || 0), 0)
+  const otherChargesSum = ['bank_charges', 'insurance', 'travel_subsistence', 'admin_expenses', 'sundry_expenses'].reduce<number>(
+    (acc, key) => acc + (Number.parseFloat(expenseValues[key] ?? '') || 0),
+    0,
+  )
 
+  const expenseTotal = Object.values(expenseValues).reduce<number>((acc, v) => acc + (Number.parseFloat(v) || 0), 0)
   const missingForStep: Record<number, string[]> = {
     0: [
       ...(companyId === '' ? ['choose a company'] : []),
@@ -1072,7 +1075,11 @@ export function NewFilingPage() {
             idPrefix="exp"
             onChange={(key, value) => setExpenseValues((prev) => ({ ...prev, [key]: value }))}
           />
-          <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm font-medium">
+          <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm">
+            <span className="text-muted-foreground">Other charges (calculated from the lines above)</span>
+            <span>£{otherChargesSum.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+          </div>
+          <div className="mt-2 flex items-center justify-between border-t pt-3 text-sm font-medium">
             <span>Total expenses</span>
             <span>£{expenseTotal.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
           </div>

@@ -54,7 +54,6 @@ func TestSandboxSubmission(t *testing.T) {
 	turnover := 150000.0
 	costOfSales := 45000.0
 	staffCosts := 50000.0
-	otherExpenses := 20000.0
 	dep := 5000.0
 
 	financials := &models.Financials{
@@ -62,7 +61,6 @@ func TestSandboxSubmission(t *testing.T) {
 			Turnover:               &turnover,
 			CostOfSales:            &costOfSales,
 			StaffCosts:             &staffCosts,
-			OtherOperatingExpenses: &otherExpenses,
 			Depreciation:           &dep,
 		},
 		BalanceSheet: &models.BalanceSheet{

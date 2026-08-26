@@ -20,62 +20,6 @@ func ptrBool(b bool) *bool {
 	return &b
 }
 
-func TestMapToTrialBalance(t *testing.T) {
-	t.Run("maps fully populated ProfitAndLoss", func(t *testing.T) {
-		pl := ProfitAndLoss{
-			Turnover:               ptrFloat64(100.0),
-			CostOfSales:            ptrFloat64(200.0),
-			StaffCosts:             ptrFloat64(300.0),
-			OtherOperatingExpenses: ptrFloat64(400.0),
-			Depreciation:           ptrFloat64(500.0),
-		}
-
-		tb := MapToTrialBalance(pl)
-
-		assert.Equal(t, 100.0, tb.Turnover)
-		assert.Equal(t, 200.0, tb.CostOfSales)
-		assert.Equal(t, 300.0, tb.StaffCosts)
-		assert.Equal(t, 400.0, tb.OtherOperatingExpenses)
-		assert.Equal(t, 500.0, tb.Depreciation)
-	})
-
-	t.Run("handles nil values gracefully", func(t *testing.T) {
-		pl := ProfitAndLoss{
-			Turnover: ptrFloat64(100.0),
-			// Other fields are nil
-		}
-
-		tb := MapToTrialBalance(pl)
-
-		assert.Equal(t, 100.0, tb.Turnover)
-		assert.Equal(t, 0.0, tb.CostOfSales)
-		assert.Equal(t, 0.0, tb.StaffCosts)
-		assert.Equal(t, 0.0, tb.OtherOperatingExpenses)
-		assert.Equal(t, 0.0, tb.Depreciation)
-	})
-
-	t.Run("handles completely empty ProfitAndLoss", func(t *testing.T) {
-		pl := ProfitAndLoss{}
-
-		tb := MapToTrialBalance(pl)
-
-		assert.Equal(t, 0.0, tb.Turnover)
-		assert.Equal(t, 0.0, tb.CostOfSales)
-		assert.Equal(t, 0.0, tb.StaffCosts)
-		assert.Equal(t, 0.0, tb.OtherOperatingExpenses)
-		assert.Equal(t, 0.0, tb.Depreciation)
-	})
-
-	t.Run("handles negative values", func(t *testing.T) {
-		pl := ProfitAndLoss{
-			Turnover: ptrFloat64(-150.50),
-		}
-
-		tb := MapToTrialBalance(pl)
-
-		assert.Equal(t, -150.50, tb.Turnover)
-	})
-}
 
 func TestBuildAccountsView(t *testing.T) {
 	t.Run("invalid period end returns error", func(t *testing.T) {
@@ -209,7 +153,6 @@ func TestBuildAccountsView(t *testing.T) {
 					Turnover:               ptrFloat64(1000.0),
 					OtherIncome:            ptrFloat64(100.0),
 					StaffCosts:             ptrFloat64(300.0),
-					OtherOperatingExpenses: ptrFloat64(200.0),
 					TaxCharge:              ptrFloat64(100.0),
 				},
 				BalanceSheet: &BalanceSheet{
@@ -235,7 +178,7 @@ func TestBuildAccountsView(t *testing.T) {
 
 		// P&L Checks
 		assert.Equal(t, 1000.0, view.PL.Turnover)
-		assert.Equal(t, 500.0, view.PL.ProfitForPeriod) // 1000+100-300-200-100 = 500
+		assert.Equal(t, 700.0, view.PL.ProfitForPeriod) // 1000+100-300-0-100; other charges derive from expense detail (none here)
 
 		// P&L Prior Checks
 		assert.Equal(t, 800.0, view.PLPrior.Turnover)
@@ -287,7 +230,6 @@ func TestBuildAccountsView(t *testing.T) {
 					CostOfSales:            ptrFloat64(1000.0),
 					OtherIncome:            ptrFloat64(100.0),
 					StaffCosts:             ptrFloat64(200.0),
-					OtherOperatingExpenses: ptrFloat64(500.0),
 					TaxCharge:              ptrFloat64(100.0),
 				},
 				Expenses: &ComputationsExpenses{
@@ -370,7 +312,6 @@ func TestBuildAccountsView(t *testing.T) {
 					CostOfSales:            ptrFloat64(1000.0),
 					OtherIncome:            ptrFloat64(999.0), // must be overridden by breakdown
 					StaffCosts:             ptrFloat64(200.0),
-					OtherOperatingExpenses: ptrFloat64(500.0),
 					TaxCharge:              ptrFloat64(100.0),
 				},
 				IncomeBreakdown: &IncomeBreakdown{
@@ -399,7 +340,6 @@ func TestBuildAccountsView(t *testing.T) {
 					CostOfSales:            ptrFloat64(1000.0),
 					OtherIncome:            ptrFloat64(150.0),
 					StaffCosts:             ptrFloat64(200.0),
-					OtherOperatingExpenses: ptrFloat64(500.0),
 					TaxCharge:              ptrFloat64(100.0),
 				},
 			},
@@ -419,7 +359,6 @@ func TestBuildAccountsView(t *testing.T) {
 					Turnover:               ptrFloat64(5000.0),
 					CostOfSales:            ptrFloat64(1000.0),
 					StaffCosts:             ptrFloat64(200.0),
-					OtherOperatingExpenses: ptrFloat64(500.0),
 					TaxCharge:              ptrFloat64(100.0),
 				},
 				IncomeBreakdown: &IncomeBreakdown{
@@ -434,7 +373,7 @@ func TestBuildAccountsView(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, 400.0, view.PL.OtherIncome)        // 250 + 120 + 30
-		assert.Equal(t, 3700.0, view.Comp.ProfitBeforeTax) // 5000 + 400 - 1000 - 200 - 500
+		assert.Equal(t, 4200.0, view.Comp.ProfitBeforeTax) // 5000 + 400 - 1000 - 200; no expense detail, so other charges are 0
 	})
 
 	t.Run("carries income breakdown into CT600 boxes when unset", func(t *testing.T) {
@@ -518,7 +457,6 @@ func TestBuildAccountsView(t *testing.T) {
 					Turnover:               ptrFloat64(135506.0),
 					CostOfSales:            ptrFloat64(0.0),
 					StaffCosts:             ptrFloat64(30909.0),
-					OtherOperatingExpenses: ptrFloat64(1521.0),
 					OtherIncome:            ptrFloat64(3254.0),
 				},
 				Expenses: &ComputationsExpenses{
@@ -540,15 +478,16 @@ func TestBuildAccountsView(t *testing.T) {
 		assert.Equal(t, 32431.0, view.Comp.TotalExpenses)
 	})
 
-	t.Run("P&L summary fields still drive profit when no expense detail", func(t *testing.T) {
+	t.Run("no expense detail means zero other charges", func(t *testing.T) {
+		// There is no separate "other operating expenses" input: without the
+		// breakdown the computation simply carries no other charges.
 		req := AccountsRequest{
 			Period: Period{Start: "2024-12-01", End: "2025-11-30"},
 			Financials: &Financials{
 				ProfitAndLoss: &ProfitAndLoss{
-					Turnover:               ptrFloat64(135506.0),
-					StaffCosts:             ptrFloat64(30909.0),
-					OtherOperatingExpenses: ptrFloat64(1521.0),
-					OtherIncome:            ptrFloat64(3254.0),
+					Turnover:    ptrFloat64(135506.0),
+					StaffCosts:  ptrFloat64(30909.0),
+					OtherIncome: ptrFloat64(3254.0),
 				},
 			},
 		}
@@ -556,7 +495,8 @@ func TestBuildAccountsView(t *testing.T) {
 		view, err := BuildAccountsView(req)
 		require.NoError(t, err)
 
-		assert.Equal(t, 106330.0, view.Comp.ProfitBeforeTax)
+		assert.Equal(t, 107851.0, view.Comp.ProfitBeforeTax) // 135506 + 3254 - 30909
+		assert.Equal(t, 0.0, view.PL.OtherOperatingExpenses)
 	})
 }
 

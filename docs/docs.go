@@ -1916,9 +1916,6 @@ const docTemplate = `{
                 "other_income": {
                     "type": "number"
                 },
-                "other_operating_expenses": {
-                    "type": "number"
-                },
                 "staff_costs": {
                     "type": "number"
                 },

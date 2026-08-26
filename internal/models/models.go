@@ -66,13 +66,12 @@ type Address struct {
 }
 
 type ProfitAndLoss struct {
-	Turnover               *float64 `json:"turnover,omitempty"`
-	CostOfSales            *float64 `json:"cost_of_sales,omitempty"`
-	StaffCosts             *float64 `json:"staff_costs,omitempty"`
-	Depreciation           *float64 `json:"depreciation,omitempty"`
-	OtherOperatingExpenses *float64 `json:"other_operating_expenses,omitempty"`
-	OtherIncome            *float64 `json:"other_income,omitempty"`
-	TaxCharge              *float64 `json:"tax_charge,omitempty"`
+	Turnover     *float64 `json:"turnover,omitempty"`
+	CostOfSales  *float64 `json:"cost_of_sales,omitempty"`
+	StaffCosts   *float64 `json:"staff_costs,omitempty"`
+	Depreciation *float64 `json:"depreciation,omitempty"`
+	OtherIncome  *float64 `json:"other_income,omitempty"`
+	TaxCharge    *float64 `json:"tax_charge,omitempty"`
 }
 
 type TaxAdjustments struct {

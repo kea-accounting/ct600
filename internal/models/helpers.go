@@ -5,14 +5,6 @@ import (
 	"time"
 )
 
-// Extended TrialBalance mapping for the service layer
-type TrialBalance struct {
-	Turnover               float64
-	CostOfSales            float64
-	StaffCosts             float64
-	OtherOperatingExpenses float64
-	Depreciation           float64
-}
 
 func derefFloat(f *float64) float64 {
 	if f == nil {
@@ -28,16 +20,6 @@ func derefInt(i *int) int {
 	return *i
 }
 
-// Map helpers
-func MapToTrialBalance(p ProfitAndLoss) TrialBalance {
-	return TrialBalance{
-		Turnover:               derefFloat(p.Turnover),
-		CostOfSales:            derefFloat(p.CostOfSales),
-		StaffCosts:             derefFloat(p.StaffCosts),
-		OtherOperatingExpenses: derefFloat(p.OtherOperatingExpenses),
-		Depreciation:           derefFloat(p.Depreciation),
-	}
-}
 
 // applyIncomeBreakdown carries financials.income_breakdown values into the
 // CT600 boxes they feed (only when the user has not set those boxes directly)
@@ -202,7 +184,13 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 			pl.OtherIncome = incomeBreakdownTotal(req.Financials.IncomeBreakdown)
 		}
 		pl.StaffCosts = derefFloat(p.StaffCosts)
-		pl.OtherOperatingExpenses = derefFloat(p.OtherOperatingExpenses)
+		// Accounts "Other charges" is the sum of the explicit expense
+		// breakdown boxes — there is no separate input for it.
+		if e := req.Financials.Expenses; e != nil {
+			pl.OtherOperatingExpenses = derefFloat(e.BankCharges) + derefFloat(e.Insurance) +
+				derefFloat(e.TravelSubsistence) + derefFloat(e.AdminExpenses) +
+				derefFloat(e.SundryExpenses)
+		}
 		pl.TaxCharge = derefFloat(p.TaxCharge)
 		pl.ProfitForPeriod = pl.Turnover + pl.OtherIncome - pl.StaffCosts - pl.OtherOperatingExpenses - pl.TaxCharge
 	}
@@ -372,7 +360,9 @@ func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsVi
 		if staffDetail != nil {
 			staffCosts = *staffDetail
 		}
-		otherOperatingExpenses := derefFloat(pl.OtherOperatingExpenses)
+		// There is no separate "other operating expenses" input any more;
+		// the figure is always the expense-detail sum (0 when absent).
+		otherOperatingExpenses := 0.0
 		if otherDetail != nil {
 			otherOperatingExpenses = *otherDetail
 		}

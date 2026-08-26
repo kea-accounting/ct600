@@ -60,7 +60,9 @@ type WebCT600Request = CT600Request & {
 
 `CT600Request`: `{company_number, utr, period: {start, end}, credentials: {government_gateway_id, government_gateway_password}, declarant?: {name, status}, dry_run?, first_year?, accounts_type?, financials?, ct600?}`.
 
-`financials.expenses?`: `{directors_pension?, directors_remuneration?, bank_charges?, insurance?, travel_subsistence?, admin_expenses?, sundry_expenses?}` (all number). Explicit expense breakdown rendered in the computations section of the accounts; `total_expenses` is computed as their sum. Not derived from `profit_and_loss.staff_costs`, `other_operating_expenses`, or property income.
+`financials.profit_and_loss?`: `{turnover?, cost_of_sales?, staff_costs?, depreciation?, other_income?, tax_charge?, profit_for_period?}` (all number). There is **no** `other_operating_expenses` input: accounts "Other charges" and the tax computation derive it by summing `financials.expenses`.
+
+`financials.expenses?`: `{directors_pension?, directors_remuneration?, bank_charges?, insurance?, travel_subsistence?, admin_expenses?, sundry_expenses?}` (all number). Explicit expense breakdown rendered in the computations section of the accounts; `total_expenses` is computed as their sum. Not derived from `profit_and_loss.staff_costs` or property income.
 
 **Validation (hard block).** Every request runs `ValidateCT600` before rendering. Failures return 400:
 

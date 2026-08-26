@@ -39,7 +39,6 @@ func main() {
 	turnover := 150000.0
 	costOfSales := 45000.0
 	staffCosts := 50000.0
-	otherExpenses := 20000.0
 	dep := 5000.0
 
 	financials := &models.Financials{
@@ -47,7 +46,6 @@ func main() {
 			Turnover:               &turnover,
 			CostOfSales:            &costOfSales,
 			StaffCosts:             &staffCosts,
-			OtherOperatingExpenses: &otherExpenses,
 			Depreciation:           &dep,
 		},
 		Expenses: &models.ComputationsExpenses{
