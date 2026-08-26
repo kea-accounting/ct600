@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -10,9 +10,9 @@ import {
   PrinterIcon,
   SendIcon,
   ShieldAlertIcon,
-} from 'lucide-react'
-import { toast } from 'sonner'
-import { useEffect, useRef, useState } from 'react'
+} from "lucide-react";
+import { toast } from "sonner";
+import { useEffect, useRef, useState } from "react";
 
 import {
   ApiError,
@@ -23,8 +23,8 @@ import {
   previewFiling,
   saveFilingDraft,
   submitFiling,
-} from '@/lib/api'
-import { buildFraudHeaders } from '@/lib/fraud-headers'
+} from "@/lib/api";
+import { buildFraudHeaders } from "@/lib/fraud-headers";
 import {
   balanceSheetFields,
   declarantStatuses,
@@ -32,13 +32,13 @@ import {
   incomeBreakdownFields,
   profitAndLossFields,
   type NumberFieldDef,
-} from '@/lib/financials'
+} from "@/lib/financials";
 import {
   buildCt600,
   ctSections,
   supplementaryPages,
   type CtField,
-} from '@/lib/ct600-form'
+} from "@/lib/ct600-form";
 import type {
   BalanceSheet,
   Environment,
@@ -49,8 +49,8 @@ import type {
   PriorYear,
   ProfitAndLoss,
   WebCT600Request,
-} from '@/lib/types'
-import { SandboxBanner } from '@/components/sandbox-banner'
+} from "@/lib/types";
+import { SandboxBanner } from "@/components/sandbox-banner";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -59,98 +59,106 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+} from "@/components/ui/alert-dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select'
-import { cn } from '@/lib/utils'
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
-const steps = ['Company', 'Accounts', 'Tax return', 'Declaration', 'Review & submit'] as const
+const steps = [
+  "Company",
+  "Accounts",
+  "Tax return",
+  "Declaration",
+  "Review & submit",
+] as const;
 
-const prefillPLKeys = [
-  'turnover',
-  'staff_costs',
-  'tax_charge',
-] as const
+const prefillPLKeys = ["turnover", "staff_costs", "tax_charge"] as const;
 const prefillBSKeys = [
-  'fixed_assets',
-  'current_assets',
-  'creditors_within_one_year',
-  'creditors_after_one_year',
-  'share_capital',
-  'members_capital',
-  'profit_and_loss_account',
-] as const
+  "fixed_assets",
+  "current_assets",
+  "creditors_within_one_year",
+  "creditors_after_one_year",
+  "share_capital",
+  "members_capital",
+  "profit_and_loss_account",
+] as const;
 
 // Manual prior-year entry (fallback when Companies House prefill is absent).
 // Keys match models.PriorYear under financials.balance_sheet.prior_year.
 const priorBalanceSheetKeys = [
-  'fixed_assets',
-  'current_assets',
-  'creditors_within_one_year',
-  'creditors_after_one_year',
-  'share_capital',
-  'members_capital',
-  'profit_and_loss_account',
-] as const
+  "fixed_assets",
+  "current_assets",
+  "creditors_within_one_year",
+  "creditors_after_one_year",
+  "share_capital",
+  "members_capital",
+  "profit_and_loss_account",
+] as const;
 
 const priorProfitAndLossFields: NumberFieldDef[] = [
-  { key: 'turnover', label: 'Turnover' },
-  { key: 'staff_costs', label: 'Staff costs' },
-  { key: 'other_operating_expenses', label: 'Other operating expenses' },
-  { key: 'other_income', label: 'Other income' },
-  { key: 'tax_charge', label: 'Tax charge' },
-]
+  { key: "turnover", label: "Turnover" },
+  { key: "staff_costs", label: "Staff costs" },
+  { key: "other_operating_expenses", label: "Other operating expenses" },
+  { key: "other_income", label: "Other income" },
+  { key: "tax_charge", label: "Tax charge" },
+];
 const priorProfitAndLossKeys = [
-  'turnover',
-  'staff_costs',
-  'other_operating_expenses',
-  'other_income',
-  'tax_charge',
-] as const
+  "turnover",
+  "staff_costs",
+  "other_operating_expenses",
+  "other_income",
+  "tax_charge",
+] as const;
 
-const MICRO_ENTITY_TURNOVER_LIMIT = 632000
-const MICRO_ENTITY_BALANCE_SHEET_LIMIT = 316000
+const MICRO_ENTITY_TURNOVER_LIMIT = 632000;
+const MICRO_ENTITY_BALANCE_SHEET_LIMIT = 316000;
 
 function toNumber(value: string): number | undefined {
-  const trimmed = value.trim()
-  if (trimmed === '') return undefined
-  const parsed = Number(trimmed)
-  return Number.isFinite(parsed) ? parsed : undefined
+  const trimmed = value.trim();
+  if (trimmed === "") return undefined;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : undefined;
 }
 
 /** Reads a dot-separated path (e.g. "income.income_tax_deducted") off a nested object. */
 function readPath(obj: unknown, path: string): unknown {
-  let node: unknown = obj
-  for (const segment of path.split('.')) {
-    if (node === null || typeof node !== 'object') return undefined
-    node = (node as Record<string, unknown>)[segment]
+  let node: unknown = obj;
+  for (const segment of path.split(".")) {
+    if (node === null || typeof node !== "object") return undefined;
+    node = (node as Record<string, unknown>)[segment];
   }
-  return node
+  return node;
 }
 
 function decodeBase64(base64: string): string {
-  const binary = atob(base64)
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
-  return new TextDecoder().decode(bytes)
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
 }
 
 function applyPriorYearPrefill(
@@ -158,66 +166,66 @@ function applyPriorYearPrefill(
   priorYear: PriorYear | undefined,
   keys: readonly string[],
 ): Record<string, string> {
-  if (!priorYear) return existing
-  const source = priorYear as Record<string, number | null | undefined>
-  const next = { ...existing }
+  if (!priorYear) return existing;
+  const source = priorYear as Record<string, number | null | undefined>;
+  const next = { ...existing };
   for (const key of keys) {
-    if ((next[key] ?? '').trim() !== '') continue
-    const value = source[key]
-    if (value == null) continue
-    next[key] = String(value)
+    if ((next[key] ?? "").trim() !== "") continue;
+    const value = source[key];
+    if (value == null) continue;
+    next[key] = String(value);
   }
-  return next
+  return next;
 }
 
 /** DOM id of the input a server issue points at (server field paths mirror these ids). */
 const explicitIssueTargets: Record<string, string> = {
-  company_number: 'wizard-company',
-  utr: 'wizard-utr',
-  'period.start': 'period-start',
-  'period.end': 'period-end',
-  'declarant.name': 'declarant-name',
-  'declarant.status': 'declarant-status',
-  'credentials.government_gateway_id': 'gw-id',
-  'credentials.government_gateway_password': 'gw-password',
-}
+  company_number: "wizard-company",
+  utr: "wizard-utr",
+  "period.start": "period-start",
+  "period.end": "period-end",
+  "declarant.name": "declarant-name",
+  "declarant.status": "declarant-status",
+  "credentials.government_gateway_id": "gw-id",
+  "credentials.government_gateway_password": "gw-password",
+};
 
 function domIdForField(field: string): string | undefined {
-  const explicit = explicitIssueTargets[field]
-  if (explicit) return explicit
-  if (field.startsWith('financials.profit_and_loss.')) {
-    return `pl-${field.slice('financials.profit_and_loss.'.length)}`
+  const explicit = explicitIssueTargets[field];
+  if (explicit) return explicit;
+  if (field.startsWith("financials.profit_and_loss.")) {
+    return `pl-${field.slice("financials.profit_and_loss.".length)}`;
   }
-  if (field.startsWith('financials.expenses.')) {
-    return `exp-${field.slice('financials.expenses.'.length)}`
+  if (field.startsWith("financials.expenses.")) {
+    return `exp-${field.slice("financials.expenses.".length)}`;
   }
-  if (field.startsWith('financials.income_breakdown.')) {
-    return `ib-${field.slice('financials.income_breakdown.'.length)}`
+  if (field.startsWith("financials.income_breakdown.")) {
+    return `ib-${field.slice("financials.income_breakdown.".length)}`;
   }
-  if (field === 'financials.balance_sheet') return 'bs-fixed_assets'
-  if (field.startsWith('financials.balance_sheet.')) {
-    return `bs-${field.slice('financials.balance_sheet.'.length)}`
+  if (field === "financials.balance_sheet") return "bs-fixed_assets";
+  if (field.startsWith("financials.balance_sheet.")) {
+    return `bs-${field.slice("financials.balance_sheet.".length)}`;
   }
-  if (field.startsWith('ct600.')) return `ct600-${field.slice('ct600.'.length)}`
-  return undefined
+  if (field.startsWith("ct600."))
+    return `ct600-${field.slice("ct600.".length)}`;
+  return undefined;
 }
 
 function stepForField(field: string): number {
   if (
-    field === 'company_number' ||
-    field === 'utr' ||
-    field === 'period.start' ||
-    field === 'period.end'
-
+    field === "company_number" ||
+    field === "utr" ||
+    field === "period.start" ||
+    field === "period.end"
   ) {
-    return 0
+    return 0;
   }
-  if (field.startsWith('financials.')) return 1
-  if (field.startsWith('declarant.')) return 2
-  if (field.startsWith('ct600.declaration')) return 3
-  if (field.startsWith('credentials.')) return 4
-  if (field.startsWith('ct600.')) return 2
-  return 4
+  if (field.startsWith("financials.")) return 1;
+  if (field.startsWith("declarant.")) return 2;
+  if (field.startsWith("ct600.declaration")) return 3;
+  if (field.startsWith("credentials.")) return 4;
+  if (field.startsWith("ct600.")) return 2;
+  return 4;
 }
 
 /** Currency input with a £ prefix so amounts read as money, not plain numbers. */
@@ -226,9 +234,9 @@ function MoneyInput({
   value,
   onChange,
 }: {
-  id: string
-  value: string
-  onChange: (value: string) => void
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
 }) {
   return (
     <div className="relative">
@@ -246,26 +254,32 @@ function MoneyInput({
         onChange={(e) => onChange(e.target.value)}
       />
     </div>
-  )
+  );
 }
 
 /** Read-only derived figure (e.g. box 220 = 210 − 215), recomputed live. */
-function CalcDisplay({ field, values }: { field: CtField; values: Record<string, string> }) {
+function CalcDisplay({
+  field,
+  values,
+}: {
+  field: CtField;
+  values: Record<string, string>;
+}) {
   const toNum = (v: string | undefined) => {
-    const t = (v ?? '').trim()
-    if (t === '') return undefined
-    const n = Number(t)
-    return Number.isFinite(n) ? n : undefined
-  }
-  const left = toNum(values[field.calc?.left ?? ''])
-  const right = toNum(values[field.calc?.right ?? ''])
+    const t = (v ?? "").trim();
+    if (t === "") return undefined;
+    const n = Number(t);
+    return Number.isFinite(n) ? n : undefined;
+  };
+  const left = toNum(values[field.calc?.left ?? ""]);
+  const right = toNum(values[field.calc?.right ?? ""]);
   const computed =
     left === undefined && right === undefined
-      ? ''
-      : ((left ?? 0) - (right ?? 0)).toLocaleString('en-GB', {
+      ? ""
+      : ((left ?? 0) - (right ?? 0)).toLocaleString("en-GB", {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
-        })
+        });
   return (
     <div className="relative">
       <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm">
@@ -280,17 +294,17 @@ function CalcDisplay({ field, values }: { field: CtField; values: Record<string,
         placeholder="0.00"
       />
     </div>
-  )
+  );
 }
 
 interface FieldGridProps {
-  fields: NumberFieldDef[]
-  values: Record<string, string>
-  onChange: (key: string, value: string) => void
-  idPrefix: string
-  isReadOnly?: (key: string) => boolean
-  getReadOnlyValue?: (key: string) => string
-  getHint?: (key: string) => string | undefined
+  fields: NumberFieldDef[];
+  values: Record<string, string>;
+  onChange: (key: string, value: string) => void;
+  idPrefix: string;
+  isReadOnly?: (key: string) => boolean;
+  getReadOnlyValue?: (key: string) => string;
+  getHint?: (key: string) => string | undefined;
 }
 
 /** Official CT600 box number rendered as a compact dark badge. */
@@ -302,7 +316,7 @@ function BoxTag({ box }: { box: string }) {
     >
       {box}
     </span>
-  )
+  );
 }
 
 function FieldGrid({
@@ -317,18 +331,21 @@ function FieldGrid({
   return (
     <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
       {fields.map((field) => {
-        const readOnly = isReadOnly ? isReadOnly(field.key) : false
+        const readOnly = isReadOnly ? isReadOnly(field.key) : false;
         const value =
           readOnly && getReadOnlyValue
             ? getReadOnlyValue(field.key)
-            : (values[field.key] ?? '')
+            : (values[field.key] ?? "");
         const hint =
           (readOnly && getHint ? getHint(field.key) : undefined) ??
           field.hint ??
-          ''
+          "";
         return (
           <div key={field.key} className="grid content-start gap-1.5">
-            <Label htmlFor={`${idPrefix}-${field.key}`} className="min-h-10 text-sm leading-5 font-medium">
+            <Label
+              htmlFor={`${idPrefix}-${field.key}`}
+              className="min-h-10 text-sm leading-5 font-medium"
+            >
               <span>
                 {field.label}
                 {field.box && <BoxTag box={field.box} />}
@@ -357,25 +374,31 @@ function FieldGrid({
             )}
             <p className="text-muted-foreground min-h-4 text-xs">{hint}</p>
           </div>
-        )
+        );
       })}
     </div>
-  )
+  );
 }
 
 interface CtFieldRowProps {
-  field: CtField
-  values: Record<string, string>
-  flags: Record<string, boolean>
-  onValue: (path: string, value: string) => void
-  onFlag: (path: string, checked: boolean) => void
+  field: CtField;
+  values: Record<string, string>;
+  flags: Record<string, boolean>;
+  onValue: (path: string, value: string) => void;
+  onFlag: (path: string, checked: boolean) => void;
 }
 
-function CtFieldRow({ field, values, flags, onValue, onFlag }: CtFieldRowProps) {
-  const id = `ct600-${field.path}`
-  const boxTag = field.box ? <BoxTag box={field.box} /> : null
+function CtFieldRow({
+  field,
+  values,
+  flags,
+  onValue,
+  onFlag,
+}: CtFieldRowProps) {
+  const id = `ct600-${field.path}`;
+  const boxTag = field.box ? <BoxTag box={field.box} /> : null;
 
-  if (field.type === 'bool') {
+  if (field.type === "bool") {
     return (
       <label
         htmlFor={id}
@@ -393,7 +416,7 @@ function CtFieldRow({ field, values, flags, onValue, onFlag }: CtFieldRowProps) 
           {boxTag}
         </span>
       </label>
-    )
+    );
   }
 
   return (
@@ -404,103 +427,126 @@ function CtFieldRow({ field, values, flags, onValue, onFlag }: CtFieldRowProps) 
           {boxTag}
         </span>
       </Label>
-      {field.type === 'calc' && field.calc ? (
+      {field.type === "calc" && field.calc ? (
         <CalcDisplay field={field} values={values} />
-      ) : field.type === 'number' ? (
+      ) : field.type === "number" ? (
         <MoneyInput
           id={id}
-          value={values[field.path] ?? ''}
+          value={values[field.path] ?? ""}
           onChange={(value) => onValue(field.path, value)}
         />
       ) : (
         <Input
           id={id}
-          type={field.type === 'date' ? 'date' : 'text'}
-          placeholder={field.type === 'date' ? undefined : ''}
-          value={values[field.path] ?? ''}
+          type={field.type === "date" ? "date" : "text"}
+          placeholder={field.type === "date" ? undefined : ""}
+          value={values[field.path] ?? ""}
           onChange={(e) => onValue(field.path, e.target.value)}
         />
       )}
-      <p className="text-muted-foreground min-h-4 text-xs">{field.hint ?? ''}</p>
+      <p className="text-muted-foreground min-h-4 text-xs">
+        {field.hint ?? ""}
+      </p>
     </div>
-  )
+  );
 }
 
 export function NewFilingPage() {
-  const navigate = useNavigate()
-  const preselected = useSearch({ strict: false }) as { companyId?: string; draft?: string }
-  const draftIdFromUrl = preselected.draft ?? null
+  const navigate = useNavigate();
+  const preselected = useSearch({ strict: false }) as {
+    companyId?: string;
+    draft?: string;
+  };
+  const draftIdFromUrl = preselected.draft ?? null;
 
-  const companies = useQuery({ queryKey: ['companies'], queryFn: listCompanies })
-  const queryClient = useQueryClient()
+  const companies = useQuery({
+    queryKey: ["companies"],
+    queryFn: listCompanies,
+  });
+  const queryClient = useQueryClient();
 
   const [step, setStep] = useState(() => {
-    const s = Number.parseInt(new URLSearchParams(window.location.search).get('step') ?? '', 10)
-    return Number.isInteger(s) && s >= 0 && s < steps.length ? s : 0
-  })
+    const s = Number.parseInt(
+      new URLSearchParams(window.location.search).get("step") ?? "",
+      10,
+    );
+    return Number.isInteger(s) && s >= 0 && s < steps.length ? s : 0;
+  });
 
   // Step 0 — company
-  const [companyId, setCompanyId] = useState(preselected.companyId ?? '')
-  const [utr, setUtr] = useState('')
-  const [periodStart, setPeriodStart] = useState('')
-  const [periodEnd, setPeriodEnd] = useState('')
+  const [companyId, setCompanyId] = useState(preselected.companyId ?? "");
+  const [utr, setUtr] = useState("");
+  const [periodStart, setPeriodStart] = useState("");
+  const [periodEnd, setPeriodEnd] = useState("");
 
   // Step 1 — accounts figures (raw strings; empty = omitted)
-  const [plValues, setPlValues] = useState<Record<string, string>>({})
-  const [expenseValues, setExpenseValues] = useState<Record<string, string>>({})
-  const [ibValues, setIbValues] = useState<Record<string, string>>({})
-  const [bsValues, setBsValues] = useState<Record<string, string>>({})
-  const [priorBsValues, setPriorBsValues] = useState<Record<string, string>>({})
-  const [priorPlValues, setPriorPlValues] = useState<Record<string, string>>({})
-  const [averageEmployees, setAverageEmployees] = useState('')
+  const [plValues, setPlValues] = useState<Record<string, string>>({});
+  const [expenseValues, setExpenseValues] = useState<Record<string, string>>(
+    {},
+  );
+  const [ibValues, setIbValues] = useState<Record<string, string>>({});
+  const [bsValues, setBsValues] = useState<Record<string, string>>({});
+  const [priorBsValues, setPriorBsValues] = useState<Record<string, string>>(
+    {},
+  );
+  const [priorPlValues, setPriorPlValues] = useState<Record<string, string>>(
+    {},
+  );
+  const [averageEmployees, setAverageEmployees] = useState("");
 
   // Step 2 — CT600 form data (flat stores keyed by field path)
-  const [ctValues, setCtValues] = useState<Record<string, string>>({})
-  const [ctFlags, setCtFlags] = useState<Record<string, boolean>>({})
+  const [ctValues, setCtValues] = useState<Record<string, string>>({});
+  const [ctFlags, setCtFlags] = useState<Record<string, boolean>>({});
 
   // Step 3 — declaration
-  const [declarantName, setDeclarantName] = useState('')
-  const [declarantStatus, setDeclarantStatus] = useState('')
-  const todayIso = new Date().toISOString().slice(0, 10)
-  const [declarationDate, setDeclarationDate] = useState(todayIso)
+  const [declarantName, setDeclarantName] = useState("");
+  const [declarantStatus, setDeclarantStatus] = useState("");
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [declarationDate, setDeclarationDate] = useState(todayIso);
 
   // Server-side draft: set once progress has been saved, reused for updates.
-  const [draftId, setDraftId] = useState<string | null>(draftIdFromUrl)
-  const [hydratedDraftId, setHydratedDraftId] = useState<string | null>(null)
+  const [draftId, setDraftId] = useState<string | null>(draftIdFromUrl);
+  const [hydratedDraftId, setHydratedDraftId] = useState<string | null>(null);
 
   // Step 4 — review & submit
-  const [environment, setEnvironment] = useState<Environment>('sandbox')
-  const [liveConfirmed, setLiveConfirmed] = useState(false)
-  const [liveDialogOpen, setLiveDialogOpen] = useState(false)
-  const [liveTyped, setLiveTyped] = useState('')
-  const [gatewayId, setGatewayId] = useState('')
-  const [gatewayPassword, setGatewayPassword] = useState('')
+  const [environment, setEnvironment] = useState<Environment>("sandbox");
+  const [liveConfirmed, setLiveConfirmed] = useState(false);
+  const [liveDialogOpen, setLiveDialogOpen] = useState(false);
+  const [liveTyped, setLiveTyped] = useState("");
+  const [gatewayId, setGatewayId] = useState("");
+  const [gatewayPassword, setGatewayPassword] = useState("");
 
   // Preview / validation state. The filing document is strict XHTML
   // (self-closing tags) and only lays out correctly when parsed as
   // application/xhtml+xml, so the preview is served from a typed blob URL;
   // if the document fails XML parsing we fall back to an HTML srcDoc.
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const [previewHtml, setPreviewHtml] = useState<string | null>(null)
-  const [previewOpen, setPreviewOpen] = useState(false)
-  const previewFrameRef = useRef<HTMLIFrameElement | null>(null)
-  const [issues, setIssues] = useState<FieldIssue[]>([])
-  const [warnings, setWarnings] = useState<FieldIssue[]>([])
-  const [validatedSignature, setValidatedSignature] = useState<string | null>(null)
-  const pendingSignature = useRef<string | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const [issues, setIssues] = useState<FieldIssue[]>([]);
+  const [warnings, setWarnings] = useState<FieldIssue[]>([]);
+  const [validatedSignature, setValidatedSignature] = useState<string | null>(
+    null,
+  );
+  const pendingSignature = useRef<string | null>(null);
 
-  const selectedCompany = companies.data?.find((c) => c.id === companyId)
-  const [prefillAppliedForCompany, setPrefillAppliedForCompany] = useState<string | null>(null)
+  const selectedCompany = companies.data?.find((c) => c.id === companyId);
+  const [prefillAppliedForCompany, setPrefillAppliedForCompany] = useState<
+    string | null
+  >(null);
 
   const prefill = useQuery({
-    queryKey: ['company-prefill', selectedCompany?.company_number],
+    queryKey: ["company-prefill", selectedCompany?.company_number],
     queryFn: async () => {
-      const companyNumber = selectedCompany!.company_number
-      console.info(`[prefill] fetching Companies House data for ${companyNumber}`)
+      const companyNumber = selectedCompany!.company_number;
+      console.info(
+        `[prefill] fetching Companies House data for ${companyNumber}`,
+      );
       try {
-        const data = await prefillCompany(companyNumber)
+        const data = await prefillCompany(companyNumber);
         console.info(
-          '[prefill] response',
+          "[prefill] response",
           JSON.stringify({
             company_name: data.company_name,
             has_address: data.address != null,
@@ -508,200 +554,238 @@ export function NewFilingPage() {
             period: data.period ?? null,
             prior_year: data.prior_year ?? null,
           }),
-        )
-        return data
+        );
+        return data;
       } catch (error) {
-        console.error('[prefill] request failed', error)
-        throw error
+        console.error("[prefill] request failed", error);
+        throw error;
       }
     },
     enabled: Boolean(selectedCompany?.company_number),
     staleTime: 5 * 60 * 1000,
     retry: 1,
-  })
+  });
 
   // UTR is prefilled from the company record: if the user hasn't typed
   // anything, fall back to the company's UTR (covers the ?companyId= deep
   // link once the companies list loads).
-  const displayUtr = utr.trim() !== '' ? utr : (selectedCompany?.utr ?? '')
+  const displayUtr = utr.trim() !== "" ? utr : (selectedCompany?.utr ?? "");
 
   const handleCompanyChange = (id: string) => {
-    setCompanyId(id)
+    setCompanyId(id);
     // Drop any manual override so the newly selected company's UTR prefill wins.
-    setUtr('')
-  }
+    setUtr("");
+  };
 
   useEffect(() => {
-    const companyNumber = selectedCompany?.company_number
-    if (!companyNumber) return
-    if (!prefill.data) return
-    if (prefillAppliedForCompany === companyNumber) return
+    const companyNumber = selectedCompany?.company_number;
+    if (!companyNumber) return;
+    if (!prefill.data) return;
+    if (prefillAppliedForCompany === companyNumber) return;
 
     const periodApplied =
-      periodStart === '' &&
-      periodEnd === '' &&
+      periodStart === "" &&
+      periodEnd === "" &&
       Boolean(prefill.data.period?.start) &&
-      Boolean(prefill.data.period?.end)
+      Boolean(prefill.data.period?.end);
     if (periodApplied) {
-      setPeriodStart(prefill.data.period!.start)
-      setPeriodEnd(prefill.data.period!.end)
+      setPeriodStart(prefill.data.period!.start);
+      setPeriodEnd(prefill.data.period!.end);
     }
 
-    const plPrefilled = applyPriorYearPrefill(plValues, prefill.data.prior_year, prefillPLKeys)
-    const bsPrefilled = applyPriorYearPrefill(bsValues, prefill.data.prior_year, prefillBSKeys)
-    setPlValues(plPrefilled)
-    setBsValues(bsPrefilled)
-    setPrefillAppliedForCompany(companyNumber)
-  }, [periodEnd, periodStart, plValues, bsValues, prefill.data, prefillAppliedForCompany, selectedCompany?.company_number])
+    const plPrefilled = applyPriorYearPrefill(
+      plValues,
+      prefill.data.prior_year,
+      prefillPLKeys,
+    );
+    const bsPrefilled = applyPriorYearPrefill(
+      bsValues,
+      prefill.data.prior_year,
+      prefillBSKeys,
+    );
+    setPlValues(plPrefilled);
+    setBsValues(bsPrefilled);
+    setPrefillAppliedForCompany(companyNumber);
+  }, [
+    periodEnd,
+    periodStart,
+    plValues,
+    bsValues,
+    prefill.data,
+    prefillAppliedForCompany,
+    selectedCompany?.company_number,
+  ]);
 
   // Resume a draft: load its snapshot once and pour it into the wizard state.
   const draftQuery = useQuery({
-    queryKey: ['filings', draftIdFromUrl],
+    queryKey: ["filings", draftIdFromUrl],
     queryFn: () => getFiling(draftIdFromUrl!),
     enabled: draftIdFromUrl !== null,
     staleTime: Infinity,
     retry: false,
-  })
+  });
 
   useEffect(() => {
-    const filing = draftQuery.data
-    if (!filing || filing.status !== 'DRAFT' || !filing.draft_data) return
-    if (hydratedDraftId === filing.filing_id) return
-    setHydratedDraftId(filing.filing_id)
+    const filing = draftQuery.data;
+    if (!filing || filing.status !== "DRAFT" || !filing.draft_data) return;
+    if (hydratedDraftId === filing.filing_id) return;
+    setHydratedDraftId(filing.filing_id);
 
-    const d = filing.draft_data
-    setCompanyId(d.company_id ?? '')
-    if (d.utr) setUtr(d.utr)
-    setPeriodStart(d.period?.start ?? '')
-    setPeriodEnd(d.period?.end ?? '')
+    const d = filing.draft_data;
+    setCompanyId(d.company_id ?? "");
+    if (d.utr) setUtr(d.utr);
+    setPeriodStart(d.period?.start ?? "");
+    setPeriodEnd(d.period?.end ?? "");
 
-    const financials = d.financials ?? {}
-    const pl = (financials.profit_and_loss ?? {}) as Record<string, unknown>
-    const nextPl: Record<string, string> = {}
+    const financials = d.financials ?? {};
+    const pl = (financials.profit_and_loss ?? {}) as Record<string, unknown>;
+    const nextPl: Record<string, string> = {};
     for (const field of profitAndLossFields) {
-      if (pl[field.key] !== undefined && pl[field.key] !== null) nextPl[field.key] = String(pl[field.key])
+      if (pl[field.key] !== undefined && pl[field.key] !== null)
+        nextPl[field.key] = String(pl[field.key]);
     }
-    setPlValues(nextPl)
-    const expenses = (financials.expenses ?? {}) as Record<string, unknown>
-    const nextExpenses: Record<string, string> = {}
+    setPlValues(nextPl);
+    const expenses = (financials.expenses ?? {}) as Record<string, unknown>;
+    const nextExpenses: Record<string, string> = {};
     for (const field of expenseBreakdownFields) {
       if (expenses[field.key] !== undefined && expenses[field.key] !== null) {
-        nextExpenses[field.key] = String(expenses[field.key])
+        nextExpenses[field.key] = String(expenses[field.key]);
       }
     }
-    setExpenseValues(nextExpenses)
+    setExpenseValues(nextExpenses);
 
-    const income = (financials.income_breakdown ?? {}) as Record<string, unknown>
-    const nextIncome: Record<string, string> = {}
+    const income = (financials.income_breakdown ?? {}) as Record<
+      string,
+      unknown
+    >;
+    const nextIncome: Record<string, string> = {};
     for (const field of incomeBreakdownFields) {
       if (income[field.key] !== undefined && income[field.key] !== null) {
-        nextIncome[field.key] = String(income[field.key])
+        nextIncome[field.key] = String(income[field.key]);
       }
     }
-    setIbValues(nextIncome)
+    setIbValues(nextIncome);
 
-    const bs = (financials.balance_sheet ?? {}) as Record<string, unknown>
-    const nextBs: Record<string, string> = {}
+    const bs = (financials.balance_sheet ?? {}) as Record<string, unknown>;
+    const nextBs: Record<string, string> = {};
     for (const field of balanceSheetFields) {
-      if (bs[field.key] !== undefined && bs[field.key] !== null) nextBs[field.key] = String(bs[field.key])
+      if (bs[field.key] !== undefined && bs[field.key] !== null)
+        nextBs[field.key] = String(bs[field.key]);
     }
-    setBsValues(nextBs)
+    setBsValues(nextBs);
 
-    const prior = bs.prior_year as Record<string, unknown> | undefined
-    const nextPriorBs: Record<string, string> = {}
+    const prior = bs.prior_year as Record<string, unknown> | undefined;
+    const nextPriorBs: Record<string, string> = {};
     for (const key of priorBalanceSheetKeys) {
-      if (prior?.[key] !== undefined && prior[key] !== null) nextPriorBs[key] = String(prior[key])
+      if (prior?.[key] !== undefined && prior[key] !== null)
+        nextPriorBs[key] = String(prior[key]);
     }
-    setPriorBsValues(nextPriorBs)
-    const nextPriorPl: Record<string, string> = {}
+    setPriorBsValues(nextPriorBs);
+    const nextPriorPl: Record<string, string> = {};
     for (const key of priorProfitAndLossKeys) {
-      if (prior?.[key] !== undefined && prior[key] !== null) nextPriorPl[key] = String(prior[key])
+      if (prior?.[key] !== undefined && prior[key] !== null)
+        nextPriorPl[key] = String(prior[key]);
     }
-    setPriorPlValues(nextPriorPl)
-    if (financials.average_employees !== undefined && financials.average_employees !== null) {
-      setAverageEmployees(String(financials.average_employees))
+    setPriorPlValues(nextPriorPl);
+    if (
+      financials.average_employees !== undefined &&
+      financials.average_employees !== null
+    ) {
+      setAverageEmployees(String(financials.average_employees));
     }
 
     // CT600: flatten nested values back into the flat wizard stores.
-    const ct = d.ct600 ?? {}
-    const nextCtValues: Record<string, string> = {}
-    const nextCtFlags: Record<string, boolean> = {}
+    const ct = d.ct600 ?? {};
+    const nextCtValues: Record<string, string> = {};
+    const nextCtFlags: Record<string, boolean> = {};
     for (const section of ctSections) {
       for (const field of section.fields) {
-        const raw = readPath(ct, field.path)
-        if (field.type === 'bool') {
-          if (raw === true) nextCtFlags[field.path] = true
+        const raw = readPath(ct, field.path);
+        if (field.type === "bool") {
+          if (raw === true) nextCtFlags[field.path] = true;
         } else if (raw !== undefined && raw !== null) {
-          nextCtValues[field.path] = String(raw)
+          nextCtValues[field.path] = String(raw);
         }
       }
     }
     for (const page of supplementaryPages) {
-      const ticked = readPath(ct, `about_this_return.supplementary_pages.${page.key}`)
-      if (ticked === true) nextCtFlags[`supplementary.${page.key}`] = true
+      const ticked = readPath(
+        ct,
+        `about_this_return.supplementary_pages.${page.key}`,
+      );
+      if (ticked === true) nextCtFlags[`supplementary.${page.key}`] = true;
     }
-    setCtValues(nextCtValues)
-    setCtFlags(nextCtFlags)
+    setCtValues(nextCtValues);
+    setCtFlags(nextCtFlags);
 
-    const declarant = d.declarant
-    if (declarant?.name) setDeclarantName(declarant.name)
-    if (declarant?.status) setDeclarantStatus(declarant.status)
-    const declarationDate = readPath(ct, 'declaration.date')
-    if (typeof declarationDate === 'string' && declarationDate.trim() !== '') {
-      setDeclarationDate(declarationDate)
+    const declarant = d.declarant;
+    if (declarant?.name) setDeclarantName(declarant.name);
+    if (declarant?.status) setDeclarantStatus(declarant.status);
+    const declarationDate = readPath(ct, "declaration.date");
+    if (typeof declarationDate === "string" && declarationDate.trim() !== "") {
+      setDeclarationDate(declarationDate);
     }
-    if (d.environment === 'sandbox' || d.environment === 'live') setEnvironment(d.environment)
+    if (d.environment === "sandbox" || d.environment === "live")
+      setEnvironment(d.environment);
 
-    toast.info('Draft loaded', { description: 'Continue where you left off, then save or submit.' })
-  }, [draftQuery.data, hydratedDraftId])
+    toast.info("Draft loaded", {
+      description: "Continue where you left off, then save or submit.",
+    });
+  }, [draftQuery.data, hydratedDraftId]);
 
   const handleEnvironmentChange = (value: Environment) => {
-    setEnvironment(value)
-    if (value === 'sandbox') {
-      setLiveConfirmed(false)
-      setLiveTyped('')
+    setEnvironment(value);
+    if (value === "sandbox") {
+      setLiveConfirmed(false);
+      setLiveTyped("");
     }
-  }
+  };
 
   const buildRequest = (): WebCT600Request => {
-    if (!selectedCompany) throw new Error('No company selected')
+    if (!selectedCompany) throw new Error("No company selected");
 
-    const expenses: ExpenseBreakdown = {}
+    const expenses: ExpenseBreakdown = {};
     for (const field of expenseBreakdownFields) {
-      const value = toNumber(expenseValues[field.key] ?? '')
-      if (value !== undefined) (expenses as Record<string, number>)[field.key] = value
+      const value = toNumber(expenseValues[field.key] ?? "");
+      if (value !== undefined)
+        (expenses as Record<string, number>)[field.key] = value;
     }
 
-    const income: IncomeBreakdown = {}
+    const income: IncomeBreakdown = {};
     for (const field of incomeBreakdownFields) {
-      const value = toNumber(ibValues[field.key] ?? '')
-      if (value !== undefined) (income as Record<string, number>)[field.key] = value
+      const value = toNumber(ibValues[field.key] ?? "");
+      if (value !== undefined)
+        (income as Record<string, number>)[field.key] = value;
     }
 
-    const pl: ProfitAndLoss = {}
+    const pl: ProfitAndLoss = {};
     for (const field of profitAndLossFields) {
-      const value = toNumber(plValues[field.key] ?? '')
-      if (value !== undefined) (pl as Record<string, number>)[field.key] = value
+      const value = toNumber(plValues[field.key] ?? "");
+      if (value !== undefined)
+        (pl as Record<string, number>)[field.key] = value;
     }
-    const bs: BalanceSheet = {}
+    const bs: BalanceSheet = {};
     for (const field of balanceSheetFields) {
-      const value = toNumber(bsValues[field.key] ?? '')
-      if (value !== undefined) (bs as Record<string, number>)[field.key] = value
+      const value = toNumber(bsValues[field.key] ?? "");
+      if (value !== undefined)
+        (bs as Record<string, number>)[field.key] = value;
     }
-    const priorYear: PriorYear = {}
+    const priorYear: PriorYear = {};
     for (const key of [...priorBalanceSheetKeys, ...priorProfitAndLossKeys]) {
-      const value = toNumber((priorBsValues[key] ?? priorPlValues[key]) ?? '')
-      if (value !== undefined) (priorYear as Record<string, number>)[key] = value
+      const value = toNumber(priorBsValues[key] ?? priorPlValues[key] ?? "");
+      if (value !== undefined)
+        (priorYear as Record<string, number>)[key] = value;
     }
-    if (Object.keys(priorYear).length > 0) bs.prior_year = priorYear
+    if (Object.keys(priorYear).length > 0) bs.prior_year = priorYear;
 
-    const financials: Financials = {}
-    if (Object.keys(expenses).length > 0) financials.expenses = expenses
-    if (Object.keys(income).length > 0) financials.income_breakdown = income
-    if (Object.keys(pl).length > 0) financials.profit_and_loss = pl
-    if (Object.keys(bs).length > 0) financials.balance_sheet = bs
-    const employees = toNumber(averageEmployees)
-    if (employees !== undefined) financials.average_employees = Math.round(employees)
+    const financials: Financials = {};
+    if (Object.keys(expenses).length > 0) financials.expenses = expenses;
+    if (Object.keys(income).length > 0) financials.income_breakdown = income;
+    if (Object.keys(pl).length > 0) financials.profit_and_loss = pl;
+    if (Object.keys(bs).length > 0) financials.balance_sheet = bs;
+    const employees = toNumber(averageEmployees);
+    if (employees !== undefined)
+      financials.average_employees = Math.round(employees);
 
     return {
       company_id: companyId,
@@ -715,821 +799,978 @@ export function NewFilingPage() {
       ...(declarantName.trim() && declarantStatus
         ? { declarant: { name: declarantName.trim(), status: declarantStatus } }
         : {}),
-      ...(selectedCompany.address ? { address: selectedCompany.address } : prefill.data?.address ? { address: prefill.data.address } : {}),
+      ...(selectedCompany.address
+        ? { address: selectedCompany.address }
+        : prefill.data?.address
+          ? { address: prefill.data.address }
+          : {}),
       ...(selectedCompany.principal_activities
         ? { principal_activities: selectedCompany.principal_activities }
         : prefill.data?.principal_activities
           ? { principal_activities: prefill.data.principal_activities }
           : {}),
       ...(Object.keys(financials).length > 0 ? { financials } : {}),
-      ct600: buildCt600(ctValues, ctFlags, selectedCompany.company_name, declarationDate),
+      ct600: buildCt600(
+        ctValues,
+        ctFlags,
+        selectedCompany.company_name,
+        declarationDate,
+      ),
       environment,
-      ...(environment === 'live' ? ({ confirmation: 'FILE_LIVE' } as const) : {}),
-    }
-  }
+      ...(environment === "live"
+        ? ({ confirmation: "FILE_LIVE" } as const)
+        : {}),
+    };
+  };
 
   // Signature of the current draft; submission stays locked until it matches
   // the last successfully validated preview.
-  let requestSignature = ''
+  let requestSignature = "";
   try {
-    requestSignature = JSON.stringify(buildRequest())
+    requestSignature = JSON.stringify(buildRequest());
   } catch {
     // No company selected yet — nothing to sign.
   }
 
   // Micro-entity size warnings (warn-only, mirrored server-side).
-  const eligibilityWarnings: string[] = []
-  const turnoverValue = toNumber(plValues['turnover'] ?? '')
-  if (turnoverValue !== undefined && turnoverValue > MICRO_ENTITY_TURNOVER_LIMIT) {
+  const eligibilityWarnings: string[] = [];
+  const turnoverValue = toNumber(plValues["turnover"] ?? "");
+  if (
+    turnoverValue !== undefined &&
+    turnoverValue > MICRO_ENTITY_TURNOVER_LIMIT
+  ) {
     eligibilityWarnings.push(
-      `Turnover £${turnoverValue.toLocaleString('en-GB')} exceeds the micro-entity threshold of £${MICRO_ENTITY_TURNOVER_LIMIT.toLocaleString('en-GB')}.`,
-    )
+      `Turnover £${turnoverValue.toLocaleString("en-GB")} exceeds the micro-entity threshold of £${MICRO_ENTITY_TURNOVER_LIMIT.toLocaleString("en-GB")}.`,
+    );
   }
-  const fixedAssets = toNumber(bsValues['fixed_assets'] ?? '') ?? 0
-  const currentAssets = toNumber(bsValues['current_assets'] ?? '') ?? 0
-  const creditorsWithin = toNumber(bsValues['creditors_within_one_year'] ?? '') ?? 0
-  const netAssets = fixedAssets + currentAssets - creditorsWithin
+  const fixedAssets = toNumber(bsValues["fixed_assets"] ?? "") ?? 0;
+  const currentAssets = toNumber(bsValues["current_assets"] ?? "") ?? 0;
+  const creditorsWithin =
+    toNumber(bsValues["creditors_within_one_year"] ?? "") ?? 0;
+  const netAssets = fixedAssets + currentAssets - creditorsWithin;
   if (netAssets > MICRO_ENTITY_BALANCE_SHEET_LIMIT) {
     eligibilityWarnings.push(
-      `Balance sheet total £${netAssets.toLocaleString('en-GB')} exceeds the micro-entity threshold of £${MICRO_ENTITY_BALANCE_SHEET_LIMIT.toLocaleString('en-GB')}.`,
-    )
+      `Balance sheet total £${netAssets.toLocaleString("en-GB")} exceeds the micro-entity threshold of £${MICRO_ENTITY_BALANCE_SHEET_LIMIT.toLocaleString("en-GB")}.`,
+    );
   }
 
   const tickedSupplementaryPages = supplementaryPages.filter(
     (page) => ctFlags[`supplementary.${page.key}`],
-  )
+  );
 
   const jumpToIssue = (issue: FieldIssue) => {
-    setStep(stepForField(issue.field))
+    setStep(stepForField(issue.field));
     window.setTimeout(() => {
-      const id = domIdForField(issue.field)
-      if (!id) return
-      const el = document.getElementById(id)
-      if (!el) return
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      ;(el as HTMLElement).focus?.({ preventScroll: true })
-    }, 60)
-  }
+      const id = domIdForField(issue.field);
+      if (!id) return;
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      (el as HTMLElement).focus?.({ preventScroll: true });
+    }, 60);
+  };
 
   const previewMutation = useMutation({
     mutationFn: previewFiling,
     onSuccess: (data) => {
-      const doc = decodeBase64(data.ixbrl)
+      const doc = decodeBase64(data.ixbrl);
       // Only serve the document as XHTML when it actually parses as XML;
       // otherwise keep the lenient HTML rendering as a fallback.
-      let validXml = false
+      let validXml = false;
       try {
-        const parsed = new DOMParser().parseFromString(doc, 'application/xml')
-        validXml = parsed.getElementsByTagName('parsererror').length === 0
+        const parsed = new DOMParser().parseFromString(doc, "application/xml");
+        validXml = parsed.getElementsByTagName("parsererror").length === 0;
       } catch {
-        validXml = false
+        validXml = false;
       }
       setPreviewUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev)
+        if (prev) URL.revokeObjectURL(prev);
         return validXml
-          ? URL.createObjectURL(new Blob([doc], { type: 'application/xhtml+xml' }))
-          : null
-      })
-      setPreviewHtml(validXml ? null : doc)
-      setPreviewOpen(true)
-      setIssues([])
-      setWarnings(data.warnings ?? [])
+          ? URL.createObjectURL(
+              new Blob([doc], { type: "application/xhtml+xml" }),
+            )
+          : null;
+      });
+      setPreviewHtml(validXml ? null : doc);
+      setPreviewOpen(true);
+      setIssues([]);
+      setWarnings(data.warnings ?? []);
       // The signature captured when Preview was clicked marks this exact
       // draft as validated.
-      if (pendingSignature.current !== null) setValidatedSignature(pendingSignature.current)
+      if (pendingSignature.current !== null)
+        setValidatedSignature(pendingSignature.current);
     },
     onError: (error: Error) => {
-      if (error instanceof ApiError && error.code === 'validation_error') {
-        setIssues(error.issues ?? [])
-        setValidatedSignature(null)
-        toast.error('Filing is not valid yet', {
+      if (error instanceof ApiError && error.code === "validation_error") {
+        setIssues(error.issues ?? []);
+        setValidatedSignature(null);
+        toast.error("Filing is not valid yet", {
           description: `${error.issues?.length ?? 0} field(s) need attention before submission.`,
-        })
-        return
+        });
+        return;
       }
-      toast.error('Preview failed', { description: error.message })
+      toast.error("Preview failed", { description: error.message });
     },
-  })
+  });
 
   const submitMutation = useMutation({
     mutationFn: (vars: {
-      request: WebCT600Request
-      idempotencyKey: string
-      fraudHeaders: Record<string, string>
-    }) => submitFiling(vars.request, { idempotencyKey: vars.idempotencyKey, fraudHeaders: vars.fraudHeaders }),
+      request: WebCT600Request;
+      idempotencyKey: string;
+      fraudHeaders: Record<string, string>;
+    }) =>
+      submitFiling(vars.request, {
+        idempotencyKey: vars.idempotencyKey,
+        fraudHeaders: vars.fraudHeaders,
+      }),
     onSuccess: (data) => {
       // The submitted return supersedes any saved draft; drop it best-effort.
-      if (draftId !== null) void deleteFiling(draftId).catch(() => {})
-      toast.success('Filing submitted')
-      navigate({ to: '/filings/$filingId', params: { filingId: data.filing_id } })
+      if (draftId !== null) void deleteFiling(draftId).catch(() => {});
+      toast.success("Filing submitted");
+      navigate({
+        to: "/filings/$filingId",
+        params: { filingId: data.filing_id },
+      });
     },
 
     onError: (error: Error) => {
-      if (error instanceof ApiError && error.code === 'validation_error') {
-        setIssues(error.issues ?? [])
-        setValidatedSignature(null)
+      if (error instanceof ApiError && error.code === "validation_error") {
+        setIssues(error.issues ?? []);
+        setValidatedSignature(null);
       }
-      toast.error('Submission failed', { description: error.message })
+      toast.error("Submission failed", { description: error.message });
     },
-  })
+  });
 
   const saveDraftMutation = useMutation({
     mutationFn: (request: WebCT600Request) => saveFilingDraft(request, draftId),
     onSuccess: (data) => {
-      setDraftId(data.filing_id)
-      void queryClient.invalidateQueries({ queryKey: ['filings'] })
-      toast.success('Draft saved', {
-        description: 'Your progress is stored — find it under Filings as a draft.',
-      })
+      setDraftId(data.filing_id);
+      void queryClient.invalidateQueries({ queryKey: ["filings"] });
+      toast.success("Draft saved", {
+        description:
+          "Your progress is stored — find it under Filings as a draft.",
+      });
     },
     onError: (error: Error) => {
-      toast.error('Could not save draft', { description: error.message })
+      toast.error("Could not save draft", { description: error.message });
     },
-  })
+  });
   const handleSaveDraft = () => {
-    let request: WebCT600Request
+    let request: WebCT600Request;
     try {
-      request = buildRequest()
+      request = buildRequest();
     } catch (error) {
-      toast.error('Could not save draft', {
-        description: error instanceof Error ? error.message : 'Invalid filing data',
-      })
-      return
+      toast.error("Could not save draft", {
+        description:
+          error instanceof Error ? error.message : "Invalid filing data",
+      });
+      return;
     }
-    saveDraftMutation.mutate(request)
-  }
+    saveDraftMutation.mutate(request);
+  };
 
   const handlePreview = () => {
     try {
-      const base = buildRequest()
-      pendingSignature.current = JSON.stringify(base)
-      previewMutation.mutate({ ...base, dry_run: true })
+      const base = buildRequest();
+      pendingSignature.current = JSON.stringify(base);
+      previewMutation.mutate({ ...base, dry_run: true });
     } catch (error) {
-      pendingSignature.current = null
-      toast.error('Preview failed', {
-        description: error instanceof Error ? error.message : 'Invalid filing data',
-      })
+      pendingSignature.current = null;
+      toast.error("Preview failed", {
+        description:
+          error instanceof Error ? error.message : "Invalid filing data",
+      });
     }
-  }
+  };
 
   const submitWithHeaders = async () => {
-    let request: WebCT600Request
+    let request: WebCT600Request;
     try {
-      request = buildRequest()
+      request = buildRequest();
     } catch (error) {
-      toast.error('Submission failed', {
-        description: error instanceof Error ? error.message : 'Invalid filing data',
-      })
-      return
+      toast.error("Submission failed", {
+        description:
+          error instanceof Error ? error.message : "Invalid filing data",
+      });
+      return;
     }
 
     // Fresh Idempotency-Key per attempt; fraud headers captured at submit time.
-    const fraudHeaders = await buildFraudHeaders()
+    const fraudHeaders = await buildFraudHeaders();
     submitMutation.mutate({
       request,
       idempotencyKey: crypto.randomUUID(),
       fraudHeaders,
-    })
-  }
+    });
+  };
 
   const handleSubmit = () => {
-    if (environment === 'live' && !liveConfirmed) {
-      setLiveDialogOpen(true)
-      return
+    if (environment === "live" && !liveConfirmed) {
+      setLiveDialogOpen(true);
+      return;
     }
-    void submitWithHeaders()
-  }
+    void submitWithHeaders();
+  };
 
   const companyStepValid =
-    companyId !== '' &&
+    companyId !== "" &&
     displayUtr.trim().length === 10 &&
-    periodStart !== '' &&
-    periodEnd !== '' &&
-    periodEnd > periodStart
+    periodStart !== "" &&
+    periodEnd !== "" &&
+    periodEnd > periodStart;
 
   const accountsStepValid =
-    (plValues['turnover'] ?? '').trim() !== '' &&
-    Object.values(bsValues).some((v) => v.trim() !== '')
+    (plValues["turnover"] ?? "").trim() !== "" &&
+    Object.values(bsValues).some((v) => v.trim() !== "");
 
-  const taxStepValid = tickedSupplementaryPages.length === 0
+  const taxStepValid = tickedSupplementaryPages.length === 0;
 
   const declarationStepValid =
-    declarantName.trim() !== '' &&
-    declarantStatus !== '' &&
-    declarationDate.trim() !== '' &&
-    (ctValues['declaration.name'] ?? '').trim() !== ''
+    declarantName.trim() !== "" &&
+    declarantStatus !== "" &&
+    declarationDate.trim() !== "" &&
+    (ctValues["declaration.name"] ?? "").trim() !== "";
 
   // Live totals for the accounts step. "Other income" is always the income
   // breakdown sum; "Other charges" is always the expense breakdown sum.
-  const otherIncomeSum = Object.values(ibValues).reduce<number>((acc, v) => acc + (Number.parseFloat(v) || 0), 0)
-  const otherChargesSum = ['bank_charges', 'insurance', 'travel_subsistence', 'admin_expenses', 'sundry_expenses'].reduce<number>(
-    (acc, key) => acc + (Number.parseFloat(expenseValues[key] ?? '') || 0),
+  const otherIncomeSum = Object.values(ibValues).reduce<number>(
+    (acc, v) => acc + (Number.parseFloat(v) || 0),
     0,
-  )
-  const expenseTotal = Object.values(expenseValues).reduce<number>((acc, v) => acc + (Number.parseFloat(v) || 0), 0)
+  );
+  const otherChargesSum = [
+    "bank_charges",
+    "insurance",
+    "travel_subsistence",
+    "admin_expenses",
+    "sundry_expenses",
+  ].reduce<number>(
+    (acc, key) => acc + (Number.parseFloat(expenseValues[key] ?? "") || 0),
+    0,
+  );
+  const expenseTotal = Object.values(expenseValues).reduce<number>(
+    (acc, v) => acc + (Number.parseFloat(v) || 0),
+    0,
+  );
   const missingForStep: Record<number, string[]> = {
     0: [
-      ...(companyId === '' ? ['choose a company'] : []),
-      ...(displayUtr.trim().length !== 10 ? ['enter the 10-digit UTR'] : []),
-      ...(periodStart === '' ? ['pick a period start'] : []),
-      ...(periodEnd === '' || periodEnd <= periodStart ? ['pick a period end after the start'] : []),
+      ...(companyId === "" ? ["choose a company"] : []),
+      ...(displayUtr.trim().length !== 10 ? ["enter the 10-digit UTR"] : []),
+      ...(periodStart === "" ? ["pick a period start"] : []),
+      ...(periodEnd === "" || periodEnd <= periodStart
+        ? ["pick a period end after the start"]
+        : []),
     ],
     1: [
-      ...((plValues['turnover'] ?? '').trim() === '' ? ['enter turnover'] : []),
-      ...(Object.values(bsValues).every((v) => v.trim() === '') ? ['enter at least one balance sheet figure'] : []),
+      ...((plValues["turnover"] ?? "").trim() === "" ? ["enter turnover"] : []),
+      ...(Object.values(bsValues).every((v) => v.trim() === "")
+        ? ["enter at least one balance sheet figure"]
+        : []),
     ],
-    2: [...(declarantName.trim() === '' ? ['enter the declarant name'] : [])],
+    2: [...(declarantName.trim() === "" ? ["enter the declarant name"] : [])],
     3: [
-      ...(declarantStatus === '' ? ['choose the declarant status'] : []),
-      ...((ctValues['declaration.name'] ?? '').trim() === '' ? ['enter the declaration name'] : []),
+      ...(declarantStatus === "" ? ["choose the declarant status"] : []),
+      ...((ctValues["declaration.name"] ?? "").trim() === ""
+        ? ["enter the declaration name"]
+        : []),
     ],
-  }
+  };
 
-  const credentialsReady = gatewayId.trim() !== '' && gatewayPassword !== ''
+  const credentialsReady = gatewayId.trim() !== "" && gatewayPassword !== "";
   // Submission unlocks only after the exact current draft passed validation.
-  const draftValidated = validatedSignature !== null && validatedSignature === requestSignature
+  const draftValidated =
+    validatedSignature !== null && validatedSignature === requestSignature;
 
-  const stepContent = step === 0 ? (
-    <Card>
-      <CardHeader>
-        <CardTitle>Company &amp; accounting period</CardTitle>
-        <CardDescription>
-          Choose the company to file for and the accounting period this return covers.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4 sm:grid-cols-2">
-        <div className="grid gap-1.5 sm:col-span-2" id="wizard-company">
-          <Label>Company</Label>
-          <Select
-            value={companyId}
-            onValueChange={(v) => v !== null && handleCompanyChange(v)}
-            items={(companies.data ?? []).map((company) => ({
-              value: company.id,
-              label: `${company.company_name} (${company.company_number})`,
-            }))}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Select a company" />
-            </SelectTrigger>
-            <SelectContent>
-              {(companies.data ?? []).map((company) => (
-                <SelectItem key={company.id} value={company.id}>
-                  {company.company_name} ({company.company_number})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        {/* Equal columns with a reserved hint row so every input box aligns. */}
-        <div className="grid gap-4 sm:grid-cols-3 sm:col-span-2">
-          <div className="grid content-start gap-1.5">
-            <Label htmlFor="wizard-utr">UTR</Label>
-            <Input
-              id="wizard-utr"
-              inputMode="numeric"
-              maxLength={10}
-              placeholder="10-digit UTR"
-              value={displayUtr}
-              onChange={(e) => setUtr(e.target.value.replace(/\D/g, ''))}
-            />
-            <p className="text-muted-foreground min-h-4 text-xs">
-              Prefilled from the company record — confirm it is correct.
-            </p>
-          </div>
-          <div className="grid content-start gap-1.5">
-            <Label htmlFor="period-start">Period start</Label>
-            <Input
-              id="period-start"
-              type="date"
-              value={periodStart}
-              onChange={(e) => setPeriodStart(e.target.value)}
-            />
-            <p className="text-muted-foreground min-h-4 text-xs" />
-          </div>
-          <div className="grid content-start gap-1.5">
-            <Label htmlFor="period-end">Period end</Label>
-            <Input
-              id="period-end"
-              type="date"
-              value={periodEnd}
-              onChange={(e) => setPeriodEnd(e.target.value)}
-            />
-            <p className="text-muted-foreground min-h-4 text-xs" />
-          </div>
-        </div>
-        {selectedCompany?.company_number && (
-          <p className="text-muted-foreground text-xs sm:col-span-2">
-            {prefill.isFetching
-              ? 'Loading Companies House prefill data…'
-              : prefill.isError
-                ? 'Could not load optional Companies House prefill data.'
-                : prefill.data?.prior_year || prefill.data?.period
-                  ? 'Companies House prefill applied where available.'
-                  : ''}
-          </p>
-        )}
-      </CardContent>
-    </Card>
-  ) : step === 1 ? (
-    <div className="space-y-6">
+  const stepContent =
+    step === 0 ? (
       <Card>
         <CardHeader>
-          <CardTitle>Profit &amp; loss</CardTitle>
-          <CardDescription>All figures are optional; leave blank if not applicable.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FieldGrid
-            fields={profitAndLossFields}
-            values={plValues}
-            idPrefix="pl"
-            onChange={(key, value) => setPlValues((prev) => ({ ...prev, [key]: value }))}
-          />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Expense breakdown</CardTitle>
+          <CardTitle>Company &amp; accounting period</CardTitle>
           <CardDescription>
-            Expense lines shown in the computations section; all figures are optional.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FieldGrid
-            fields={expenseBreakdownFields}
-            values={expenseValues}
-            idPrefix="exp"
-            onChange={(key, value) => setExpenseValues((prev) => ({ ...prev, [key]: value }))}
-          />
-          <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm">
-            <span className="text-muted-foreground">Other charges (calculated from the lines above)</span>
-            <span>£{otherChargesSum.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-          </div>
-          <div className="mt-2 flex items-center justify-between border-t pt-3 text-sm font-medium">
-            <span>Total expenses</span>
-            <span>£{expenseTotal.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-          </div>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Income breakdown</CardTitle>
-          <CardDescription>
-            Income lines shown in the computations section; all figures are optional.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FieldGrid
-            fields={incomeBreakdownFields}
-            values={ibValues}
-            idPrefix="ib"
-            onChange={(key, value) => setIbValues((prev) => ({ ...prev, [key]: value }))}
-          />
-          <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm font-medium">
-            <span>Total income</span>
-            <span>£{otherIncomeSum.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-          </div>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Balance sheet</CardTitle>
-          <CardDescription>
-            Micro-entity (FRS 105) format: fixed assets, current assets less creditors, capital and reserves.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FieldGrid
-            fields={balanceSheetFields}
-            values={bsValues}
-            idPrefix="bs"
-            onChange={(key, value) => setBsValues((prev) => ({ ...prev, [key]: value }))}
-          />
-          <Separator className="my-4" />
-          {/* Manual prior-year comparatives: fallback when Companies House
-              prefill could not supply them. */}
-          <details className="rounded-md border p-3">
-            <summary className="cursor-pointer text-sm font-medium">
-              Prior-year comparatives
-              <span className="text-muted-foreground ml-2 font-normal">
-                required for the comparative columns unless prefilled
-              </span>
-            </summary>
-            <div className="mt-4 space-y-6">
-              <div>
-                <p className="mb-3 text-sm font-medium">Balance sheet (prior year)</p>
-                <FieldGrid
-                  fields={balanceSheetFields}
-                  values={priorBsValues}
-                  idPrefix="py-bs"
-                  onChange={(key, value) => setPriorBsValues((prev) => ({ ...prev, [key]: value }))}
-                />
-              </div>
-              <div>
-                <p className="mb-3 text-sm font-medium">Profit &amp; loss (prior year)</p>
-                <FieldGrid
-                  fields={priorProfitAndLossFields}
-                  values={priorPlValues}
-                  idPrefix="py-pl"
-                  onChange={(key, value) => setPriorPlValues((prev) => ({ ...prev, [key]: value }))}
-                />
-              </div>
-            </div>
-          </details>
-          <Separator className="my-4" />
-          <div className="grid gap-1.5 sm:max-w-xs">
-            <Label htmlFor="avg-employees">Average number of employees (optional)</Label>
-            <Input
-              id="avg-employees"
-              type="number"
-              step="1"
-              inputMode="numeric"
-              value={averageEmployees}
-              onChange={(e) => setAverageEmployees(e.target.value)}
-            />
-          </div>
-          {eligibilityWarnings.length > 0 && (
-            <Alert className="mt-4 border-amber-500/60 text-amber-700">
-              <AlertTitle>Above micro-entity size limits</AlertTitle>
-              <AlertDescription>
-                <ul className="list-disc space-y-1 pl-4">
-                  {eligibilityWarnings.map((warning) => (
-                    <li key={warning}>{warning}</li>
-                  ))}
-                </ul>
-                <p className="mt-2 text-xs">
-                  You can still prepare this return, but Companies House may reject micro-entity
-                  accounts above these thresholds.
-                </p>
-              </AlertDescription>
-            </Alert>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  ) : step === 2 ? (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>CT600 form</CardTitle>
-          <CardDescription>
-            Expand only the sections that apply to this company. Every figure is optional until an
-            answer makes it relevant; boxes are numbered exactly as on the paper form.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {ctSections.map((section) => {
-            const questions = section.fields.filter((f) => f.type === 'bool')
-            const inputs = section.fields.filter((f) => f.type !== 'bool')
-            return (
-              <details key={section.id} className="group rounded-lg border">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-4 py-3 text-sm font-medium hover:bg-muted/40 [&::-webkit-details-marker]:hidden">
-                  {section.title}
-                  <ChevronDownIcon className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180" />
-                </summary>
-                <div className="border-t px-4 py-4">
-                  <p className="text-muted-foreground mb-4 text-xs">{section.description}</p>
-                  {inputs.length > 0 && (
-                    <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-                      {inputs.map((field) => (
-                        <CtFieldRow
-                          key={field.path}
-                          field={field}
-                          values={ctValues}
-                          flags={ctFlags}
-                          onValue={(path, value) =>
-                            setCtValues((prev) => ({ ...prev, [path]: value }))
-                          }
-                          onFlag={(path, checked) =>
-                            setCtFlags((prev) => ({ ...prev, [path]: checked }))
-                          }
-                        />
-                      ))}
-                      {section.id === 'nominee_authority' && (
-                        <div className="grid content-start gap-1.5">
-                          <Label htmlFor="declarant-name" className="min-h-10 text-sm leading-5 font-medium">
-                            Declarant name
-                            <BoxTag box="970" />
-                          </Label>
-                          <Input
-                            id="declarant-name"
-                            value={declarantName}
-                            onChange={(e) => setDeclarantName(e.target.value)}
-                          />
-                          <p className="text-muted-foreground min-h-4 text-xs">Printed in box 970 of the form.</p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {questions.length > 0 && (
-                    <div
-                      className={cn(
-                        'grid gap-3 sm:grid-cols-2',
-                        inputs.length > 0 && 'mt-5 border-t pt-4',
-                      )}
-                    >
-                      {questions.map((field) => (
-                        <CtFieldRow
-                          key={field.path}
-                          field={field}
-                          values={ctValues}
-                          flags={ctFlags}
-                          onValue={(path, value) =>
-                            setCtValues((prev) => ({ ...prev, [path]: value }))
-                          }
-                          onFlag={(path, checked) =>
-                            setCtFlags((prev) => ({ ...prev, [path]: checked }))
-                          }
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </details>
-            )
-          })}
-
-          {/* Supplementary pages: cannot be filed by this service. */}
-          <details className="group rounded-lg border border-destructive/40">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium hover:bg-muted/40 [&::-webkit-details-marker]:hidden">
-              <span>
-                Supplementary pages
-                <span className="text-muted-foreground ml-2 font-normal">
-                  group relief, chargeable gains detail, and other special pages
-                </span>
-              </span>
-              <ChevronDownIcon className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="border-t px-4 py-4">
-              <div className="grid gap-3 sm:grid-cols-2">
-                {supplementaryPages.map((page) => {
-                  const checked = Boolean(ctFlags[`supplementary.${page.key}`])
-                  return (
-                    <label
-                      key={page.key}
-                      className={cn(
-                        'flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm',
-                        checked && 'border-destructive bg-destructive/5',
-                      )}
-                    >
-                      <input
-                        id={`ct600-about_this_return.supplementary_pages.${page.key}`}
-                        type="checkbox"
-                        className="mt-0.5 size-4"
-                        checked={checked}
-                        onChange={(e) =>
-                          setCtFlags((prev) => ({
-                            ...prev,
-                            [`supplementary.${page.key}`]: e.target.checked,
-                          }))
-                        }
-                      />
-                      <span className="font-medium">
-                        {page.label}
-                        <BoxTag box={page.box} />
-                      </span>
-                    </label>
-                  )
-                })}
-              </div>
-              {tickedSupplementaryPages.length > 0 && (
-                <Alert variant="destructive" className="mt-4">
-                  <ShieldAlertIcon className="size-4" />
-                  <AlertTitle>Supplementary pages cannot be filed here</AlertTitle>
-                  <AlertDescription>
-                    <ul className="list-disc space-y-1 pl-4">
-                      {tickedSupplementaryPages.map((page) => (
-                        <li key={page.key}>{page.label}</li>
-                      ))}
-                    </ul>
-                    <p className="mt-2 text-xs">
-                      Untick these to continue, or ask your accountant to file the supplementary
-                      pages through HMRC's agent services.
-                    </p>
-                  </AlertDescription>
-                </Alert>
-              )}
-            </div>
-          </details>
-        </CardContent>
-      </Card>
-    </div>
-  ) : step === 3 ? (
-    <Card>
-      <CardHeader>
-        <CardTitle>Declaration</CardTitle>
-        <CardDescription>
-          The declarant signs the return on behalf of the company. By submitting you declare
-          the information given is true and complete.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4 sm:grid-cols-2">
-        <div className="grid content-start gap-1.5">
-          <Label htmlFor="declaration-name" className="min-h-10 text-sm leading-5 font-medium">
-            Declaration name
-            <BoxTag box="975" />
-          </Label>
-          <Input
-            id="declaration-name"
-            value={ctValues['declaration.name'] ?? ''}
-            onChange={(e) => setCtValues((prev) => ({ ...prev, 'declaration.name': e.target.value }))}
-          />
-          <p className="text-muted-foreground min-h-4 text-xs" />
-        </div>
-        <div className="grid content-start gap-1.5">
-          <Label htmlFor="declarant-status" className="min-h-10 text-sm leading-5 font-medium">
-            Declarant status
-            <BoxTag box="985" />
-          </Label>
-          <Select
-            value={declarantStatus}
-            onValueChange={(v) => v !== null && setDeclarantStatus(v)}
-            items={declarantStatuses.map((status) => ({ value: status, label: status }))}
-          >
-            <SelectTrigger id="declarant-status" className="w-full">
-              <SelectValue placeholder="Select role" />
-            </SelectTrigger>
-            <SelectContent>
-              {declarantStatuses.map((status) => (
-                <SelectItem key={status} value={status}>
-                  {status}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-muted-foreground min-h-4 text-xs" />
-        </div>
-        <div className="grid content-start gap-1.5">
-          <Label htmlFor="ct600-declaration.date" className="min-h-10 text-sm leading-5 font-medium">
-            Declaration date
-            <BoxTag box="980" />
-          </Label>
-          <Input
-            id="ct600-declaration.date"
-            type="date"
-            value={declarationDate}
-            onChange={(e) => setDeclarationDate(e.target.value)}
-          />
-          <p className="text-muted-foreground min-h-4 text-xs" />
-        </div>
-      </CardContent>
-    </Card>
-  ) : (
-    <div className="space-y-6">
-      {/* Validation findings from the last dry run / submit attempt. */}
-      {issues.length > 0 && (
-        <Alert variant="destructive">
-          <ShieldAlertIcon className="size-4" />
-          <AlertTitle>{issues.length} field(s) need attention before submission</AlertTitle>
-          <AlertDescription>
-            <ul className="space-y-1">
-              {issues.map((issue) => (
-                <li key={issue.field + issue.message}>
-                  <button
-                    type="button"
-                    className="underline underline-offset-2 hover:no-underline"
-                    onClick={() => jumpToIssue(issue)}
-                  >
-                    {issue.message}
-                    {issue.box ? ` (box ${issue.box})` : ''}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </AlertDescription>
-        </Alert>
-      )}
-      {warnings.length > 0 && (
-        <Alert className="border-amber-500/60 text-amber-700">
-          <AlertTitle>Warnings (these do not block submission)</AlertTitle>
-          <AlertDescription>
-            <ul className="list-disc space-y-1 pl-4">
-              {warnings.map((warning) => (
-                <li key={warning.field + warning.message}>{warning.message}</li>
-              ))}
-            </ul>
-          </AlertDescription>
-        </Alert>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Summary</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
-            <dt className="text-muted-foreground">Company</dt>
-            <dd>{selectedCompany ? `${selectedCompany.company_name} (${selectedCompany.company_number})` : '—'}</dd>
-            <dt className="text-muted-foreground">UTR</dt>
-            <dd className="font-mono">{displayUtr || '—'}</dd>
-            <dt className="text-muted-foreground">Period</dt>
-            <dd>{periodStart} to {periodEnd}</dd>
-            <dt className="text-muted-foreground">Turnover</dt>
-            <dd>{plValues['turnover'] ? `£${plValues['turnover']}` : '—'}</dd>
-            <dt className="text-muted-foreground">Declared by</dt>
-            <dd>
-              {declarantName || '—'}
-              {declarantStatus ? `, ${declarantStatus}` : ''}
-            </dd>
-          </dl>
-        </CardContent>
-      </Card>
-
-      <Card className={cn(environment === 'live' && 'border-destructive/60')}>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            Environment
-            {environment === 'live' && (
-              <ShieldAlertIcon className="text-destructive size-4" />
-            )}
-          </CardTitle>
-          <CardDescription>
-            Sandbox sends a test return that HMRC will not process. Live files for real.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Select
-            value={environment}
-            onValueChange={(v) => v !== null && handleEnvironmentChange(v as Environment)}
-            items={[
-              { value: 'sandbox', label: 'Sandbox (test)' },
-              { value: 'live', label: 'Live (real submission)' },
-            ]}
-          >
-            <SelectTrigger className="w-full sm:w-56">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="sandbox">Sandbox (test)</SelectItem>
-              <SelectItem value="live">Live (real submission)</SelectItem>
-            </SelectContent>
-          </Select>
-          {environment === 'live' && (
-            <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-              <p className="font-medium text-destructive">You are about to file for real.</p>
-              <p className="text-muted-foreground mt-1 text-xs">
-                Selecting Live means this return is sent to HMRC as a genuine Company Tax Return.
-                You will be asked to type <span className="font-mono">FILE_LIVE</span> before
-                submitting.
-              </p>
-              {liveConfirmed && (
-                <p className="mt-2 text-xs font-medium text-emerald-700">
-                  Live submission confirmed.
-                </p>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Government Gateway credentials</CardTitle>
-          <CardDescription>
-            Used only to transmit this return. Kea never stores these credentials.
+            Choose the company to file for and the accounting period this return
+            covers.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-1.5">
-            <Label htmlFor="gw-id">Government Gateway ID</Label>
-            <Input
-              id="gw-id"
-              autoComplete="off"
-              value={gatewayId}
-              onChange={(e) => setGatewayId(e.target.value)}
-            />
+          <div className="grid gap-1.5 sm:col-span-2" id="wizard-company">
+            <Label>Company</Label>
+            <Select
+              value={companyId}
+              onValueChange={(v) => v !== null && handleCompanyChange(v)}
+              items={(companies.data ?? []).map((company) => ({
+                value: company.id,
+                label: `${company.company_name} (${company.company_number})`,
+              }))}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select a company" />
+              </SelectTrigger>
+              <SelectContent>
+                {(companies.data ?? []).map((company) => (
+                  <SelectItem key={company.id} value={company.id}>
+                    {company.company_name} ({company.company_number})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="gw-password">Password</Label>
-            <Input
-              id="gw-password"
-              type="password"
-              autoComplete="new-password"
-              value={gatewayPassword}
-              onChange={(e) => setGatewayPassword(e.target.value)}
+          {/* Equal columns with a reserved hint row so every input box aligns. */}
+          <div className="grid gap-4 sm:grid-cols-3 sm:col-span-2">
+            <div className="grid content-start gap-1.5">
+              <Label htmlFor="wizard-utr">UTR</Label>
+              <Input
+                id="wizard-utr"
+                inputMode="numeric"
+                maxLength={10}
+                placeholder="10-digit UTR"
+                value={displayUtr}
+                onChange={(e) => setUtr(e.target.value.replace(/\D/g, ""))}
+              />
+              <p className="text-muted-foreground min-h-4 text-xs">
+                Prefilled from the company record — confirm it is correct.
+              </p>
+            </div>
+            <div className="grid content-start gap-1.5">
+              <Label htmlFor="period-start">Period start</Label>
+              <Input
+                id="period-start"
+                type="date"
+                value={periodStart}
+                onChange={(e) => setPeriodStart(e.target.value)}
+              />
+              <p className="text-muted-foreground min-h-4 text-xs" />
+            </div>
+            <div className="grid content-start gap-1.5">
+              <Label htmlFor="period-end">Period end</Label>
+              <Input
+                id="period-end"
+                type="date"
+                value={periodEnd}
+                onChange={(e) => setPeriodEnd(e.target.value)}
+              />
+              <p className="text-muted-foreground min-h-4 text-xs" />
+            </div>
+          </div>
+          {selectedCompany?.company_number && (
+            <p className="text-muted-foreground text-xs sm:col-span-2">
+              {prefill.isFetching
+                ? "Loading Companies House prefill data…"
+                : prefill.isError
+                  ? "Could not load optional Companies House prefill data."
+                  : prefill.data?.prior_year || prefill.data?.period
+                    ? "Companies House prefill applied where available."
+                    : ""}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    ) : step === 1 ? (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Profit &amp; loss</CardTitle>
+            <CardDescription>
+              All figures are optional; leave blank if not applicable.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FieldGrid
+              fields={profitAndLossFields}
+              values={plValues}
+              idPrefix="pl"
+              onChange={(key, value) =>
+                setPlValues((prev) => ({ ...prev, [key]: value }))
+              }
             />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Expense breakdown</CardTitle>
+            <CardDescription>
+              Expense lines shown in the computations section; all figures are
+              optional.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FieldGrid
+              fields={expenseBreakdownFields}
+              values={expenseValues}
+              idPrefix="exp"
+              onChange={(key, value) =>
+                setExpenseValues((prev) => ({ ...prev, [key]: value }))
+              }
+            />
+            <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm">
+              <span className="text-muted-foreground">
+                Other charges (calculated from the lines above)
+              </span>
+              <span>
+                £
+                {otherChargesSum.toLocaleString("en-GB", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </span>
+            </div>
+            <div className="mt-2 flex items-center justify-between border-t pt-3 text-sm font-medium">
+              <span>Total expenses</span>
+              <span>
+                £
+                {expenseTotal.toLocaleString("en-GB", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Income breakdown</CardTitle>
+            <CardDescription>
+              Income lines shown in the computations section; all figures are
+              optional.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FieldGrid
+              fields={incomeBreakdownFields}
+              values={ibValues}
+              idPrefix="ib"
+              onChange={(key, value) =>
+                setIbValues((prev) => ({ ...prev, [key]: value }))
+              }
+            />
+            <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm font-medium">
+              <span>Total income</span>
+              <span>
+                £
+                {otherIncomeSum.toLocaleString("en-GB", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Balance sheet</CardTitle>
+            <CardDescription>
+              Micro-entity (FRS 105) format: fixed assets, current assets less
+              creditors, capital and reserves.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FieldGrid
+              fields={balanceSheetFields}
+              values={bsValues}
+              idPrefix="bs"
+              onChange={(key, value) =>
+                setBsValues((prev) => ({ ...prev, [key]: value }))
+              }
+            />
+            <Separator className="my-4" />
+            {/* Manual prior-year comparatives: fallback when Companies House
+              prefill could not supply them. */}
+            <details className="rounded-md border p-3">
+              <summary className="cursor-pointer text-sm font-medium">
+                Prior-year comparatives
+                <span className="text-muted-foreground ml-2 font-normal">
+                  required for the comparative columns unless prefilled
+                </span>
+              </summary>
+              <div className="mt-4 space-y-6">
+                <div>
+                  <p className="mb-3 text-sm font-medium">
+                    Balance sheet (prior year)
+                  </p>
+                  <FieldGrid
+                    fields={balanceSheetFields}
+                    values={priorBsValues}
+                    idPrefix="py-bs"
+                    onChange={(key, value) =>
+                      setPriorBsValues((prev) => ({ ...prev, [key]: value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <p className="mb-3 text-sm font-medium">
+                    Profit &amp; loss (prior year)
+                  </p>
+                  <FieldGrid
+                    fields={priorProfitAndLossFields}
+                    values={priorPlValues}
+                    idPrefix="py-pl"
+                    onChange={(key, value) =>
+                      setPriorPlValues((prev) => ({ ...prev, [key]: value }))
+                    }
+                  />
+                </div>
+              </div>
+            </details>
+            <Separator className="my-4" />
+            <div className="grid gap-1.5 sm:max-w-xs">
+              <Label htmlFor="avg-employees">
+                Average number of employees (optional)
+              </Label>
+              <Input
+                id="avg-employees"
+                type="number"
+                step="1"
+                inputMode="numeric"
+                value={averageEmployees}
+                onChange={(e) => setAverageEmployees(e.target.value)}
+              />
+            </div>
+            {eligibilityWarnings.length > 0 && (
+              <Alert className="mt-4 border-amber-500/60 text-amber-700">
+                <AlertTitle>Above micro-entity size limits</AlertTitle>
+                <AlertDescription>
+                  <ul className="list-disc space-y-1 pl-4">
+                    {eligibilityWarnings.map((warning) => (
+                      <li key={warning}>{warning}</li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-xs">
+                    You can still prepare this return, but Companies House may
+                    reject micro-entity accounts above these thresholds.
+                  </p>
+                </AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    ) : step === 2 ? (
+      <div className="space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>CT600 form</CardTitle>
+            <CardDescription>
+              Expand only the sections that apply to this company. Every figure
+              is optional until an answer makes it relevant; boxes are numbered
+              exactly as on the paper form.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {ctSections.map((section) => {
+              const questions = section.fields.filter((f) => f.type === "bool");
+              const inputs = section.fields.filter((f) => f.type !== "bool");
+              return (
+                <details key={section.id} className="group rounded-lg border">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-4 py-3 text-sm font-medium hover:bg-muted/40 [&::-webkit-details-marker]:hidden">
+                    {section.title}
+                    <ChevronDownIcon className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="border-t px-4 py-4">
+                    <p className="text-muted-foreground mb-4 text-xs">
+                      {section.description}
+                    </p>
+                    {inputs.length > 0 && (
+                      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                        {inputs.map((field) => (
+                          <CtFieldRow
+                            key={field.path}
+                            field={field}
+                            values={ctValues}
+                            flags={ctFlags}
+                            onValue={(path, value) =>
+                              setCtValues((prev) => ({
+                                ...prev,
+                                [path]: value,
+                              }))
+                            }
+                            onFlag={(path, checked) =>
+                              setCtFlags((prev) => ({
+                                ...prev,
+                                [path]: checked,
+                              }))
+                            }
+                          />
+                        ))}
+                        {section.id === "nominee_authority" && (
+                          <div className="grid content-start gap-1.5">
+                            <Label
+                              htmlFor="declarant-name"
+                              className="min-h-10 text-sm leading-5 font-medium"
+                            >
+                              Declarant name
+                              <BoxTag box="970" />
+                            </Label>
+                            <Input
+                              id="declarant-name"
+                              value={declarantName}
+                              onChange={(e) => setDeclarantName(e.target.value)}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {questions.length > 0 && (
+                      <div
+                        className={cn(
+                          "grid gap-3 sm:grid-cols-2",
+                          inputs.length > 0 && "mt-5 border-t pt-4",
+                        )}
+                      >
+                        {questions.map((field) => (
+                          <CtFieldRow
+                            key={field.path}
+                            field={field}
+                            values={ctValues}
+                            flags={ctFlags}
+                            onValue={(path, value) =>
+                              setCtValues((prev) => ({
+                                ...prev,
+                                [path]: value,
+                              }))
+                            }
+                            onFlag={(path, checked) =>
+                              setCtFlags((prev) => ({
+                                ...prev,
+                                [path]: checked,
+                              }))
+                            }
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </details>
+              );
+            })}
+
+            {/* Supplementary pages: cannot be filed by this service. */}
+            <details className="group rounded-lg border border-destructive/40">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium hover:bg-muted/40 [&::-webkit-details-marker]:hidden">
+                <span>
+                  Supplementary pages
+                  <span className="text-muted-foreground ml-2 font-normal">
+                    group relief, chargeable gains detail, and other special
+                    pages
+                  </span>
+                </span>
+                <ChevronDownIcon className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="border-t px-4 py-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {supplementaryPages.map((page) => {
+                    const checked = Boolean(
+                      ctFlags[`supplementary.${page.key}`],
+                    );
+                    return (
+                      <label
+                        key={page.key}
+                        className={cn(
+                          "flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm",
+                          checked && "border-destructive bg-destructive/5",
+                        )}
+                      >
+                        <input
+                          id={`ct600-about_this_return.supplementary_pages.${page.key}`}
+                          type="checkbox"
+                          className="mt-0.5 size-4"
+                          checked={checked}
+                          onChange={(e) =>
+                            setCtFlags((prev) => ({
+                              ...prev,
+                              [`supplementary.${page.key}`]: e.target.checked,
+                            }))
+                          }
+                        />
+                        <span className="font-medium">
+                          {page.label}
+                          <BoxTag box={page.box} />
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {tickedSupplementaryPages.length > 0 && (
+                  <Alert variant="destructive" className="mt-4">
+                    <ShieldAlertIcon className="size-4" />
+                    <AlertTitle>
+                      Supplementary pages cannot be filed here
+                    </AlertTitle>
+                    <AlertDescription>
+                      <ul className="list-disc space-y-1 pl-4">
+                        {tickedSupplementaryPages.map((page) => (
+                          <li key={page.key}>{page.label}</li>
+                        ))}
+                      </ul>
+                      <p className="mt-2 text-xs">
+                        Untick these to continue, or ask your accountant to file
+                        the supplementary pages through HMRC's agent services.
+                      </p>
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </div>
+            </details>
+          </CardContent>
+        </Card>
+      </div>
+    ) : step === 3 ? (
+      <Card>
+        <CardHeader>
+          <CardTitle>Declaration</CardTitle>
+          <CardDescription>
+            The declarant signs the return on behalf of the company. By
+            submitting you declare the information given is true and complete.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <div className="grid content-start gap-1.5">
+            <Label
+              htmlFor="declaration-name"
+              className="min-h-10 text-sm leading-5 font-medium"
+            >
+              Declaration name
+              <BoxTag box="975" />
+            </Label>
+            <Input
+              id="declaration-name"
+              value={ctValues["declaration.name"] ?? ""}
+              onChange={(e) =>
+                setCtValues((prev) => ({
+                  ...prev,
+                  "declaration.name": e.target.value,
+                }))
+              }
+            />
+            <p className="text-muted-foreground min-h-4 text-xs" />
+          </div>
+          <div className="grid content-start gap-1.5">
+            <Label
+              htmlFor="declarant-status"
+              className="min-h-10 text-sm leading-5 font-medium"
+            >
+              Declarant status
+              <BoxTag box="985" />
+            </Label>
+            <Select
+              value={declarantStatus}
+              onValueChange={(v) => v !== null && setDeclarantStatus(v)}
+              items={declarantStatuses.map((status) => ({
+                value: status,
+                label: status,
+              }))}
+            >
+              <SelectTrigger id="declarant-status" className="w-full">
+                <SelectValue placeholder="Select role" />
+              </SelectTrigger>
+              <SelectContent>
+                {declarantStatuses.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {status}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-muted-foreground min-h-4 text-xs" />
+          </div>
+          <div className="grid content-start gap-1.5">
+            <Label
+              htmlFor="ct600-declaration.date"
+              className="min-h-10 text-sm leading-5 font-medium"
+            >
+              Declaration date
+              <BoxTag box="980" />
+            </Label>
+            <Input
+              id="ct600-declaration.date"
+              type="date"
+              value={declarationDate}
+              onChange={(e) => setDeclarationDate(e.target.value)}
+            />
+            <p className="text-muted-foreground min-h-4 text-xs" />
           </div>
         </CardContent>
       </Card>
+    ) : (
+      <div className="space-y-6">
+        {/* Validation findings from the last dry run / submit attempt. */}
+        {issues.length > 0 && (
+          <Alert variant="destructive">
+            <ShieldAlertIcon className="size-4" />
+            <AlertTitle>
+              {issues.length} field(s) need attention before submission
+            </AlertTitle>
+            <AlertDescription>
+              <ul className="space-y-1">
+                {issues.map((issue) => (
+                  <li key={issue.field + issue.message}>
+                    <button
+                      type="button"
+                      className="underline underline-offset-2 hover:no-underline"
+                      onClick={() => jumpToIssue(issue)}
+                    >
+                      {issue.message}
+                      {issue.box ? ` (box ${issue.box})` : ""}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
+        )}
+        {warnings.length > 0 && (
+          <Alert className="border-amber-500/60 text-amber-700">
+            <AlertTitle>Warnings (these do not block submission)</AlertTitle>
+            <AlertDescription>
+              <ul className="list-disc space-y-1 pl-4">
+                {warnings.map((warning) => (
+                  <li key={warning.field + warning.message}>
+                    {warning.message}
+                  </li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
+        )}
 
-      {!draftValidated && (
-        <p className="text-muted-foreground text-sm">
-          Run a preview first — submission unlocks once the current draft passes HMRC validation.
-        </p>
-      )}
-    </div>
-  )
+        <Card>
+          <CardHeader>
+            <CardTitle>Summary</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+              <dt className="text-muted-foreground">Company</dt>
+              <dd>
+                {selectedCompany
+                  ? `${selectedCompany.company_name} (${selectedCompany.company_number})`
+                  : "—"}
+              </dd>
+              <dt className="text-muted-foreground">UTR</dt>
+              <dd className="font-mono">{displayUtr || "—"}</dd>
+              <dt className="text-muted-foreground">Period</dt>
+              <dd>
+                {periodStart} to {periodEnd}
+              </dd>
+              <dt className="text-muted-foreground">Turnover</dt>
+              <dd>{plValues["turnover"] ? `£${plValues["turnover"]}` : "—"}</dd>
+              <dt className="text-muted-foreground">Declared by</dt>
+              <dd>
+                {declarantName || "—"}
+                {declarantStatus ? `, ${declarantStatus}` : ""}
+              </dd>
+            </dl>
+          </CardContent>
+        </Card>
 
-  const stepValid = [companyStepValid, accountsStepValid, taxStepValid, declarationStepValid][step]
+        <Card className={cn(environment === "live" && "border-destructive/60")}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Environment
+              {environment === "live" && (
+                <ShieldAlertIcon className="text-destructive size-4" />
+              )}
+            </CardTitle>
+            <CardDescription>
+              Sandbox sends a test return that HMRC will not process. Live files
+              for real.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Select
+              value={environment}
+              onValueChange={(v) =>
+                v !== null && handleEnvironmentChange(v as Environment)
+              }
+              items={[
+                { value: "sandbox", label: "Sandbox (test)" },
+                { value: "live", label: "Live (real submission)" },
+              ]}
+            >
+              <SelectTrigger className="w-full sm:w-56">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="sandbox">Sandbox (test)</SelectItem>
+                <SelectItem value="live">Live (real submission)</SelectItem>
+              </SelectContent>
+            </Select>
+            {environment === "live" && (
+              <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                <p className="font-medium text-destructive">
+                  You are about to file for real.
+                </p>
+                <p className="text-muted-foreground mt-1 text-xs">
+                  Selecting Live means this return is sent to HMRC as a genuine
+                  Company Tax Return. You will be asked to type{" "}
+                  <span className="font-mono">FILE_LIVE</span> before
+                  submitting.
+                </p>
+                {liveConfirmed && (
+                  <p className="mt-2 text-xs font-medium text-emerald-700">
+                    Live submission confirmed.
+                  </p>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Government Gateway credentials</CardTitle>
+            <CardDescription>
+              Used only to transmit this return. Kea never stores these
+              credentials.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-1.5">
+              <Label htmlFor="gw-id">Government Gateway ID</Label>
+              <Input
+                id="gw-id"
+                autoComplete="off"
+                value={gatewayId}
+                onChange={(e) => setGatewayId(e.target.value)}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="gw-password">Password</Label>
+              <Input
+                id="gw-password"
+                type="password"
+                autoComplete="new-password"
+                value={gatewayPassword}
+                onChange={(e) => setGatewayPassword(e.target.value)}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {!draftValidated && (
+          <p className="text-muted-foreground text-sm">
+            Run a preview first — submission unlocks once the current draft
+            passes HMRC validation.
+          </p>
+        )}
+      </div>
+    );
+
+  const stepValid = [
+    companyStepValid,
+    accountsStepValid,
+    taxStepValid,
+    declarationStepValid,
+  ][step];
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">New CT600 filing</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          New CT600 filing
+        </h1>
         <p className="text-muted-foreground text-sm">
           Prepare and submit a Company Tax Return with accounts attached.
         </p>
       </div>
-      {environment === 'sandbox' && step === 4 && <SandboxBanner />}
+      {environment === "sandbox" && step === 4 && <SandboxBanner />}
 
       {/* Stepper */}
       <ol className="flex items-center gap-2">
@@ -1539,25 +1780,29 @@ export function NewFilingPage() {
               type="button"
               onClick={() => index < step && setStep(index)}
               className={cn(
-                'flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium transition-colors',
+                "flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium transition-colors",
                 index === step
-                  ? 'bg-primary text-primary-foreground'
+                  ? "bg-primary text-primary-foreground"
                   : index < step
-                    ? 'bg-secondary text-secondary-foreground'
-                    : 'bg-muted text-muted-foreground',
+                    ? "bg-secondary text-secondary-foreground"
+                    : "bg-muted text-muted-foreground",
               )}
             >
               <span
                 className={cn(
-                  'flex size-5 items-center justify-center rounded-full text-xs',
-                  index === step ? 'bg-primary-foreground/20' : 'bg-background/40',
+                  "flex size-5 items-center justify-center rounded-full text-xs",
+                  index === step
+                    ? "bg-primary-foreground/20"
+                    : "bg-background/40",
                 )}
               >
                 {index + 1}
               </span>
               {label}
             </button>
-            {index < steps.length - 1 && <div className="bg-border h-px flex-1" />}
+            {index < steps.length - 1 && (
+              <div className="bg-border h-px flex-1" />
+            )}
           </li>
         ))}
       </ol>
@@ -1584,20 +1829,22 @@ export function NewFilingPage() {
             ) : (
               <FileDownIcon />
             )}
-            {draftId === null ? 'Save draft' : 'Update draft'}
+            {draftId === null ? "Save draft" : "Update draft"}
           </Button>
         </div>
-        {step < steps.length - 1 && !stepValid && (missingForStep[step]?.length ?? 0) > 0 && (
-          <p className="text-muted-foreground mr-auto text-sm">
-            To continue: {missingForStep[step]!.join(', ')}.
-          </p>
-        )}
+        {step < steps.length - 1 &&
+          !stepValid &&
+          (missingForStep[step]?.length ?? 0) > 0 && (
+            <p className="text-muted-foreground mr-auto text-sm">
+              To continue: {missingForStep[step]!.join(", ")}.
+            </p>
+          )}
 
         {step < steps.length - 1 ? (
           <Button
             onClick={() => {
-              setIssues([])
-              setStep((s) => Math.min(steps.length - 1, s + 1))
+              setIssues([]);
+              setStep((s) => Math.min(steps.length - 1, s + 1));
             }}
             disabled={!stepValid}
           >
@@ -1619,7 +1866,7 @@ export function NewFilingPage() {
               Preview
             </Button>
             <Button
-              variant={environment === 'live' ? 'destructive' : 'default'}
+              variant={environment === "live" ? "destructive" : "default"}
               onClick={() => void handleSubmit()}
               disabled={
                 previewMutation.isPending ||
@@ -1633,7 +1880,7 @@ export function NewFilingPage() {
               ) : (
                 <SendIcon />
               )}
-              {environment === 'live' ? 'Submit to HMRC (live)' : 'Submit'}
+              {environment === "live" ? "Submit to HMRC (live)" : "Submit"}
             </Button>
           </div>
         )}
@@ -1645,8 +1892,9 @@ export function NewFilingPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirm live submission</AlertDialogTitle>
             <AlertDialogDescription>
-              This will file a real Company Tax Return with HMRC. Type{' '}
-              <span className="font-mono font-semibold">FILE_LIVE</span> to confirm.
+              This will file a real Company Tax Return with HMRC. Type{" "}
+              <span className="font-mono font-semibold">FILE_LIVE</span> to
+              confirm.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <Input
@@ -1658,19 +1906,19 @@ export function NewFilingPage() {
           <AlertDialogFooter>
             <AlertDialogCancel
               onClick={() => {
-                setLiveTyped('')
+                setLiveTyped("");
               }}
             >
               Cancel
             </AlertDialogCancel>
             <Button
               variant="destructive"
-              disabled={liveTyped.trim() !== 'FILE_LIVE'}
+              disabled={liveTyped.trim() !== "FILE_LIVE"}
               onClick={async () => {
-                setLiveConfirmed(true)
-                setLiveDialogOpen(false)
-                setLiveTyped('')
-                await submitWithHeaders()
+                setLiveConfirmed(true);
+                setLiveDialogOpen(false);
+                setLiveTyped("");
+                await submitWithHeaders();
               }}
             >
               Confirm &amp; submit
@@ -1684,8 +1932,9 @@ export function NewFilingPage() {
           <DialogHeader>
             <DialogTitle>Filing preview</DialogTitle>
             <DialogDescription>
-              Generated iXBRL — exactly what will be submitted to HMRC. Use Print for a
-              paper copy; the document carries its own A4 page breaks.
+              Generated iXBRL — exactly what will be submitted to HMRC. Use
+              Print for a paper copy; the document carries its own A4 page
+              breaks.
             </DialogDescription>
             <Button
               variant="outline"
@@ -1694,7 +1943,7 @@ export function NewFilingPage() {
               onClick={() => {
                 // The embedded document's @page rules (A4, page-break-before)
                 // drive the printed layout, so print the frame directly.
-                previewFrameRef.current?.contentWindow?.print()
+                previewFrameRef.current?.contentWindow?.print();
               }}
             >
               <PrinterIcon />
@@ -1707,8 +1956,8 @@ export function NewFilingPage() {
                 ref={previewFrameRef}
                 sandbox={
                   previewUrl !== null
-                    ? 'allow-same-origin allow-modals allow-scripts'
-                    : 'allow-modals'
+                    ? "allow-same-origin allow-modals allow-scripts"
+                    : "allow-modals"
                 }
                 src={previewUrl ?? undefined}
                 srcDoc={previewHtml ?? undefined}
@@ -1719,5 +1968,5 @@ export function NewFilingPage() {
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }
