@@ -13,7 +13,6 @@ export const profitAndLossFields: NumberFieldDef[] = [
   { key: 'cost_of_sales', label: 'Cost of sales' },
   { key: 'staff_costs', label: 'Staff costs' },
   { key: 'depreciation', label: 'Depreciation' },
-  { key: 'other_income', label: 'Other income' },
   { key: 'tax_charge', label: 'Tax charge', hint: 'Corporation tax charge for the period' },
 ]
 

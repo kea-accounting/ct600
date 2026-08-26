@@ -1913,9 +1913,6 @@ const docTemplate = `{
                 "depreciation": {
                     "type": "number"
                 },
-                "other_income": {
-                    "type": "number"
-                },
                 "staff_costs": {
                     "type": "number"
                 },

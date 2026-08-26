@@ -20,7 +20,6 @@ func ptrBool(b bool) *bool {
 	return &b
 }
 
-
 func TestBuildAccountsView(t *testing.T) {
 	t.Run("invalid period end returns error", func(t *testing.T) {
 		req := AccountsRequest{
@@ -150,10 +149,12 @@ func TestBuildAccountsView(t *testing.T) {
 			Financials: &Financials{
 				AverageEmployees: ptrInt(5),
 				ProfitAndLoss: &ProfitAndLoss{
-					Turnover:               ptrFloat64(1000.0),
-					OtherIncome:            ptrFloat64(100.0),
-					StaffCosts:             ptrFloat64(300.0),
-					TaxCharge:              ptrFloat64(100.0),
+					Turnover:   ptrFloat64(1000.0),
+					StaffCosts: ptrFloat64(300.0),
+					TaxCharge:  ptrFloat64(100.0),
+				},
+				IncomeBreakdown: &IncomeBreakdown{
+					BankBuildingSocietyInterest: ptrFloat64(100.0),
 				},
 				BalanceSheet: &BalanceSheet{
 					FixedAssets:            ptrFloat64(5000.0),
@@ -226,11 +227,13 @@ func TestBuildAccountsView(t *testing.T) {
 			},
 			Financials: &Financials{
 				ProfitAndLoss: &ProfitAndLoss{
-					Turnover:               ptrFloat64(5000.0),
-					CostOfSales:            ptrFloat64(1000.0),
-					OtherIncome:            ptrFloat64(100.0),
-					StaffCosts:             ptrFloat64(200.0),
-					TaxCharge:              ptrFloat64(100.0),
+					Turnover:    ptrFloat64(5000.0),
+					CostOfSales: ptrFloat64(1000.0),
+					StaffCosts:  ptrFloat64(200.0),
+					TaxCharge:   ptrFloat64(100.0),
+				},
+				IncomeBreakdown: &IncomeBreakdown{
+					BankBuildingSocietyInterest: ptrFloat64(100.0),
 				},
 				Expenses: &ComputationsExpenses{
 					DirectorsPension:      ptrFloat64(10.0),
@@ -308,11 +311,10 @@ func TestBuildAccountsView(t *testing.T) {
 			Period: Period{End: "2023-12-31"},
 			Financials: &Financials{
 				ProfitAndLoss: &ProfitAndLoss{
-					Turnover:               ptrFloat64(5000.0),
-					CostOfSales:            ptrFloat64(1000.0),
-					OtherIncome:            ptrFloat64(999.0), // must be overridden by breakdown
-					StaffCosts:             ptrFloat64(200.0),
-					TaxCharge:              ptrFloat64(100.0),
+					Turnover:    ptrFloat64(5000.0),
+					CostOfSales: ptrFloat64(1000.0),
+					StaffCosts:  ptrFloat64(200.0),
+					TaxCharge:   ptrFloat64(100.0),
 				},
 				IncomeBreakdown: &IncomeBreakdown{
 					BankBuildingSocietyInterest: ptrFloat64(250.0),
@@ -331,16 +333,15 @@ func TestBuildAccountsView(t *testing.T) {
 		assert.Equal(t, 325.0, view.Comp.ProfitsFromNonTradingLoan)
 	})
 
-	t.Run("falls back to P&L other income without breakdown", func(t *testing.T) {
+	t.Run("no income breakdown means zero other income", func(t *testing.T) {
 		req := AccountsRequest{
 			Period: Period{End: "2023-12-31"},
 			Financials: &Financials{
 				ProfitAndLoss: &ProfitAndLoss{
-					Turnover:               ptrFloat64(5000.0),
-					CostOfSales:            ptrFloat64(1000.0),
-					OtherIncome:            ptrFloat64(150.0),
-					StaffCosts:             ptrFloat64(200.0),
-					TaxCharge:              ptrFloat64(100.0),
+					Turnover:    ptrFloat64(5000.0),
+					CostOfSales: ptrFloat64(1000.0),
+					StaffCosts:  ptrFloat64(200.0),
+					TaxCharge:   ptrFloat64(100.0),
 				},
 			},
 		}
@@ -348,7 +349,7 @@ func TestBuildAccountsView(t *testing.T) {
 		view, err := BuildAccountsView(req)
 		require.NoError(t, err)
 
-		assert.Equal(t, 150.0, view.Comp.InterestReceived)
+		assert.Equal(t, 0.0, view.Comp.InterestReceived)
 	})
 
 	t.Run("accounts other income sums breakdown when not entered directly", func(t *testing.T) {
@@ -356,10 +357,10 @@ func TestBuildAccountsView(t *testing.T) {
 			Period: Period{End: "2023-12-31"},
 			Financials: &Financials{
 				ProfitAndLoss: &ProfitAndLoss{
-					Turnover:               ptrFloat64(5000.0),
-					CostOfSales:            ptrFloat64(1000.0),
-					StaffCosts:             ptrFloat64(200.0),
-					TaxCharge:              ptrFloat64(100.0),
+					Turnover:    ptrFloat64(5000.0),
+					CostOfSales: ptrFloat64(1000.0),
+					StaffCosts:  ptrFloat64(200.0),
+					TaxCharge:   ptrFloat64(100.0),
 				},
 				IncomeBreakdown: &IncomeBreakdown{
 					BankBuildingSocietyInterest: ptrFloat64(250.0),
@@ -454,10 +455,12 @@ func TestBuildAccountsView(t *testing.T) {
 			Period: Period{Start: "2024-12-01", End: "2025-11-30"},
 			Financials: &Financials{
 				ProfitAndLoss: &ProfitAndLoss{
-					Turnover:               ptrFloat64(135506.0),
-					CostOfSales:            ptrFloat64(0.0),
-					StaffCosts:             ptrFloat64(30909.0),
-					OtherIncome:            ptrFloat64(3254.0),
+					Turnover:    ptrFloat64(135506.0),
+					CostOfSales: ptrFloat64(0.0),
+					StaffCosts:  ptrFloat64(30909.0),
+				},
+				IncomeBreakdown: &IncomeBreakdown{
+					BankBuildingSocietyInterest: ptrFloat64(3254.0),
 				},
 				Expenses: &ComputationsExpenses{
 					DirectorsPension:      ptrFloat64(22799.0),
@@ -485,9 +488,11 @@ func TestBuildAccountsView(t *testing.T) {
 			Period: Period{Start: "2024-12-01", End: "2025-11-30"},
 			Financials: &Financials{
 				ProfitAndLoss: &ProfitAndLoss{
-					Turnover:    ptrFloat64(135506.0),
-					StaffCosts:  ptrFloat64(30909.0),
-					OtherIncome: ptrFloat64(3254.0),
+					Turnover:   ptrFloat64(135506.0),
+					StaffCosts: ptrFloat64(30909.0),
+				},
+				IncomeBreakdown: &IncomeBreakdown{
+					BankBuildingSocietyInterest: ptrFloat64(3254.0),
 				},
 			},
 		}

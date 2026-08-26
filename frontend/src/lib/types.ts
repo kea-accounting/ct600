@@ -121,7 +121,6 @@ export interface ProfitAndLoss {
   cost_of_sales?: number
   staff_costs?: number
   depreciation?: number
-  other_income?: number
   tax_charge?: number
 }
 

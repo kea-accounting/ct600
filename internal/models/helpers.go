@@ -176,13 +176,9 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 	if req.Financials != nil && req.Financials.ProfitAndLoss != nil {
 		p := req.Financials.ProfitAndLoss
 		pl.Turnover = derefFloat(p.Turnover)
-		if p.OtherIncome != nil {
-			pl.OtherIncome = *p.OtherIncome
-		} else {
-			// Accounts "Other income" mirrors the income breakdown sum so
-			// the two views cannot disagree.
-			pl.OtherIncome = incomeBreakdownTotal(req.Financials.IncomeBreakdown)
-		}
+		// Accounts "Other income" mirrors the income breakdown sum so the
+		// two views cannot disagree — there is no separate input for it.
+		pl.OtherIncome = incomeBreakdownTotal(req.Financials.IncomeBreakdown)
 		pl.StaffCosts = derefFloat(p.StaffCosts)
 		// Accounts "Other charges" is the sum of the explicit expense
 		// breakdown boxes — there is no separate input for it.
@@ -352,10 +348,10 @@ func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsVi
 		pl := fin.ProfitAndLoss
 		turnover := derefFloat(pl.Turnover)
 		costOfSales := derefFloat(pl.CostOfSales)
-		otherIncome := derefFloat(pl.OtherIncome)
-		if pl.OtherIncome == nil {
-			otherIncome = incomeBreakdownTotal(fin.IncomeBreakdown)
-		}
+		// Other income is always the income-breakdown sum; there is no
+		// separate input for it any more.
+		otherIncome := incomeBreakdownTotal(fin.IncomeBreakdown)
+		// Staff costs: expense detail wins when present, summary otherwise.
 		staffCosts := derefFloat(pl.StaffCosts)
 		if staffDetail != nil {
 			staffCosts = *staffDetail

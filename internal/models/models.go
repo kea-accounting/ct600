@@ -70,7 +70,6 @@ type ProfitAndLoss struct {
 	CostOfSales  *float64 `json:"cost_of_sales,omitempty"`
 	StaffCosts   *float64 `json:"staff_costs,omitempty"`
 	Depreciation *float64 `json:"depreciation,omitempty"`
-	OtherIncome  *float64 `json:"other_income,omitempty"`
 	TaxCharge    *float64 `json:"tax_charge,omitempty"`
 }
 

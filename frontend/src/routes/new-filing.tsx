@@ -87,7 +87,6 @@ const steps = ['Company', 'Accounts', 'Tax return', 'Declaration', 'Review & sub
 const prefillPLKeys = [
   'turnover',
   'staff_costs',
-  'other_income',
   'tax_charge',
 ] as const
 const prefillBSKeys = [
@@ -680,11 +679,6 @@ export function NewFilingPage() {
       const value = toNumber(plValues[field.key] ?? '')
       if (value !== undefined) (pl as Record<string, number>)[field.key] = value
     }
-    // When the income breakdown has any entry, "Other income" is defined as
-    // its sum — keep the payload consistent with what the read-only field shows.
-    if (otherIncomeLocked) {
-      ;(pl as Record<string, number>).other_income = otherIncomeSum
-    }
     const bs: BalanceSheet = {}
     for (const field of balanceSheetFields) {
       const value = toNumber(bsValues[field.key] ?? '')
@@ -918,15 +912,13 @@ export function NewFilingPage() {
   const declarationStepValid =
     declarantName.trim() !== '' && declarantStatus !== '' && declarationDate.trim() !== ''
 
-  // Live totals for the accounts step. "Other income" is locked to the income
-  // breakdown sum whenever any breakdown line has a value.
+  // Live totals for the accounts step. "Other income" is always the income
+  // breakdown sum; "Other charges" is always the expense breakdown sum.
   const otherIncomeSum = Object.values(ibValues).reduce<number>((acc, v) => acc + (Number.parseFloat(v) || 0), 0)
-  const otherIncomeLocked = Object.values(ibValues).some((v) => v.trim() !== '')
   const otherChargesSum = ['bank_charges', 'insurance', 'travel_subsistence', 'admin_expenses', 'sundry_expenses'].reduce<number>(
     (acc, key) => acc + (Number.parseFloat(expenseValues[key] ?? '') || 0),
     0,
   )
-
   const expenseTotal = Object.values(expenseValues).reduce<number>((acc, v) => acc + (Number.parseFloat(v) || 0), 0)
   const missingForStep: Record<number, string[]> = {
     0: [
@@ -1044,20 +1036,6 @@ export function NewFilingPage() {
             values={plValues}
             idPrefix="pl"
             onChange={(key, value) => setPlValues((prev) => ({ ...prev, [key]: value }))}
-            isReadOnly={(key) => otherIncomeLocked && key === 'other_income'}
-            getReadOnlyValue={(key) =>
-              key === 'other_income'
-                ? otherIncomeSum.toLocaleString('en-GB', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })
-                : ''
-            }
-            getHint={(key) =>
-              key === 'other_income'
-                ? 'Read-only: the sum of the income breakdown below.'
-                : undefined
-            }
           />
         </CardContent>
       </Card>
