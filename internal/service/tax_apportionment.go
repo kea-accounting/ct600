@@ -156,7 +156,7 @@ func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *mode
 		if i == 0 {
 			y := apport.Year
 			ct600.TaxCalculation.FY1 = &y
-			p := math.Round(apport.Profit*100) / 100
+			p := math.Round(apport.Profit)
 			ct600.TaxCalculation.FY1Profit1 = &p
 			r := apport.TaxRate
 			ct600.TaxCalculation.FY1RateOfTax1 = &r
@@ -165,7 +165,7 @@ func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *mode
 		} else if i == 1 {
 			y := apport.Year
 			ct600.TaxCalculation.FY2 = &y
-			p := math.Round(apport.Profit*100) / 100
+			p := math.Round(apport.Profit)
 			ct600.TaxCalculation.FY2Profit1 = &p
 			r := apport.TaxRate
 			ct600.TaxCalculation.FY2RateOfTax1 = &r
@@ -194,6 +194,24 @@ func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *mode
 		netCorporationTaxLiability -= *ct600.ExtraFields.TotalReliefsAndDeductionInTermsOfTax
 	}
 	ct600.ExtraFields.NetCorporationTaxLiability = &netCorporationTaxLiability // Box 475
+
+	// Compute TaxChargeable (Box 510): total of boxes 475, 480, 500, 501, 502 and 505.
+	if ct600.TaxReconciliation == nil {
+		ct600.TaxReconciliation = &models.TaxReconciliation{}
+	}
+	recon := ct600.TaxReconciliation
+	taxChargeableBox510 := netCorporationTaxLiability +
+		ptrVal(recon.TaxPayableOnLoansToParticipators) +
+		ptrVal(recon.CFCTaxAndBankLevyPayable) +
+		ptrVal(ct600.ExtraFields.EogplPayable) +
+		ptrVal(ct600.ExtraFields.EglPayable) +
+		ptrVal(recon.SupplementaryChargePayable)
+	ct600.ExtraFields.TaxChargeable = &taxChargeableBox510 // Box 510
+
+	// Compute SelfAssessmentBeforeRestitutionAndCoronavirus (Box 525):
+	// box 510 minus box 515.
+	selfAssessmentBeforeRestitution := taxChargeableBox510 - ptrVal(recon.IncomeTaxDeductedFromGrossIncome)
+	recon.SelfAssessmentBeforeRestitutionAndCoronavirus = &selfAssessmentBeforeRestitution // Box 525
 
 	// Compute SelfAssessmentOfTaxPayable (Box 528)
 	selfAssessment := netCorporationTaxLiability
