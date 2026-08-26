@@ -27,7 +27,7 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		view.CT600 = &models.CT600Data{}
 	}
 	if view.Comp.TotalProfitsChargeable > 0 {
-		err := CalculateCT600Tax(view.Dates.PeriodStart, view.Dates.PeriodEnd, view.Comp.TotalProfitsChargeable, view.CT600)
+		err := CalculateCT600Tax(view.Dates.PeriodStart, view.Dates.PeriodEnd, view.Comp.ProfitsBeforeOtherDeductions, view.Comp.TotalProfitsChargeable, view.CT600)
 		if err != nil {
 			t.Fatalf("CalculateCT600Tax: %v", err)
 		}

@@ -85,7 +85,7 @@ func main() {
 	}
 
 	// Calculate tax with FY apportionment
-	err := service.CalculateCT600Tax(periodStart, periodEnd, 35000.0, ct600Data)
+	err := service.CalculateCT600Tax(periodStart, periodEnd, 35000.0, 35000.0, ct600Data)
 	if err != nil {
 		fmt.Printf("ERROR calculating tax: %v\n", err)
 		os.Exit(1)
@@ -141,7 +141,7 @@ func main() {
 
 	// Calculate tax for the view's computations
 	if view.Comp.TotalProfitsChargeable > 0 {
-		err = service.CalculateCT600Tax(periodStart, periodEnd, view.Comp.TotalProfitsChargeable, view.CT600)
+		err = service.CalculateCT600Tax(periodStart, periodEnd, view.Comp.ProfitsBeforeOtherDeductions, view.Comp.TotalProfitsChargeable, view.CT600)
 		if err != nil {
 			fmt.Printf("ERROR calculating tax for view: %v\n", err)
 			os.Exit(1)

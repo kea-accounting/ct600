@@ -49,8 +49,9 @@ type FYApportionment struct {
 	Tax     float64
 }
 
-// CalculateCT600Tax computes the tax calculation and fills the relevant fields in CT600Data
-func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *models.CT600Data) error {
+// CalculateCT600Tax computes the tax calculation and fills the relevant fields in CT600Data.
+// profitsBeforeOtherDeductions is CT600 box 235; totalProfit is box 315.
+func CalculateCT600Tax(startStr, endStr string, profitsBeforeOtherDeductions, totalProfit float64, ct600 *models.CT600Data) error {
 	start, err := time.Parse("2006-01-02", startStr)
 	if err != nil {
 		return err
@@ -81,6 +82,13 @@ func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *mode
 	ct600.TaxCalculation.FY2RateOfTax1 = nil
 	ct600.TaxCalculation.FY2Tax1 = nil
 	ct600.TaxCalculation.MarginalReliefForRingFenceTrades = nil
+
+	// Compute ProfitsBeforeQualifyingDonationsAndGroupRelief (Box 300):
+	// box 235 minus box 295. Requires the deductions total to be present.
+	if ct600.ExtraFields.TotalOfDeductionsAndReliefs != nil {
+		box300 := math.Round((profitsBeforeOtherDeductions-*ct600.ExtraFields.TotalOfDeductionsAndReliefs)*100) / 100
+		ct600.ExtraFields.ProfitsBeforeQualifyingDonationsAndGroupRelief = &box300 // Box 300
+	}
 
 	fyStart := GetFinancialYear(start)
 	fyEnd := GetFinancialYear(end)
@@ -180,8 +188,10 @@ func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *mode
 	for _, apport := range fyApportions {
 		totalTax += apport.Tax
 	}
+	// Boxes 430, 435 and 440 are reported to two decimal places.
+	totalTax = math.Round(totalTax*100) / 100
 	totalMarginalRelief = math.Round(totalMarginalRelief*100) / 100
-	taxChargeable := totalTax - totalMarginalRelief
+	taxChargeable := math.Round((totalTax-totalMarginalRelief)*100) / 100
 
 	ct600.ExtraFields.CorporationTax = &totalTax
 	ct600.TaxCalculation.MarginalReliefForRingFenceTrades = &totalMarginalRelief // Box 435
@@ -219,12 +229,23 @@ func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *mode
 	}
 	ct600.ExtraFields.SelfAssessmentOfTaxPayable = &selfAssessment // Box 528
 
-	// Compute TaxOutstanding (Box 600)
-	taxOutstanding := selfAssessment
-	if ct600.TaxReconciliation != nil && ct600.TaxReconciliation.TaxAlreadyPaid != nil {
-		taxOutstanding -= *ct600.TaxReconciliation.TaxAlreadyPaid
+	// Compute TaxOutstanding (Box 600) and TaxOverpaidIncludingSurplusOrPayableCredits
+	// (Box 605): box 525 minus the credit boxes 545, 560, 565 and 595. A positive
+	// balance is outstanding tax; a negative one is tax overpaid.
+	credits := ptrVal(recon.TotalOfRAndDCreditAndCreativeTaxCredit) +
+		ptrVal(recon.TotalLandRemediationAndLifeAssurance) +
+		ptrVal(recon.CapitalAllowancesFirstYearTaxCredit) +
+		ptrVal(recon.TaxAlreadyPaid)
+	balance := math.Round((selfAssessmentBeforeRestitution-credits)*100) / 100
+	taxOutstanding := balance
+	taxOverpaid := -balance
+	if taxOverpaid < 0 {
+		taxOverpaid = 0
+	} else if taxOutstanding < 0 {
+		taxOutstanding = 0
 	}
-	ct600.ExtraFields.TaxOutstanding = &taxOutstanding // Box 600
+	ct600.ExtraFields.TaxOutstanding = &taxOutstanding                           // Box 600
+	ct600.ExtraFields.TaxOverpaidIncludingSurplusOrPayableCredits = &taxOverpaid // Box 605
 
 	return nil
 }

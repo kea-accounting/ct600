@@ -433,7 +433,7 @@ func resolveTaxFigures(payload models.CT600Request, ctData *models.CT600Data, pr
 		}
 		data.Normalize()
 		if data.ExtraFields == nil || data.ExtraFields.CorporationTax == nil {
-			if err := CalculateCT600Tax(payload.Period.Start, payload.Period.End, profits, data); err == nil {
+			if err := CalculateCT600Tax(payload.Period.Start, payload.Period.End, profits, profits, data); err == nil {
 				ctData = data
 			}
 		}
