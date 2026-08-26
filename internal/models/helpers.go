@@ -334,6 +334,32 @@ func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsVi
 		return comp
 	}
 
+	// Expense detail boxes: when present they take precedence over the P&L
+	// summary captions. HMRC rebuilds profit before tax from these boxes, so
+	// the computation must be derived from the same figures to reconcile.
+	var staffDetail, otherDetail *float64
+	if fin.Expenses != nil {
+		e := fin.Expenses
+		comp.DirectorsPension = derefFloat(e.DirectorsPension)
+		comp.DirectorsRemuneration = derefFloat(e.DirectorsRemuneration)
+		comp.BankCharges = derefFloat(e.BankCharges)
+		comp.Insurance = derefFloat(e.Insurance)
+		comp.TravelSubsistence = derefFloat(e.TravelSubsistence)
+		comp.AdminExpenses = derefFloat(e.AdminExpenses)
+		comp.SundryExpenses = derefFloat(e.SundryExpenses)
+
+		if e.DirectorsPension != nil || e.DirectorsRemuneration != nil {
+			s := comp.DirectorsPension + comp.DirectorsRemuneration
+			staffDetail = &s
+		}
+		if e.BankCharges != nil || e.Insurance != nil || e.TravelSubsistence != nil ||
+			e.AdminExpenses != nil || e.SundryExpenses != nil {
+			o := comp.BankCharges + comp.Insurance + comp.TravelSubsistence +
+				comp.AdminExpenses + comp.SundryExpenses
+			otherDetail = &o
+		}
+	}
+
 	if fin.ProfitAndLoss != nil {
 		pl := fin.ProfitAndLoss
 		turnover := derefFloat(pl.Turnover)
@@ -343,7 +369,13 @@ func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsVi
 			otherIncome = incomeBreakdownTotal(fin.IncomeBreakdown)
 		}
 		staffCosts := derefFloat(pl.StaffCosts)
+		if staffDetail != nil {
+			staffCosts = *staffDetail
+		}
 		otherOperatingExpenses := derefFloat(pl.OtherOperatingExpenses)
+		if otherDetail != nil {
+			otherOperatingExpenses = *otherDetail
+		}
 
 		comp.GrossProfit = turnover - costOfSales
 		comp.InterestReceived = otherIncome
@@ -359,16 +391,6 @@ func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsVi
 		comp.DividendsReceived = derefFloat(ib.UKDividendsReceived)
 	}
 
-	if fin.Expenses != nil {
-		e := fin.Expenses
-		comp.DirectorsPension = derefFloat(e.DirectorsPension)
-		comp.DirectorsRemuneration = derefFloat(e.DirectorsRemuneration)
-		comp.BankCharges = derefFloat(e.BankCharges)
-		comp.Insurance = derefFloat(e.Insurance)
-		comp.TravelSubsistence = derefFloat(e.TravelSubsistence)
-		comp.AdminExpenses = derefFloat(e.AdminExpenses)
-		comp.SundryExpenses = derefFloat(e.SundryExpenses)
-	}
 	if fin.TaxAdjustments != nil {
 		ta := fin.TaxAdjustments
 		comp.LossOnSaleOfFixedAssets = derefFloat(ta.OtherAdditions)

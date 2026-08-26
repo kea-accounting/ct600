@@ -323,14 +323,15 @@ func TestBuildAccountsView(t *testing.T) {
 		assert.Equal(t, 190.0, view.Comp.TotalExpenses) // 10+30+50+15+20+40+25 = 190
 
 		// Adjustments Checks
-		assert.Equal(t, 3400.0, view.Comp.ProfitBeforeTax)
-		assert.Equal(t, 3340.0, view.Comp.AdjustedTradingProfit)
+		// Detail expense boxes take precedence over the summary captions.
+		assert.Equal(t, 3910.0, view.Comp.ProfitBeforeTax) // 5000 + 100 - 1000 - 190
+		assert.Equal(t, 3850.0, view.Comp.AdjustedTradingProfit)
 
 		// Figures Transferred Checks
-		assert.Equal(t, 3340.0, view.Comp.NetTradingProfits)
+		assert.Equal(t, 3850.0, view.Comp.NetTradingProfits)
 		assert.Equal(t, 100.0, view.Comp.ProfitsFromNonTradingLoan)
-		assert.Equal(t, 3440.0, view.Comp.ProfitsBeforeOtherDeductions)
-		assert.Equal(t, 3340.0, view.Comp.TotalProfitsChargeable)
+		assert.Equal(t, 3950.0, view.Comp.ProfitsBeforeOtherDeductions)
+		assert.Equal(t, 3850.0, view.Comp.TotalProfitsChargeable)
 	})
 
 	t.Run("handles defaults for activities and off-balance sheet", func(t *testing.T) {
@@ -503,6 +504,59 @@ func TestBuildAccountsView(t *testing.T) {
 		assert.True(t, *ct.ExtraFields.PutAnXInBox655IfTheClaimIsMadeByALargeCompany)
 		require.NotNil(t, ct.ExtraFields.PutAnXInBox455IfBox450IncludesAnUnderlyingRateReliefClaim)
 		assert.True(t, *ct.ExtraFields.PutAnXInBox455IfBox450IncludesAnUnderlyingRateReliefClaim)
+	})
+
+	t.Run("expense detail takes precedence over P&L summary captions", func(t *testing.T) {
+		// Tall Street Limited, period ended 30 Nov 2025: the statutory accounts
+		// state Other charges of £1,521 while the five detail lines sum to
+		// £1,522. HMRC rebuilds profit before tax from the detail boxes, so the
+		// computation must too (106,329, not 106,330).
+		req := AccountsRequest{
+			Period: Period{Start: "2024-12-01", End: "2025-11-30"},
+			Financials: &Financials{
+				ProfitAndLoss: &ProfitAndLoss{
+					Turnover:               ptrFloat64(135506.0),
+					CostOfSales:            ptrFloat64(0.0),
+					StaffCosts:             ptrFloat64(30909.0),
+					OtherOperatingExpenses: ptrFloat64(1521.0),
+					OtherIncome:            ptrFloat64(3254.0),
+				},
+				Expenses: &ComputationsExpenses{
+					DirectorsPension:      ptrFloat64(22799.0),
+					DirectorsRemuneration: ptrFloat64(8110.0),
+					BankCharges:           ptrFloat64(318.0),
+					Insurance:             ptrFloat64(217.0),
+					TravelSubsistence:     ptrFloat64(63.0),
+					AdminExpenses:         ptrFloat64(443.0),
+					SundryExpenses:        ptrFloat64(481.0),
+				},
+			},
+		}
+
+		view, err := BuildAccountsView(req)
+		require.NoError(t, err)
+
+		assert.Equal(t, 106329.0, view.Comp.ProfitBeforeTax) // 135506 + 3254 - 32431
+		assert.Equal(t, 32431.0, view.Comp.TotalExpenses)
+	})
+
+	t.Run("P&L summary fields still drive profit when no expense detail", func(t *testing.T) {
+		req := AccountsRequest{
+			Period: Period{Start: "2024-12-01", End: "2025-11-30"},
+			Financials: &Financials{
+				ProfitAndLoss: &ProfitAndLoss{
+					Turnover:               ptrFloat64(135506.0),
+					StaffCosts:             ptrFloat64(30909.0),
+					OtherOperatingExpenses: ptrFloat64(1521.0),
+					OtherIncome:            ptrFloat64(3254.0),
+				},
+			},
+		}
+
+		view, err := BuildAccountsView(req)
+		require.NoError(t, err)
+
+		assert.Equal(t, 106330.0, view.Comp.ProfitBeforeTax)
 	})
 }
 
