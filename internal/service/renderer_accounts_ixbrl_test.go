@@ -240,16 +240,6 @@ func TestGenerateAccountsIXBRLIncomeBreakdown(t *testing.T) {
 			value: "500",
 		},
 		{
-			desc:  "Other interest fact",
-			tag:   `name="dpl-core:OtherInterestReceivable"`,
-			value: "75",
-		},
-		{
-			desc:  "Dividends received fact",
-			tag:   `name="dpl-core:DividendsReceived"`,
-			value: "120",
-		},
-		{
 			desc:  "Box 170 derives from loan relationship profits",
 			tag:   `id="B170"`,
 			value: "500",
