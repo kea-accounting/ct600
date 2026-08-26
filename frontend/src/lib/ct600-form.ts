@@ -269,9 +269,12 @@ export function buildCt600(
 
   for (const section of ctSections) section.fields.forEach(add)
 
-  // Company name (box 1) comes from the saved company; date (box 980) and
-  // declaration name (box 975) come from the declaration step.
-  if (companyName.trim() !== '') data.company_info = { company_name: companyName.trim() }
+  // Company name (box 1) comes from the saved company. Only one company type
+  // is supported, so the HMRC company type code is always "0".
+  data.company_info = {
+    ...(companyName.trim() !== '' ? { company_name: companyName.trim() } : {}),
+    type_of_company: '0',
+  }
   if (declarationDate.trim() !== '') {
     data.declaration = { ...data.declaration, date: declarationDate.trim() }
   }

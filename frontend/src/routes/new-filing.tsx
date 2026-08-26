@@ -213,7 +213,8 @@ function stepForField(field: string): number {
     return 0
   }
   if (field.startsWith('financials.')) return 1
-  if (field.startsWith('declarant.') || field.startsWith('ct600.declaration')) return 3
+  if (field.startsWith('declarant.')) return 2
+  if (field.startsWith('ct600.declaration')) return 3
   if (field.startsWith('credentials.')) return 4
   if (field.startsWith('ct600.')) return 2
   return 4
@@ -937,8 +938,8 @@ export function NewFilingPage() {
       ...((plValues['turnover'] ?? '').trim() === '' ? ['enter turnover'] : []),
       ...(Object.values(bsValues).every((v) => v.trim() === '') ? ['enter at least one balance sheet figure'] : []),
     ],
+    2: [...(declarantName.trim() === '' ? ['enter the declarant name'] : [])],
     3: [
-      ...(declarantName.trim() === '' ? ['enter the declarant name'] : []),
       ...(declarantStatus === '' ? ['choose the declarant status'] : []),
       ...((ctValues['declaration.name'] ?? '').trim() === '' ? ['enter the declaration name'] : []),
     ],
@@ -1203,6 +1204,20 @@ export function NewFilingPage() {
                           }
                         />
                       ))}
+                      {section.id === 'nominee_authority' && (
+                        <div className="grid content-start gap-1.5">
+                          <Label htmlFor="declarant-name" className="min-h-10 text-sm leading-5 font-medium">
+                            Declarant name
+                            <BoxTag box="970" />
+                          </Label>
+                          <Input
+                            id="declarant-name"
+                            value={declarantName}
+                            onChange={(e) => setDeclarantName(e.target.value)}
+                          />
+                          <p className="text-muted-foreground min-h-4 text-xs">Printed in box 970 of the form.</p>
+                        </div>
+                      )}
                     </div>
                   )}
                   {questions.length > 0 && (
@@ -1309,25 +1324,22 @@ export function NewFilingPage() {
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
         <div className="grid content-start gap-1.5">
-          <Label htmlFor="declarant-name" className="min-h-10 text-sm leading-5 font-medium">Declarant name</Label>
-          <Input
-            id="declarant-name"
-            value={declarantName}
-            onChange={(e) => setDeclarantName(e.target.value)}
-          />
-          <p className="text-muted-foreground min-h-4 text-xs" />
-        </div>
-        <div className="grid content-start gap-1.5">
-          <Label htmlFor="declaration-name" className="min-h-10 text-sm leading-5 font-medium">Declaration name (box 975)</Label>
+          <Label htmlFor="declaration-name" className="min-h-10 text-sm leading-5 font-medium">
+            Declaration name
+            <BoxTag box="975" />
+          </Label>
           <Input
             id="declaration-name"
             value={ctValues['declaration.name'] ?? ''}
             onChange={(e) => setCtValues((prev) => ({ ...prev, 'declaration.name': e.target.value }))}
           />
-          <p className="text-muted-foreground min-h-4 text-xs">Name printed in box 975 of the form.</p>
+          <p className="text-muted-foreground min-h-4 text-xs" />
         </div>
         <div className="grid content-start gap-1.5">
-          <Label htmlFor="declarant-status" className="min-h-10 text-sm leading-5 font-medium">Declarant status</Label>
+          <Label htmlFor="declarant-status" className="min-h-10 text-sm leading-5 font-medium">
+            Declarant status
+            <BoxTag box="985" />
+          </Label>
           <Select
             value={declarantStatus}
             onValueChange={(v) => v !== null && setDeclarantStatus(v)}
