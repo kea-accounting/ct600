@@ -32,6 +32,11 @@ const (
 const (
 	SessionCookieName = "kea_session"
 	RefreshCookieName = "kea_refresh"
+	// SessionIDCookieName holds the upstream WorkOS session ID (the JWT's "sid"
+	// claim) outside the short-lived access token, so logout can still end the
+	// upstream session after the access token has expired. It shares the
+	// refresh cookie's lifetime.
+	SessionIDCookieName = "kea_session_id"
 	// OAuthStateCookieName holds the one-time OAuth state nonce used to bind a
 	// login redirect to its callback (login CSRF protection).
 	OAuthStateCookieName = "kea_oauth_state"

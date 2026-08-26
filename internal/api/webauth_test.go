@@ -22,10 +22,17 @@ type mockAuthKit struct {
 	createdOrgMeta  map[string]string
 	membershipOrgID string
 	getUserFn       func(ctx context.Context, userID string) (*workos.UserInfo, error)
+	logoutURLFn     func(sessionID, returnTo string) string
 }
 
 func (m *mockAuthKit) AuthorizationURL(screenHint, state string) string { return "" }
-func (m *mockAuthKit) LogoutURL(sessionID, returnTo string) string      { return "" }
+
+func (m *mockAuthKit) LogoutURL(sessionID, returnTo string) string {
+	if m.logoutURLFn != nil {
+		return m.logoutURLFn(sessionID, returnTo)
+	}
+	return ""
+}
 
 func (m *mockAuthKit) AuthenticateWithCode(ctx context.Context, code string) (*workos.AuthResponse, error) {
 	return m.authResponse, nil
@@ -123,6 +130,25 @@ func TestHandleAuthCallback_RenamesLegacyPlaceholderOrg(t *testing.T) {
 	assert.Equal(t, "Gary T", renamedTo)
 }
 
+func TestHandleAuthCallback_SetsSessionIDCookieFromAccessTokenClaim(t *testing.T) {
+	auth := authResponseWithUser("Gary", "T", "org_1")
+	auth.AccessToken = workos.SignMockSessionToken("session_xyz")
+	kit := &mockAuthKit{authResponse: auth}
+	api := &API{AuthKit: kit}
+
+	rr := callbackRequest(t, api)
+
+	require.Equal(t, http.StatusFound, rr.Code)
+	var sessionIDCookie *http.Cookie
+	for _, c := range rr.Result().Cookies() {
+		if c.Name == SessionIDCookieName {
+			sessionIDCookie = c
+		}
+	}
+	require.NotNil(t, sessionIDCookie, "expected a kea_session_id cookie to be set")
+	assert.Equal(t, "session_xyz", sessionIDCookie.Value)
+}
+
 func TestHandleAuthCallback_LeavesCustomOrgNamesAlone(t *testing.T) {
 	kit := &mockAuthKit{authResponse: authResponseWithUser("Gary", "T", "org_1")}
 	client := &mockWorkOSClient{
@@ -207,4 +233,68 @@ func TestHandleAuthMe_401WithoutSession(t *testing.T) {
 	api.HandleAuthMe(rr, req)
 
 	assert.Equal(t, http.StatusUnauthorized, rr.Code)
+}
+
+type logoutResponse struct {
+	Success bool `json:"success"`
+	Data    struct {
+		LogoutURL string `json:"logout_url"`
+	} `json:"data"`
+}
+
+func TestHandleLogout_EndsUpstreamSessionEvenWithExpiredAccessToken(t *testing.T) {
+	var loggedOutSessionID string
+	kit := &mockAuthKit{
+		logoutURLFn: func(sessionID, returnTo string) string {
+			loggedOutSessionID = sessionID
+			return "https://auth.example.com/logout?session=" + sessionID
+		},
+	}
+	api := &API{AuthKit: kit}
+
+	// The access token itself is long expired (or garbage); logout must still
+	// resolve the upstream session from the dedicated session-ID cookie
+	// rather than needing to validate it.
+	req := httptest.NewRequest(http.MethodPost, "/auth/logout", nil)
+	req.AddCookie(&http.Cookie{Name: SessionCookieName, Value: "expired-or-garbage"})
+	req.AddCookie(&http.Cookie{Name: SessionIDCookieName, Value: "session_abc"})
+	rr := httptest.NewRecorder()
+	api.HandleLogout(rr, req)
+
+	require.Equal(t, http.StatusOK, rr.Code)
+	var out logoutResponse
+	require.NoError(t, json.NewDecoder(rr.Body).Decode(&out))
+	assert.True(t, out.Success)
+	assert.Equal(t, "session_abc", loggedOutSessionID)
+	assert.Contains(t, out.Data.LogoutURL, "session_abc")
+
+	// Every session cookie, including the new one, must be cleared.
+	cleared := map[string]bool{}
+	for _, c := range rr.Result().Cookies() {
+		if c.MaxAge < 0 {
+			cleared[c.Name] = true
+		}
+	}
+	assert.True(t, cleared[SessionCookieName])
+	assert.True(t, cleared[RefreshCookieName])
+	assert.True(t, cleared[SessionIDCookieName])
+}
+
+func TestHandleLogout_NoLogoutURLWithoutSessionIDCookie(t *testing.T) {
+	kit := &mockAuthKit{
+		logoutURLFn: func(sessionID, returnTo string) string {
+			t.Errorf("LogoutURL must not be called without a session-id cookie")
+			return ""
+		},
+	}
+	api := &API{AuthKit: kit}
+
+	req := httptest.NewRequest(http.MethodPost, "/auth/logout", nil)
+	rr := httptest.NewRecorder()
+	api.HandleLogout(rr, req)
+
+	require.Equal(t, http.StatusOK, rr.Code)
+	var out logoutResponse
+	require.NoError(t, json.NewDecoder(rr.Body).Decode(&out))
+	assert.Equal(t, "", out.Data.LogoutURL)
 }

@@ -1,19 +1,21 @@
-import { useQuery } from '@tanstack/react-query'
-import { Outlet, Link, useRouterState } from '@tanstack/react-router'
+import { useQuery } from "@tanstack/react-query";
+import { Outlet, Link, useRouterState } from "@tanstack/react-router";
+import { useEffect } from "react";
 import {
   BookOpenIcon,
   Building2Icon,
   KeyRoundIcon,
   LogOutIcon,
   ScrollTextIcon,
-} from 'lucide-react'
+} from "lucide-react";
 
-import { KeaLogo } from '@/components/logo'
+import { KeaLogo } from "@/components/logo";
 
-import { logout } from '@/lib/api'
-import { authMeOptions } from '@/lib/queries'
-import { cn } from '@/lib/utils'
-import { Skeleton } from '@/components/ui/skeleton'
+import { logout } from "@/lib/api";
+import { startIdleSessionMonitor } from "@/lib/idle-session";
+import { authMeOptions } from "@/lib/queries";
+import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,14 +23,14 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+} from "@/components/ui/dropdown-menu";
 
 const navLinks = [
-  { to: '/companies', label: 'Companies', icon: Building2Icon },
-  { to: '/filings', label: 'Filings', icon: ScrollTextIcon },
-  { to: '/settings/keys', label: 'API Keys', icon: KeyRoundIcon },
-  { to: '/docs', label: 'API Docs', icon: BookOpenIcon },
-] as const
+  { to: "/companies", label: "Companies", icon: Building2Icon },
+  { to: "/filings", label: "Filings", icon: ScrollTextIcon },
+  { to: "/settings/keys", label: "API Keys", icon: KeyRoundIcon },
+  { to: "/docs", label: "API Docs", icon: BookOpenIcon },
+] as const;
 
 function NavLink({
   to,
@@ -36,43 +38,50 @@ function NavLink({
   icon: Icon,
   active,
 }: {
-  to: string
-  label: string
-  icon: typeof Building2Icon
-  active: boolean
+  to: string;
+  label: string;
+  icon: typeof Building2Icon;
+  active: boolean;
 }) {
   return (
     <Link
       to={to}
       className={cn(
-        'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+        "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
         active
-          ? 'bg-secondary text-secondary-foreground'
-          : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+          ? "bg-secondary text-secondary-foreground"
+          : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
       )}
     >
       <Icon className="size-4" />
       {label}
     </Link>
-  )
+  );
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { data } = useQuery(authMeOptions)
-  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const { data } = useQuery(authMeOptions);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  // Extends the session while the user is active and forces a full sign-out
+  // after 10 minutes of inactivity. Runs for as long as the authenticated
+  // shell is mounted.
+  useEffect(() => startIdleSessionMonitor(), []);
   const displayName = data
     ? `${data.user.first_name} ${data.user.last_name}`.trim() || data.user.email
-    : ''
+    : "";
   const initials = data
-    ? (`${data.user.first_name?.[0] ?? ''}${data.user.last_name?.[0] ?? ''}` ||
+    ? (
+        `${data.user.first_name?.[0] ?? ""}${data.user.last_name?.[0] ?? ""}` ||
         displayName[0] ||
-        '?').toUpperCase()
-    : ''
+        "?"
+      ).toUpperCase()
+    : "";
 
   const handleLogout = async () => {
     // logout() navigates away; clear the session cache regardless.
-    await logout()
-  }
+    await logout();
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-muted/30">
@@ -90,8 +99,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 label={link.label}
                 icon={link.icon}
                 active={
-                  link.to === '/filings'
-                    ? pathname.startsWith('/filings')
+                  link.to === "/filings"
+                    ? pathname.startsWith("/filings")
                     : pathname === link.to || pathname.startsWith(`${link.to}/`)
                 }
               />
@@ -138,7 +147,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
     </div>
-  )
+  );
 }
 
 export function AuthedLayout() {
@@ -146,5 +155,5 @@ export function AuthedLayout() {
     <AppShell>
       <Outlet />
     </AppShell>
-  )
+  );
 }

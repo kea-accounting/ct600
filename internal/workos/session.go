@@ -103,6 +103,20 @@ func (v *jwksSessionValidator) refreshKeys() error {
 	return nil
 }
 
+// ExtractSessionID pulls the "sid" claim out of an AuthKit access token
+// without verifying its signature or expiry. It exists solely so callers can
+// resolve the upstream WorkOS session to end at logout time even once the
+// short-lived access token itself has expired; it must never be used to
+// authorize a request.
+func ExtractSessionID(tokenString string) string {
+	claims := jwt.MapClaims{}
+	if _, _, err := jwt.NewParser().ParseUnverified(tokenString, claims); err != nil {
+		return ""
+	}
+	sid, _ := claims["sid"].(string)
+	return sid
+}
+
 // Validate parses and validates an AuthKit access token, returning its claims.
 func (v *jwksSessionValidator) Validate(tokenString string) (*SessionClaims, error) {
 	token, err := jwt.Parse(tokenString, v.keyfunc,

@@ -34,10 +34,27 @@ func (api *API) setSessionCookies(w http.ResponseWriter, auth *workos.AuthRespon
 		SameSite: http.SameSiteLaxMode,
 		Expires:  time.Now().Add(30 * 24 * time.Hour),
 	})
+	// The access token's own "sid" claim is unreadable once it expires (JWT
+	// validation rejects expired tokens outright), which left logout unable to
+	// resolve an upstream WorkOS session to end whenever the access token had
+	// already timed out. Mirror the session ID into its own long-lived cookie
+	// so logout can always end the upstream session and force a full
+	// re-authentication on the next sign-in.
+	if sid := workos.ExtractSessionID(auth.AccessToken); sid != "" {
+		http.SetCookie(w, &http.Cookie{
+			Name:     SessionIDCookieName,
+			Value:    sid,
+			Path:     "/",
+			HttpOnly: true,
+			Secure:   !api.InsecureCookies,
+			SameSite: http.SameSiteLaxMode,
+			Expires:  time.Now().Add(30 * 24 * time.Hour),
+		})
+	}
 }
 
 func (api *API) clearSessionCookies(w http.ResponseWriter) {
-	for _, name := range []string{SessionCookieName, RefreshCookieName} {
+	for _, name := range []string{SessionCookieName, RefreshCookieName, SessionIDCookieName} {
 		http.SetCookie(w, &http.Cookie{
 			Name:     name,
 			Value:    "",
@@ -271,10 +288,13 @@ func (api *API) HandleAuthMe(w http.ResponseWriter, r *http.Request) {
 func (api *API) HandleLogout(w http.ResponseWriter, r *http.Request) {
 	data := map[string]string{}
 	if api.AuthKit != nil {
-		if cookie, err := r.Cookie(SessionCookieName); err == nil && api.Sessions != nil {
-			if claims, err := api.Sessions.Validate(cookie.Value); err == nil && claims.SessionID != "" {
-				data["logout_url"] = api.AuthKit.LogoutURL(claims.SessionID, "")
-			}
+		// Read the session ID from its own cookie rather than re-validating the
+		// access token: the access token is short-lived and routinely expired
+		// by the time a user logs out, which would otherwise silently skip
+		// ending the upstream WorkOS session and leave it re-usable for a
+		// silent, credential-free sign-in.
+		if cookie, err := r.Cookie(SessionIDCookieName); err == nil && cookie.Value != "" {
+			data["logout_url"] = api.AuthKit.LogoutURL(cookie.Value, "")
 		}
 	}
 	api.clearSessionCookies(w)
