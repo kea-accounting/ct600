@@ -11737,7 +11737,8 @@ $HELPER
                                 >
                                     <div class="input-box">
                                         <span id="B945"
-                                            >{{ .DirectorStatus }}</span
+                                            >{{ renderText
+                                            .CT600.OverpaymentsAndRepayments.NominatedPersonStatus }}</span
                                         >
                                     </div>
                                 </div>
@@ -11789,9 +11790,8 @@ $HELPER
                                 >
                                     <div class="input-box">
                                         <span id="B955"
-                                            >{{ renderText (or
-                                            .CT600.OverpaymentsAndRepayments.NominatedPersonName
-                                            .DirectorName) }}</span
+                                            >{{ renderText
+                                            .CT600.OverpaymentsAndRepayments.NominatedPersonName }}</span
                                         >
                                     </div>
                                 </div>
@@ -11921,9 +11921,10 @@ $HELPER
                                     class="input-box-container input-box-container--inline input-box--full-width"
                                 >
                                     <div class="input-box">
-                                        <span id="B975">
-                                            {{.DirectorName}}
-                                        </span>
+                                        <span id="B975"
+                                            >{{ renderText
+                                            .CT600.Declaration.Name }}</span
+                                        >
                                     </div>
                                 </div>
                             </div>

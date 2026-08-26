@@ -80,6 +80,9 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 	}
 
 	decl := req.CT600.DeclarationOrNil()
+	if decl == nil || decl.Name == nil || *decl.Name == "" {
+		addErr(errIssue("ct600.declaration.name", "975", "Declaration name is required"))
+	}
 	if decl == nil || decl.Date == nil || *decl.Date == "" {
 		addErr(errIssue("ct600.declaration.date", "980", "Declaration date is required"))
 	} else if _, derr := time.Parse("2006-01-02", *decl.Date); derr != nil {
@@ -103,6 +106,10 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 		}
 	}
 	if bankSet {
+		if orp == nil || orp.NominatedPersonStatus == nil || *orp.NominatedPersonStatus == "" {
+			addErr(errIssue("ct600.overpayments_and_repayments.nominated_person_status", "945",
+				"Authority status is required when requesting a repayment to an external account"))
+		}
 		if orp == nil || orp.NominatedPersonName == nil || *orp.NominatedPersonName == "" {
 			addErr(errIssue("ct600.overpayments_and_repayments.nominated_person_name", "955",
 				"Nominated person name is required when requesting a repayment to an external account"))

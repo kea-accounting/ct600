@@ -33,7 +33,7 @@ func validRequest() CT600Request {
 			},
 		},
 		CT600: &CT600Data{
-			Declaration: &Declaration{Date: str("2025-03-31")},
+			Declaration: &Declaration{Name: str("Jane Doe"), Date: str("2025-03-31")},
 		},
 	}
 }
@@ -189,6 +189,7 @@ func TestValidateCT600_NominatedPersonOnlyRequiredForExternalAccount(t *testing.
 	assert.True(t, fields["ct600.overpayments_and_repayments.nominated_person_address"], "got %+v", res.Errors)
 
 	// Supplying the nominee clears the errors.
+	req.CT600.OverpaymentsAndRepayments.NominatedPersonStatus = str("Director")
 	req.CT600.OverpaymentsAndRepayments.NominatedPersonName = str("Jane Doe")
 	req.CT600.OverpaymentsAndRepayments.NominatedPersonAddress = str("1 High Street")
 	res = ValidateCT600(req, false)

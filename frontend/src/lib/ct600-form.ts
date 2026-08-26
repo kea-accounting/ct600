@@ -170,6 +170,7 @@ export const ctSections: CtSection[] = [
       { path: 'overpayments_and_repayments.bank_details.account_number', label: 'Account number', type: 'text', box: '930' },
       { path: 'overpayments_and_repayments.bank_details.name_of_account', label: 'Name on the account', type: 'text', box: '935' },
       { path: 'overpayments_and_repayments.bank_details.building_society_reference', label: 'Building society reference', type: 'text', box: '940' },
+      { path: 'overpayments_and_repayments.nominated_person_status', label: 'Authority status (e.g. Director, Company Secretary)', type: 'text', box: '945', hint: 'Your status when authorising a repayment to a person other than the company.' },
       { path: 'overpayments_and_repayments.nominated_person_name', label: 'Nominated person name', type: 'text', box: '955', hint: 'Only required when requesting a repayment to an external account.' },
       { path: 'overpayments_and_repayments.nominated_person_address', label: 'Nominated person address', type: 'text', box: '960' },
       { path: 'overpayments_and_repayments.nominated_person_reference', label: 'Nominee reference (optional)', type: 'text', box: '965' },
@@ -254,11 +255,15 @@ export function buildCt600(
 
   for (const section of ctSections) section.fields.forEach(add)
 
-  // Company name (box 1) comes from the saved company; date (box 980) from
-  // the declaration step.
+  // Company name (box 1) comes from the saved company; date (box 980) and
+  // declaration name (box 975) come from the declaration step.
   if (companyName.trim() !== '') data.company_info = { company_name: companyName.trim() }
   if (declarationDate.trim() !== '') {
     data.declaration = { ...data.declaration, date: declarationDate.trim() }
+  }
+  const declarationName = values['declaration.name']?.trim() ?? ''
+  if (declarationName !== '') {
+    data.declaration = { ...data.declaration, name: declarationName }
   }
 
   // Supplementary pages: only ticked flags are sent so the validator can

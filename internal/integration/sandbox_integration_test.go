@@ -58,10 +58,10 @@ func TestSandboxSubmission(t *testing.T) {
 
 	financials := &models.Financials{
 		ProfitAndLoss: &models.ProfitAndLoss{
-			Turnover:               &turnover,
-			CostOfSales:            &costOfSales,
-			StaffCosts:             &staffCosts,
-			Depreciation:           &dep,
+			Turnover:     &turnover,
+			CostOfSales:  &costOfSales,
+			StaffCosts:   &staffCosts,
+			Depreciation: &dep,
 		},
 		BalanceSheet: &models.BalanceSheet{
 			FixedAssets:            ptrFloat(15000.0),

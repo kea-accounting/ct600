@@ -5,7 +5,6 @@ import (
 	"time"
 )
 
-
 func derefFloat(f *float64) float64 {
 	if f == nil {
 		return 0
@@ -19,7 +18,6 @@ func derefInt(i *int) int {
 	}
 	return *i
 }
-
 
 // applyIncomeBreakdown carries financials.income_breakdown values into the
 // CT600 boxes they feed (only when the user has not set those boxes directly)

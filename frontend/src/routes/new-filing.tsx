@@ -910,7 +910,10 @@ export function NewFilingPage() {
   const taxStepValid = tickedSupplementaryPages.length === 0
 
   const declarationStepValid =
-    declarantName.trim() !== '' && declarantStatus !== '' && declarationDate.trim() !== ''
+    declarantName.trim() !== '' &&
+    declarantStatus !== '' &&
+    declarationDate.trim() !== '' &&
+    (ctValues['declaration.name'] ?? '').trim() !== ''
 
   // Live totals for the accounts step. "Other income" is always the income
   // breakdown sum; "Other charges" is always the expense breakdown sum.
@@ -934,7 +937,7 @@ export function NewFilingPage() {
     3: [
       ...(declarantName.trim() === '' ? ['enter the declarant name'] : []),
       ...(declarantStatus === '' ? ['choose the declarant status'] : []),
-      ...(declarationDate.trim() === '' ? ['set the declaration date'] : []),
+      ...((ctValues['declaration.name'] ?? '').trim() === '' ? ['enter the declaration name'] : []),
     ],
   }
 
@@ -1310,6 +1313,15 @@ export function NewFilingPage() {
             onChange={(e) => setDeclarantName(e.target.value)}
           />
           <p className="text-muted-foreground min-h-4 text-xs" />
+        </div>
+        <div className="grid content-start gap-1.5">
+          <Label htmlFor="declaration-name" className="min-h-10 text-sm leading-5 font-medium">Declaration name (box 975)</Label>
+          <Input
+            id="declaration-name"
+            value={ctValues['declaration.name'] ?? ''}
+            onChange={(e) => setCtValues((prev) => ({ ...prev, 'declaration.name': e.target.value }))}
+          />
+          <p className="text-muted-foreground min-h-4 text-xs">Name printed in box 975 of the form.</p>
         </div>
         <div className="grid content-start gap-1.5">
           <Label htmlFor="declarant-status" className="min-h-10 text-sm leading-5 font-medium">Declarant status</Label>
