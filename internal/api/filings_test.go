@@ -576,6 +576,79 @@ func Test_GetFilingStatus_DraftCarriesSnapshot(t *testing.T) {
 	assert.Contains(t, rec.Body.String(), `"draft_data":{"company_number":"12345678"}`)
 }
 
+func Test_CreateCT600_Submitted_StoresRedactedSnapshot(t *testing.T) {
+	mock, err := pgxmock.NewPool()
+	require.NoError(t, err)
+	defer mock.Close()
+
+	previousPool := repository.Pool
+	repository.Pool = mock
+	defer func() { repository.Pool = previousPool }()
+
+	redacted, err := json.Marshal(map[string]json.RawMessage{
+		"company_number": json.RawMessage(`"12345678"`),
+		"utr":            json.RawMessage(`"1234567890"`),
+		"period":         json.RawMessage(`{"start":"2024-04-01","end":"2025-03-31"}`),
+		"declarant":      json.RawMessage(`{"name":"Jane Doe","status":"Director"}`),
+		"financials":     json.RawMessage(`{"profit_and_loss":{"turnover":50000},"balance_sheet":{"fixed_assets":1000,"current_assets":4000,"creditors_within_one_year":1000,"share_capital":1000,"profit_and_loss_account":3000}}`),
+		"ct600":          json.RawMessage(`{"declaration":{"name":"Jane Doe","date":"2025-03-31"}}`),
+		"credentials":    json.RawMessage(`{}`),
+	})
+	require.NoError(t, err)
+
+	mock.ExpectExec("INSERT INTO filings").
+		WithArgs(pgxmock.AnyArg(), "ct600", "", "", "12345678", "",
+			"1234567890", "2025-03-31", "live", "PENDING", redacted).
+		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(validCT600Payload))
+	req = setContext(req, false)
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{Renderer: service.NewRenderer("../../templates"), Store: repository.NewFilingStore()}
+	apiHandler.HandleCreateCT600(rec, req)
+
+	assert.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func Test_GetFilingStatus_SubmittedCarriesSnapshot(t *testing.T) {
+	mock, err := pgxmock.NewPool()
+	require.NoError(t, err)
+	defer mock.Close()
+
+	previousPool := repository.Pool
+	repository.Pool = mock
+	defer func() { repository.Pool = previousPool }()
+
+	created := time.Now()
+	snapshot := []byte(`{"company_number":"12345678"}`)
+	hmrcStatus := "accepted"
+	corrID := "corr-1"
+	rows := pgxmock.NewRows([]string{
+		"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
+		"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
+		"payload", "created_at", "updated_at",
+	}).AddRow("fil_snap1", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd",
+		"1234567890", nil, "sandbox", "ACCEPTED", &hmrcStatus, &corrID,
+		snapshot, created, created)
+	mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
+		WithArgs("fil_snap1").
+		WillReturnRows(rows)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/filings/fil_snap1", nil)
+	req.SetPathValue("filing_id", "fil_snap1")
+	req = req.WithContext(context.WithValue(req.Context(), IdentityContextKey, &Identity{Kind: "api_key", OrgID: "org_1"}))
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{Store: repository.NewFilingStore()}
+	apiHandler.HandleGetFilingStatus(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Contains(t, rec.Body.String(), `"submitted_data":{"company_number":"12345678"}`)
+	assert.NotContains(t, rec.Body.String(), "draft_data")
+}
+
 func Test_CreateCT600_DryRun_RendersCompanyAddress(t *testing.T) {
 	memCompanies := repository.NewMemoryCompanyStore()
 	memCompanies.SeedMockData("org_test")
