@@ -6,15 +6,17 @@ package models
 // mapped onto that shape first.
 func BuildCT600View(req CT600Request, companyName string) (AccountsView, error) {
 	accountsReq := AccountsRequest{
-		CompanyNumber: req.CompanyNumber,
-		CompanyName:   companyName,
-		UTR:           req.UTR,
-		Period:        req.Period,
-		Declarant:     req.Declarant,
-		FirstYear:     req.FirstYear,
-		AccountsType:  req.AccountsType,
-		Financials:    req.Financials,
-		CT600:         req.CT600,
+		CompanyNumber:       req.CompanyNumber,
+		CompanyName:         companyName,
+		UTR:                 req.UTR,
+		Period:              req.Period,
+		Declarant:           req.Declarant,
+		Address:             req.Address,
+		PrincipalActivities: req.PrincipalActivities,
+		FirstYear:           req.FirstYear,
+		AccountsType:        req.AccountsType,
+		Financials:          req.Financials,
+		CT600:               req.CT600,
 	}
 
 	view, err := BuildAccountsView(accountsReq)

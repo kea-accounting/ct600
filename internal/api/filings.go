@@ -335,6 +335,8 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 	// paths need the company name for rendering.
 	companyID := payload.CompanyID
 	companyName := ""
+	var companyAddress *models.Address
+	var companyActivities string
 	if companyID != "" {
 		if api.Companies == nil || !api.Companies.Ready() {
 			writeJSON(w, http.StatusServiceUnavailable, models.ApiResponse{
@@ -359,11 +361,36 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		companyName = company.CompanyName
+		companyAddress = company.Address
+		companyActivities = company.PrincipalActivities
 		if payload.UTR == "" {
 			payload.UTR = company.UTR
 		}
 	} else if payload.CT600 != nil && payload.CT600.CompanyInfo != nil && payload.CT600.CompanyInfo.CompanyName != nil {
 		companyName = *payload.CT600.CompanyInfo.CompanyName
+	}
+
+	if isAddressEmpty(payload.Address) {
+		payload.Address = companyAddress
+	}
+	if payload.PrincipalActivities == "" {
+		payload.PrincipalActivities = companyActivities
+	}
+
+	// If address, principal activities, or company name is still missing and company number is provided,
+	// fetch prefill from Companies House so the registered office is rendered in the statutory accounts.
+	if (isAddressEmpty(payload.Address) || payload.PrincipalActivities == "" || companyName == "") && payload.CompanyNumber != "" {
+		if prefill, err := fetchCompanyPrefill(payload.CompanyNumber); err == nil && prefill != nil {
+			if companyName == "" {
+				companyName = prefill.CompanyName
+			}
+			if isAddressEmpty(payload.Address) {
+				payload.Address = prefill.Address
+			}
+			if payload.PrincipalActivities == "" {
+				payload.PrincipalActivities = prefill.PrincipalActivities
+			}
+		}
 	}
 
 	environment := resolveEnvironment(r, payload.Environment)

@@ -171,6 +171,8 @@ export interface CT600Request {
   period: Period
   credentials: Credentials
   declarant?: Declarant
+  address?: CompanyAddress
+  principal_activities?: string
   dry_run?: boolean
   first_year?: boolean
   accounts_type?: string

@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -573,4 +574,71 @@ func Test_GetFilingStatus_DraftCarriesSnapshot(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.Contains(t, rec.Body.String(), `"draft_data":{"company_number":"12345678"}`)
+}
+
+func Test_CreateCT600_DryRun_RendersCompanyAddress(t *testing.T) {
+	memCompanies := repository.NewMemoryCompanyStore()
+	memCompanies.SeedMockData("org_test")
+
+	payload := `{
+		"company_id": "cmp_mock_1",
+		"company_number": "12345678",
+		"utr": "1234567890",
+		"dry_run": true,
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},
+		"credentials": {
+			"government_gateway_id": "123",
+			"government_gateway_password": "456"
+		},
+		"declarant": {"name": "Jane Doe", "status": "Director"},
+		"financials": {
+			"profit_and_loss": {"turnover": 50000},
+			"balance_sheet": {
+				"fixed_assets": 1000,
+				"current_assets": 4000,
+				"creditors_within_one_year": 1000,
+				"share_capital": 1000,
+				"profit_and_loss_account": 3000
+			}
+		},
+		"ct600": {
+			"declaration": {
+				"nominated_person_name": "Jane Doe",
+				"date": "2025-03-31"
+			}
+		}
+	}`
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBufferString(payload))
+	req = req.WithContext(context.WithValue(req.Context(), IdentityContextKey, &Identity{Kind: "api_key", OrgID: "org_test"}))
+	req = setContext(req, false)
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{
+		Renderer:  service.NewRenderer("../../templates"),
+		Companies: memCompanies,
+	}
+	apiHandler.HandleCreateCT600(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	var resp struct {
+		Success bool `json:"success"`
+		Data    struct {
+			DryRun bool   `json:"dry_run"`
+			IXBRL  string `json:"ixbrl"`
+		} `json:"data"`
+	}
+	err := json.Unmarshal(rec.Body.Bytes(), &resp)
+	require.NoError(t, err)
+	assert.True(t, resp.Success)
+
+	// Decode base64 ixbrl and check address rendered from seeded company (12 Foundry Road, Sheffield, S3 8AL)
+	decoded, err := base64.StdEncoding.DecodeString(resp.Data.IXBRL)
+	require.NoError(t, err)
+	assert.Contains(t, string(decoded), "12 Foundry Road")
+	assert.Contains(t, string(decoded), "Sheffield")
+	assert.Contains(t, string(decoded), "S3 8AL")
 }

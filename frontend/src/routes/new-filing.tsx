@@ -251,13 +251,6 @@ function MoneyInput({
   )
 }
 
-interface FieldGridProps {
-  fields: { key: string; label: string; hint?: string }[]
-  values: Record<string, string>
-  onChange: (key: string, value: string) => void
-
-  idPrefix: string
-}
 /** Read-only derived figure (e.g. box 220 = 210 − 215), recomputed live. */
 function CalcDisplay({ field, values }: { field: CtField; values: Record<string, string> }) {
   const toNum = (v: string | undefined) => {
@@ -292,22 +285,67 @@ function CalcDisplay({ field, values }: { field: CtField; values: Record<string,
   )
 }
 
-function FieldGrid({ fields, values, onChange, idPrefix }: FieldGridProps) {
+interface FieldGridProps {
+  fields: { key: string; label: string; hint?: string }[]
+  values: Record<string, string>
+  onChange: (key: string, value: string) => void
+  idPrefix: string
+  isReadOnly?: (key: string) => boolean
+  getReadOnlyValue?: (key: string) => string
+  getHint?: (key: string) => string | undefined
+}
+
+function FieldGrid({
+  fields,
+  values,
+  onChange,
+  idPrefix,
+  isReadOnly,
+  getReadOnlyValue,
+  getHint,
+}: FieldGridProps) {
   return (
     <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
-      {fields.map((field) => (
-        <div key={field.key} className="grid content-start gap-1.5">
-          <Label htmlFor={`${idPrefix}-${field.key}`} className="min-h-10 text-sm leading-5 font-medium">
-            {field.label}
-          </Label>
-          <MoneyInput
-            id={`${idPrefix}-${field.key}`}
-            value={values[field.key] ?? ''}
-            onChange={(value) => onChange(field.key, value)}
-          />
-          <p className="text-muted-foreground min-h-4 text-xs">{field.hint ?? ''}</p>
-        </div>
-      ))}
+      {fields.map((field) => {
+        const readOnly = isReadOnly ? isReadOnly(field.key) : false
+        const value =
+          readOnly && getReadOnlyValue
+            ? getReadOnlyValue(field.key)
+            : (values[field.key] ?? '')
+        const hint =
+          (readOnly && getHint ? getHint(field.key) : undefined) ??
+          field.hint ??
+          ''
+        return (
+          <div key={field.key} className="grid content-start gap-1.5">
+            <Label htmlFor={`${idPrefix}-${field.key}`} className="min-h-10 text-sm leading-5 font-medium">
+              {field.label}
+            </Label>
+            {readOnly ? (
+              <div className="relative">
+                <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm">
+                  £
+                </span>
+                <Input
+                  id={`${idPrefix}-${field.key}`}
+                  readOnly
+                  tabIndex={-1}
+                  className="bg-muted/40 pl-7"
+                  value={value}
+                  placeholder="0.00"
+                />
+              </div>
+            ) : (
+              <MoneyInput
+                id={`${idPrefix}-${field.key}`}
+                value={value}
+                onChange={(v) => onChange(field.key, v)}
+              />
+            )}
+            <p className="text-muted-foreground min-h-4 text-xs">{hint}</p>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -678,6 +716,12 @@ export function NewFilingPage() {
       ...(declarantName.trim() && declarantStatus
         ? { declarant: { name: declarantName.trim(), status: declarantStatus } }
         : {}),
+      ...(selectedCompany.address ? { address: selectedCompany.address } : prefill.data?.address ? { address: prefill.data.address } : {}),
+      ...(selectedCompany.principal_activities
+        ? { principal_activities: selectedCompany.principal_activities }
+        : prefill.data?.principal_activities
+          ? { principal_activities: prefill.data.principal_activities }
+          : {}),
       ...(Object.keys(financials).length > 0 ? { financials } : {}),
       ct600: buildCt600(ctValues, ctFlags, selectedCompany.company_name, declarationDate),
       environment,
@@ -991,20 +1035,25 @@ export function NewFilingPage() {
         </CardHeader>
         <CardContent>
           <FieldGrid
-            fields={profitAndLossFields.filter((f) => !(otherIncomeLocked && f.key === 'other_income'))}
+            fields={profitAndLossFields}
             values={plValues}
             idPrefix="pl"
             onChange={(key, value) => setPlValues((prev) => ({ ...prev, [key]: value }))}
+            isReadOnly={(key) => otherIncomeLocked && key === 'other_income'}
+            getReadOnlyValue={(key) =>
+              key === 'other_income'
+                ? otherIncomeSum.toLocaleString('en-GB', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })
+                : ''
+            }
+            getHint={(key) =>
+              key === 'other_income'
+                ? 'Read-only: the sum of the income breakdown below.'
+                : undefined
+            }
           />
-          {otherIncomeLocked && (
-            <div className="grid content-start gap-1.5 sm:grid-cols-2">
-              <Label htmlFor="pl-other_income">Other income</Label>
-              <Input id="pl-other_income" value={`£${otherIncomeSum.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} readOnly disabled />
-              <p className="text-muted-foreground min-h-4 text-xs">
-                Read-only: the sum of the income breakdown below.
-              </p>
-            </div>
-          )}
         </CardContent>
       </Card>
       <Card>
@@ -1041,6 +1090,10 @@ export function NewFilingPage() {
             idPrefix="ib"
             onChange={(key, value) => setIbValues((prev) => ({ ...prev, [key]: value }))}
           />
+          <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm font-medium">
+            <span>Total income</span>
+            <span>£{otherIncomeSum.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+          </div>
         </CardContent>
       </Card>
       <Card>

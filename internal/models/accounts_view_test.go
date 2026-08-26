@@ -37,3 +37,38 @@ func TestAccountsView_JSON(t *testing.T) {
 	assert.Contains(t, string(b), `"fixed_assets":10000`)
 	assert.Contains(t, string(b), `"gross_profit":45000`)
 }
+
+func TestBuildCT600View_AddressAndActivities(t *testing.T) {
+	toPtr := func(f float64) *float64 { return &f }
+	req := CT600Request{
+		CompanyNumber: "12345678",
+		UTR:           "1234567890",
+		Period: Period{
+			Start: "2024-04-01",
+			End:   "2025-03-31",
+		},
+		Address: &Address{
+			Line1:      "10 Downing Street",
+			City:       "London",
+			PostalCode: "SW1A 2AA",
+		},
+		PrincipalActivities: "Public administration",
+		Financials: &Financials{
+			ProfitAndLoss: &ProfitAndLoss{
+				Turnover: toPtr(100000),
+			},
+			BalanceSheet: &BalanceSheet{
+				FixedAssets: toPtr(50000),
+			},
+		},
+	}
+
+	view, err := BuildCT600View(req, "Cabinet Office Ltd")
+	require.NoError(t, err)
+	assert.Equal(t, "Cabinet Office Ltd", view.CompanyName)
+	assert.Equal(t, "12345678", view.CompanyNumber)
+	assert.NotNil(t, view.Address)
+	assert.Equal(t, "10 Downing Street", view.Address.Line1)
+	assert.Equal(t, "SW1A 2AA", view.Address.PostalCode)
+	assert.Equal(t, "Public administration", view.PrincipalActivities)
+}

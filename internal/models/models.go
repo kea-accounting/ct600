@@ -185,16 +185,18 @@ type AccountsComputations struct {
 
 // Required for endpoints
 type CT600Request struct {
-	CompanyNumber string      `json:"company_number"`
-	UTR           string      `json:"utr"`
-	Period        Period      `json:"period"`
-	Credentials   Credentials `json:"credentials"`
-	Declarant     *Declarant  `json:"declarant,omitempty"`
-	DryRun        bool        `json:"dry_run,omitempty"`
-	FirstYear     bool        `json:"first_year,omitempty"`
-	AccountsType  string      `json:"accounts_type,omitempty"`
-	Financials    *Financials `json:"financials,omitempty"`
-	CT600         *CT600Data  `json:"ct600,omitempty"`
+	CompanyNumber       string      `json:"company_number"`
+	UTR                 string      `json:"utr"`
+	Period              Period      `json:"period"`
+	Credentials         Credentials `json:"credentials"`
+	Declarant           *Declarant  `json:"declarant,omitempty"`
+	Address             *Address    `json:"address,omitempty"`
+	PrincipalActivities string      `json:"principal_activities,omitempty"`
+	DryRun              bool        `json:"dry_run,omitempty"`
+	FirstYear           bool        `json:"first_year,omitempty"`
+	AccountsType        string      `json:"accounts_type,omitempty"`
+	Financials          *Financials `json:"financials,omitempty"`
+	CT600               *CT600Data  `json:"ct600,omitempty"`
 
 	// Submission routing metadata set server-side; never accepted from JSON.
 	ProductID      string `json:"-"`

@@ -100,13 +100,17 @@ function CreateCompanyDialog() {
       ...(form.principalActivities.trim()
         ? { principal_activities: form.principalActivities.trim() }
         : {}),
-      address: {
-        line1: form.address.line1?.trim() || undefined,
-        line2: form.address.line2?.trim() || undefined,
-        line3: form.address.line3?.trim() || undefined,
-        city: form.address.city?.trim() || undefined,
-        postal_code: form.address.postal_code?.trim() || undefined,
-      },
+      ...(Object.values(form.address).some((v) => Boolean(v?.trim()))
+        ? {
+            address: {
+              line1: form.address.line1?.trim() || undefined,
+              line2: form.address.line2?.trim() || undefined,
+              line3: form.address.line3?.trim() || undefined,
+              city: form.address.city?.trim() || undefined,
+              postal_code: form.address.postal_code?.trim() || undefined,
+            },
+          }
+        : {}),
     })
   }
 

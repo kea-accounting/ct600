@@ -66,6 +66,17 @@ func (api *API) HandleListCompanies(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, okResponse(map[string]interface{}{"companies": companies}))
 }
 
+func isAddressEmpty(addr *models.Address) bool {
+	if addr == nil {
+		return true
+	}
+	return strings.TrimSpace(addr.Line1) == "" &&
+		strings.TrimSpace(addr.Line2) == "" &&
+		strings.TrimSpace(addr.Line3) == "" &&
+		strings.TrimSpace(addr.City) == "" &&
+		strings.TrimSpace(addr.PostalCode) == ""
+}
+
 // HandleCreateCompany saves a company profile, prefilling missing details
 // from Companies House. Re-creating an existing company number returns the
 // saved record.
@@ -93,7 +104,7 @@ func (api *API) HandleCreateCompany(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Prefill missing details from Companies House.
-	if payload.CompanyName == "" || payload.Address == nil || payload.PrincipalActivities == "" {
+	if payload.CompanyName == "" || isAddressEmpty(payload.Address) || payload.PrincipalActivities == "" {
 		prefill, err := fetchCompanyPrefill(payload.CompanyNumber)
 		if err != nil {
 			log.Printf("companies create: company %s: Companies House prefill failed: %v", payload.CompanyNumber, err)
@@ -101,7 +112,7 @@ func (api *API) HandleCreateCompany(w http.ResponseWriter, r *http.Request) {
 			if payload.CompanyName == "" {
 				payload.CompanyName = prefill.CompanyName
 			}
-			if payload.Address == nil {
+			if isAddressEmpty(payload.Address) {
 				payload.Address = prefill.Address
 			}
 			if payload.PrincipalActivities == "" {
