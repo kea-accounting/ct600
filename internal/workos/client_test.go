@@ -297,7 +297,7 @@ func TestClient_ListUserMemberships(t *testing.T) {
 func TestClient_UpdateOrganization(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "/organizations/org_1", r.URL.Path)
-		assert.Equal(t, http.MethodPatch, r.Method)
+		assert.Equal(t, http.MethodPut, r.Method)
 		var body map[string]string
 		require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
 		assert.Equal(t, "Gary T", body["name"])
