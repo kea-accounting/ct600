@@ -52,7 +52,7 @@ func TestValidateCT600_MissingRequiredFields(t *testing.T) {
 	}
 	for _, want := range []string{
 		"company_number", "utr", "period.start", "period.end",
-		"declarant.name", "declarant.status",
+		"declarant.status",
 		"ct600.declaration.date",
 		"financials.profit_and_loss.turnover", "financials.balance_sheet",
 	} {

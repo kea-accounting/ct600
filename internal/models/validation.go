@@ -72,9 +72,6 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 		})
 	}
 
-	if req.Declarant == nil || req.Declarant.Name == "" {
-		addErr(errIssue("declarant.name", "950", "Declarant name is required"))
-	}
 	if req.Declarant == nil || req.Declarant.Status == "" {
 		addErr(errIssue("declarant.status", "950", "Declarant status (e.g. Director) is required"))
 	}

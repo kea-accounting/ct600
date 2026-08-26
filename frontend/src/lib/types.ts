@@ -112,7 +112,8 @@ export interface Credentials {
 }
 
 export interface Declarant {
-  name: string
+  /** Box 970 — optional; HMRC falls back to "Company Director" when blank. */
+  name?: string
   status: string
 }
 

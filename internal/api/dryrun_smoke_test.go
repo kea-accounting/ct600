@@ -180,7 +180,7 @@ func TestDryRun_FieldLevelIssuesDeepLinkable(t *testing.T) {
 		fields[issue.Field] = issue.Message
 	}
 	for _, want := range []string{"company_number", "utr", "period.start", "period.end",
-		"declarant.name", "declarant.status",
+		"declarant.status",
 		"ct600.declaration.date",
 		"financials.profit_and_loss.turnover"} {
 		assert.Containsf(t, fields, want, "expected issue for %q", want)

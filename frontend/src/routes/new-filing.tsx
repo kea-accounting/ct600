@@ -184,7 +184,6 @@ const explicitIssueTargets: Record<string, string> = {
   utr: "wizard-utr",
   "period.start": "period-start",
   "period.end": "period-end",
-  "declarant.name": "declarant-name",
   "declarant.status": "declarant-status",
   "credentials.government_gateway_id": "gw-id",
   "credentials.government_gateway_password": "gw-password",
@@ -796,8 +795,8 @@ export function NewFilingPage() {
         government_gateway_id: gatewayId,
         government_gateway_password: gatewayPassword,
       },
-      ...(declarantName.trim() && declarantStatus
-        ? { declarant: { name: declarantName.trim(), status: declarantStatus } }
+      ...(declarantStatus
+        ? { declarant: { ...(declarantName.trim() ? { name: declarantName.trim() } : {}), status: declarantStatus } }
         : {}),
       ...(selectedCompany.address
         ? { address: selectedCompany.address }
@@ -1027,7 +1026,6 @@ export function NewFilingPage() {
   const taxStepValid = tickedSupplementaryPages.length === 0;
 
   const declarationStepValid =
-    declarantName.trim() !== "" &&
     declarantStatus !== "" &&
     declarationDate.trim() !== "" &&
     (ctValues["declaration.name"] ?? "").trim() !== "";
@@ -1067,7 +1065,7 @@ export function NewFilingPage() {
         ? ["enter at least one balance sheet figure"]
         : []),
     ],
-    2: [...(declarantName.trim() === "" ? ["enter the declarant name"] : [])],
+    2: [],
     3: [
       ...(declarantStatus === "" ? ["choose the declarant status"] : []),
       ...((ctValues["declaration.name"] ?? "").trim() === ""
@@ -1396,7 +1394,7 @@ export function NewFilingPage() {
                               htmlFor="declarant-name"
                               className="min-h-10 text-sm leading-5 font-medium"
                             >
-                              Declarant name
+                              Declarant name (optional)
                               <BoxTag box="970" />
                             </Label>
                             <Input
