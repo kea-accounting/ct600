@@ -33,7 +33,8 @@ const COLORS = {
 /**
  * The Kea parrot mark — a low-poly head study in the brand reds and grays.
  * Facets share vertices so the mark tiles with no gaps. `mono` renders a
- * single-color silhouette (via currentColor) for watermarks.
+ * single-color silhouette (via currentColor) for watermarks, with the white
+ * face punched out and the eye left as a highlight inside it.
  */
 export function KeaLogo({
   className,
@@ -42,9 +43,12 @@ export function KeaLogo({
   className?: string;
   mono?: boolean;
 }) {
-  const c = mono
-    ? Object.fromEntries(Object.keys(COLORS).map((k) => [k, "currentColor"]))
-    : COLORS;
+  const c = Object.fromEntries(
+    Object.entries(COLORS).map(([k, v]) => [
+      k,
+      mono ? (k === "WHITE" ? "none" : "currentColor") : v,
+    ]),
+  );
   return (
     <svg viewBox="0 0 842 961" className={className} aria-hidden="true">
       <polygon
