@@ -403,6 +403,9 @@ definitions:
       date:
         description: "980"
         type: string
+      name:
+        description: "975"
+        type: string
     type: object
   kea-api_internal_models.DeductionsAndReliefs:
     properties:
@@ -765,6 +768,12 @@ definitions:
         type: string
       status:
         type: string
+      submitted_data:
+        description: |-
+          SubmittedData carries the stored request snapshot (credentials
+          stripped) for filings that reached HMRC, so the exact return can be
+          re-rendered for viewing or printing later; omitted for drafts.
+        type: object
       updated_at:
         type: string
     type: object
@@ -989,6 +998,9 @@ definitions:
         type: string
       nominated_person_reference:
         description: "965"
+        type: string
+      nominated_person_status:
+        description: "945"
         type: string
       payable_capital_allowances_first_year_tax_credit:
         description: "895"

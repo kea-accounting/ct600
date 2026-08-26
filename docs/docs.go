@@ -991,6 +991,10 @@ const docTemplate = `{
                 "date": {
                     "description": "980",
                     "type": "string"
+                },
+                "name": {
+                    "description": "975",
+                    "type": "string"
                 }
             }
         },
@@ -1491,6 +1495,10 @@ const docTemplate = `{
                 "status": {
                     "type": "string"
                 },
+                "submitted_data": {
+                    "description": "SubmittedData carries the stored request snapshot (credentials\nstripped) for filings that reached HMRC, so the exact return can be\nre-rendered for viewing or printing later; omitted for drafts.",
+                    "type": "object"
+                },
                 "updated_at": {
                     "type": "string"
                 }
@@ -1805,6 +1813,10 @@ const docTemplate = `{
                 },
                 "nominated_person_reference": {
                     "description": "965",
+                    "type": "string"
+                },
+                "nominated_person_status": {
+                    "description": "945",
                     "type": "string"
                 },
                 "payable_capital_allowances_first_year_tax_credit": {
