@@ -714,6 +714,12 @@ export function NewFilingPage() {
       );
       if (ticked === true) nextCtFlags[`supplementary.${page.key}`] = true;
     }
+    // Box 975 lives outside ctSections (buildCt600 handles it specially),
+    // so restore it explicitly or it vanishes from the form on resume.
+    const savedDeclarationName = readPath(ct, "declaration.name");
+    if (typeof savedDeclarationName === "string" && savedDeclarationName.trim() !== "") {
+      nextCtValues["declaration.name"] = savedDeclarationName.trim();
+    }
     setCtValues(nextCtValues);
     setCtFlags(nextCtFlags);
 
@@ -1651,7 +1657,9 @@ export function NewFilingPage() {
               <dd>{plValues["turnover"] ? `£${plValues["turnover"]}` : "—"}</dd>
               <dt className="text-muted-foreground">Declared by</dt>
               <dd>
-                {declarantName || "—"}
+                {(ctValues["declaration.name"] ?? "").trim() ||
+                  declarantName ||
+                  "—"}
                 {declarantStatus ? `, ${declarantStatus}` : ""}
               </dd>
             </dl>
