@@ -12,21 +12,30 @@ import (
 func TestCalculateCT600Tax(t *testing.T) {
 	ct600 := &models.CT600Data{}
 
-	totalProfit := 106329.0
-	err := CalculateCT600Tax("2024-01-01", "2024-12-31", totalProfit, ct600)
+	// Worked example: TY 01 Dec 2024 – 30 Nov 2025, profit £106,329.
+	// FY2024 (121/365 days): profit rounded to £35249, tax 35249 × 25% = 8812.25.
+	// FY2025 (244/365 days): profit rounded to £71080, tax 71080 × 25% = 17770.00.
+	// Box 430 = 26582.25.
+	err := CalculateCT600Tax("2024-12-01", "2025-11-30", 106329.0, ct600)
 	assert.NoError(t, err)
 
-	assert.NotNil(t, ct600.TaxCalculation.FY1)
-	assert.Equal(t, 2023, *ct600.TaxCalculation.FY1)
-	assert.NotNil(t, ct600.TaxCalculation.FY2)
-	assert.Equal(t, 2024, *ct600.TaxCalculation.FY2)
+	require.NotNil(t, ct600.TaxCalculation)
+	require.NotNil(t, ct600.TaxCalculation.FY1)
+	assert.Equal(t, 2024, *ct600.TaxCalculation.FY1)
+	require.NotNil(t, ct600.TaxCalculation.FY2)
+	assert.Equal(t, 2025, *ct600.TaxCalculation.FY2)
 
-	// Apportioned profits are rounded to the nearest dollar.
-	profit1 := *ct600.TaxCalculation.FY1Profit1
-	profit2 := *ct600.TaxCalculation.FY2Profit1
+	// Apportioned profits are rounded to the nearest pound before tax.
+	assert.Equal(t, 35249.0, *ct600.TaxCalculation.FY1Profit1)
+	assert.Equal(t, 71080.0, *ct600.TaxCalculation.FY2Profit1)
 
-	assert.Equal(t, 26437.0, profit1)
-	assert.Equal(t, 79892.0, profit2)
+	// Tax is derived from the rounded profit and is not itself rounded.
+	assert.Equal(t, 8812.25, *ct600.TaxCalculation.FY1Tax1)
+	assert.Equal(t, 17770.0, *ct600.TaxCalculation.FY2Tax1)
+
+	// Box 430 is the plain sum of the per-FY tax figures.
+	require.NotNil(t, ct600.ExtraFields.CorporationTax)
+	assert.Equal(t, 26582.25, *ct600.ExtraFields.CorporationTax)
 }
 
 func TestCalculateCT600Tax_OverwritesExistingValues(t *testing.T) {

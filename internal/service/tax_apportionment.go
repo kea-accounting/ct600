@@ -99,7 +99,9 @@ func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *mode
 
 		daysInPeriod := DaysInAccountingPeriod(currentStart, periodEnd)
 		if daysInPeriod > 0 {
-			profitForFY := (float64(daysInPeriod) / float64(totalDays)) * totalProfit
+			// Apportioned profit is rounded to the nearest pound; tax is
+			// then derived from the rounded figure without further rounding.
+			profitForFY := math.Round((float64(daysInPeriod) / float64(totalDays)) * totalProfit)
 
 			// Get rules for this FY
 			rules, ok := FinancialYears[fy]
@@ -156,31 +158,28 @@ func CalculateCT600Tax(startStr, endStr string, totalProfit float64, ct600 *mode
 		if i == 0 {
 			y := apport.Year
 			ct600.TaxCalculation.FY1 = &y
-			p := math.Round(apport.Profit)
+			p := apport.Profit
 			ct600.TaxCalculation.FY1Profit1 = &p
 			r := apport.TaxRate
 			ct600.TaxCalculation.FY1RateOfTax1 = &r
-			t := math.Round(apport.Tax*100) / 100
+			t := apport.Tax
 			ct600.TaxCalculation.FY1Tax1 = &t
 		} else if i == 1 {
 			y := apport.Year
 			ct600.TaxCalculation.FY2 = &y
-			p := math.Round(apport.Profit)
+			p := apport.Profit
 			ct600.TaxCalculation.FY2Profit1 = &p
 			r := apport.TaxRate
 			ct600.TaxCalculation.FY2RateOfTax1 = &r
-			t := math.Round(apport.Tax*100) / 100
+			t := apport.Tax
 			ct600.TaxCalculation.FY2Tax1 = &t
 		}
 	}
 
-	// Calculate sums
-	var totalTax float64
+	totalTax := 0.0
 	for _, apport := range fyApportions {
 		totalTax += apport.Tax
 	}
-
-	totalTax = math.Round(totalTax*100) / 100
 	totalMarginalRelief = math.Round(totalMarginalRelief*100) / 100
 	taxChargeable := totalTax - totalMarginalRelief
 
