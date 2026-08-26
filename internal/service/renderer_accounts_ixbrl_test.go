@@ -295,14 +295,7 @@ func sentinelAccountsView() models.AccountsView {
 		DirectorName:   "Alice Test",
 		DirectorStatus: "Director",
 
-		CT600: &models.CT600Data{
-			Declaration: &models.Declaration{
-				NominatedPersonName: func() *string {
-					s := "Test Nominee"
-					return &s
-				}(),
-			},
-		},
+		CT600: &models.CT600Data{},
 		Dates: models.AccountsDateFields{
 			PeriodStart:    "2024-01-01",
 			PeriodEnd:      "2024-12-31",

@@ -386,12 +386,10 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxChargeable = figures.taxChargeable
 	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxPayable = figures.selfAssessment
 
-	// Declaration
+	// Declaration: signed by the declarant, not the repayment nominee.
 	msg.Body.IRenvelope.TaxReturn.Declaration.AcceptDeclaration = "yes"
-	if ctData != nil && ctData.Declaration != nil {
-		if ctData.Declaration.NominatedPersonName != nil {
-			msg.Body.IRenvelope.TaxReturn.Declaration.Name = *ctData.Declaration.NominatedPersonName
-		}
+	if payload.Declarant != nil && payload.Declarant.Name != "" {
+		msg.Body.IRenvelope.TaxReturn.Declaration.Name = payload.Declarant.Name
 	}
 	if msg.Body.IRenvelope.TaxReturn.Declaration.Name == "" {
 		msg.Body.IRenvelope.TaxReturn.Declaration.Name = "Company Director"

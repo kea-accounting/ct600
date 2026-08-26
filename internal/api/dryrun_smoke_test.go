@@ -75,7 +75,7 @@ func TestDryRun_ComprehensiveFiling(t *testing.T) {
 			}
 		},
 		"ct600": {
-			"declaration": {"nominated_person_name": "Jane Doe", "date": "2025-04-01"},
+			"declaration": {"date": "2025-04-01"},
 			"income": {"bank_interest_and_non_trading_profits": 250},
 			"chargeable_gains": {"gross_chargeable_gains": 1000,
 				"allowable_losses_including_brought_forward": 200,
@@ -120,7 +120,7 @@ func TestDryRun_ReportsWarningsWithoutBlocking(t *testing.T) {
 				"profit_and_loss_account": 999
 			}
 		},
-		"ct600": {"declaration": {"nominated_person_name": "Jane Doe", "date": "2025-04-01"}}
+		"ct600": {"declaration": {"date": "2025-04-01"}}
 	}`
 
 	rec, resp := postCT600(t, payload)
@@ -143,7 +143,7 @@ func TestSubmit_SupplementaryPageRefused(t *testing.T) {
 		"financials": {"profit_and_loss": {"turnover": 50000}},
 		"ct600": {
 			"about_this_return": {"supplementary_pages": {"ct600_a": true}},
-			"declaration": {"nominated_person_name": "Jane Doe", "date": "2025-04-01"}
+			"declaration": {"date": "2025-04-01"}
 		},
 		"credentials": {"government_gateway_id": "gw", "government_gateway_password": "pw"}
 	}`
@@ -181,7 +181,7 @@ func TestDryRun_FieldLevelIssuesDeepLinkable(t *testing.T) {
 	}
 	for _, want := range []string{"company_number", "utr", "period.start", "period.end",
 		"declarant.name", "declarant.status",
-		"ct600.declaration.nominated_person_name", "ct600.declaration.date",
+		"ct600.declaration.date",
 		"financials.profit_and_loss.turnover"} {
 		assert.Containsf(t, fields, want, "expected issue for %q", want)
 	}

@@ -78,9 +78,7 @@ func main() {
 			CompanyName:   &companyName,
 			TypeOfCompany: new("6"),
 		},
-		Declaration: &models.Declaration{
-			NominatedPersonName: new("John Smith"),
-		},
+		Declaration: &models.Declaration{},
 		AboutThisReturn: &models.AboutThisReturn{
 			AttachedAccountsAndComputationsForThisPeriod: new(true),
 		},

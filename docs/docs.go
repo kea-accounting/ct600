@@ -991,18 +991,6 @@ const docTemplate = `{
                 "date": {
                     "description": "980",
                     "type": "string"
-                },
-                "nominated_person_address": {
-                    "description": "960",
-                    "type": "string"
-                },
-                "nominated_person_name": {
-                    "description": "955",
-                    "type": "string"
-                },
-                "nominated_person_reference": {
-                    "description": "965",
-                    "type": "string"
                 }
             }
         },
@@ -1807,6 +1795,18 @@ const docTemplate = `{
                     "description": "910",
                     "type": "boolean"
                 },
+                "nominated_person_address": {
+                    "description": "960",
+                    "type": "string"
+                },
+                "nominated_person_name": {
+                    "description": "955",
+                    "type": "string"
+                },
+                "nominated_person_reference": {
+                    "description": "965",
+                    "type": "string"
+                },
                 "payable_capital_allowances_first_year_tax_credit": {
                     "description": "895",
                     "type": "number"
@@ -2175,6 +2175,9 @@ const docTemplate = `{
                 "accounts_type": {
                     "type": "string"
                 },
+                "address": {
+                    "$ref": "#/definitions/kea-api_internal_models.Address"
+                },
                 "company_id": {
                     "type": "string"
                 },
@@ -2207,6 +2210,9 @@ const docTemplate = `{
                 },
                 "period": {
                     "$ref": "#/definitions/kea-api_internal_models.Period"
+                },
+                "principal_activities": {
+                    "type": "string"
                 },
                 "utr": {
                     "type": "string"

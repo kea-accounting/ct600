@@ -33,10 +33,7 @@ func validRequest() CT600Request {
 			},
 		},
 		CT600: &CT600Data{
-			Declaration: &Declaration{
-				NominatedPersonName: str("Jane Doe"),
-				Date:                str("2025-03-31"),
-			},
+			Declaration: &Declaration{Date: str("2025-03-31")},
 		},
 	}
 }
@@ -56,7 +53,7 @@ func TestValidateCT600_MissingRequiredFields(t *testing.T) {
 	for _, want := range []string{
 		"company_number", "utr", "period.start", "period.end",
 		"declarant.name", "declarant.status",
-		"ct600.declaration.nominated_person_name", "ct600.declaration.date",
+		"ct600.declaration.date",
 		"financials.profit_and_loss.turnover", "financials.balance_sheet",
 	} {
 		assert.Truef(t, fields[want], "expected error for %q, got %+v", want, res.Errors)
@@ -168,6 +165,34 @@ func TestValidateCT600_ChargeableGainsArithmeticWarns(t *testing.T) {
 		}
 	}
 	assert.True(t, found, "box 220 arithmetic mismatch should warn")
+}
+
+func TestValidateCT600_NominatedPersonOnlyRequiredForExternalAccount(t *testing.T) {
+
+	req := validRequest()
+
+	// No bank details: nominated person is optional and absence is fine.
+	res := ValidateCT600(req, false)
+	assert.Empty(t, res.Errors, "got %+v", res.Errors)
+
+	// Bank details present (repayment to an external account) without the
+	// nominee → both name and address are required.
+	req.CT600.OverpaymentsAndRepayments = &OverpaymentsAndRepayments{
+		BankDetails: &BankDetails{BankName: str("ACME Bank")},
+	}
+	res = ValidateCT600(req, false)
+	fields := map[string]bool{}
+	for _, e := range res.Errors {
+		fields[e.Field] = true
+	}
+	assert.True(t, fields["ct600.overpayments_and_repayments.nominated_person_name"], "got %+v", res.Errors)
+	assert.True(t, fields["ct600.overpayments_and_repayments.nominated_person_address"], "got %+v", res.Errors)
+
+	// Supplying the nominee clears the errors.
+	req.CT600.OverpaymentsAndRepayments.NominatedPersonName = str("Jane Doe")
+	req.CT600.OverpaymentsAndRepayments.NominatedPersonAddress = str("1 High Street")
+	res = ValidateCT600(req, false)
+	assert.Empty(t, res.Errors, "got %+v", res.Errors)
 }
 
 func TestTotalProfitsChargeable_DeductsDonationsAndLosses(t *testing.T) {

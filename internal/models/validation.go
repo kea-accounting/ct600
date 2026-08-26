@@ -80,13 +80,37 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 	}
 
 	decl := req.CT600.DeclarationOrNil()
-	if decl == nil || decl.NominatedPersonName == nil || *decl.NominatedPersonName == "" {
-		addErr(errIssue("ct600.declaration.nominated_person_name", "955", "Nominated person name is required for the declaration"))
-	}
 	if decl == nil || decl.Date == nil || *decl.Date == "" {
 		addErr(errIssue("ct600.declaration.date", "980", "Declaration date is required"))
 	} else if _, derr := time.Parse("2006-01-02", *decl.Date); derr != nil {
 		addErr(errIssue("ct600.declaration.date", "980", "Declaration date %q is not a valid date (YYYY-MM-DD)", *decl.Date))
+	}
+
+	// Nominated person details live in the repayments and bank details
+	// section. They are only required when the repayment is requested to an
+	// external account — signalled by supplying any bank detail.
+	var orp *OverpaymentsAndRepayments
+	if req.CT600 != nil {
+		orp = req.CT600.OverpaymentsAndRepayments
+	}
+	bankSet := false
+	if orp != nil && orp.BankDetails != nil {
+		b := orp.BankDetails
+		for _, v := range []*string{b.BankName, b.BranchSortCode, b.AccountNumber, b.NameOfAccount, b.BuildingSocietyReference} {
+			if v != nil && *v != "" {
+				bankSet = true
+			}
+		}
+	}
+	if bankSet {
+		if orp == nil || orp.NominatedPersonName == nil || *orp.NominatedPersonName == "" {
+			addErr(errIssue("ct600.overpayments_and_repayments.nominated_person_name", "955",
+				"Nominated person name is required when requesting a repayment to an external account"))
+		}
+		if orp == nil || orp.NominatedPersonAddress == nil || *orp.NominatedPersonAddress == "" {
+			addErr(errIssue("ct600.overpayments_and_repayments.nominated_person_address", "960",
+				"Nominated person address is required when requesting a repayment to an external account"))
+		}
 	}
 
 	// Supplementary pages: this service files the core CT600 only. A ticked

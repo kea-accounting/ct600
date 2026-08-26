@@ -84,9 +84,7 @@ func TestSandboxSubmission(t *testing.T) {
 			CompanyName:   &companyName,
 			TypeOfCompany: ptrString("6"),
 		},
-		Declaration: &models.Declaration{
-			NominatedPersonName: ptrString("John Smith"),
-		},
+		Declaration: &models.Declaration{},
 		AboutThisReturn: &models.AboutThisReturn{
 			AttachedAccountsAndComputationsForThisPeriod: ptrBool(true),
 		},

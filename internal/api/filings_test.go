@@ -29,7 +29,7 @@ const requiredFieldsJSON = `
 			"creditors_within_one_year": 1000, "share_capital": 1000,
 			"profit_and_loss_account": 3000}
 	},
-	"ct600": {"declaration": {"nominated_person_name": "Jane Doe", "date": "2025-03-31"}}`
+	"ct600": {"declaration": {"date": "2025-03-31"}}`
 
 var validCT600Payload = []byte(`{
 	"company_number": "12345678",
@@ -605,10 +605,7 @@ func Test_CreateCT600_DryRun_RendersCompanyAddress(t *testing.T) {
 			}
 		},
 		"ct600": {
-			"declaration": {
-				"nominated_person_name": "Jane Doe",
-				"date": "2025-03-31"
-			}
+			"declaration": {"date": "2025-03-31"}
 		}
 	}`
 

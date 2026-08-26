@@ -39,7 +39,6 @@ func setupTestServer(t *testing.T) *httptest.Server {
 	return httptest.NewServer(handler)
 }
 
-
 func TestE2E_Health_ReturnsOK(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
@@ -127,7 +126,6 @@ func TestE2E_CT600DryRun_ReturnsIXBRL(t *testing.T) {
 			},
 			"declaration": {
 				"company_name": "Test Corp Ltd",
-				"nominated_person_name": "John Smith",
 				"date": "2025-06-01"
 			}
 		}
@@ -198,7 +196,6 @@ func TestE2E_CT600DryRun_ContainsIXBRLTags(t *testing.T) {
 				"turnover_from_trade": 100000
 			},
 			"declaration": {
-				"nominated_person_name": "Jane Roe",
 				"date": "2025-06-01"
 			}
 		}

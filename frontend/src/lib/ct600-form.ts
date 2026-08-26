@@ -157,6 +157,9 @@ export const ctSections: CtSection[] = [
       { path: 'overpayments_and_repayments.bank_details.account_number', label: 'Account number', type: 'text', box: '930' },
       { path: 'overpayments_and_repayments.bank_details.name_of_account', label: 'Name on the account', type: 'text', box: '935' },
       { path: 'overpayments_and_repayments.bank_details.building_society_reference', label: 'Building society reference', type: 'text', box: '940' },
+      { path: 'overpayments_and_repayments.nominated_person_name', label: 'Nominated person name', type: 'text', box: '955', hint: 'Only required when requesting a repayment to an external account.' },
+      { path: 'overpayments_and_repayments.nominated_person_address', label: 'Nominated person address', type: 'text', box: '960' },
+      { path: 'overpayments_and_repayments.nominated_person_reference', label: 'Nominee reference (optional)', type: 'text', box: '965' },
     ],
   },
 ]
@@ -186,12 +189,6 @@ export const supplementaryPages: SupplementaryPageDef[] = [
   { key: 'ct600_n', label: 'CT600N — Residential Property Developer Tax', box: '144' },
 ]
 
-/** Declaration step fields (boxes 950–980). */
-export const declarationFields: CtField[] = [
-  { path: 'declaration.nominated_person_name', label: 'Nominated person name', type: 'text', box: '955' },
-  { path: 'declaration.nominated_person_address', label: 'Nominated person address', type: 'text', box: '960' },
-  { path: 'declaration.nominated_person_reference', label: 'Reference (optional)', type: 'text', box: '965' },
-]
 
 function toNumber(value: string): number | undefined {
   const trimmed = value.trim()
@@ -243,7 +240,6 @@ export function buildCt600(
   }
 
   for (const section of ctSections) section.fields.forEach(add)
-  declarationFields.forEach(add)
 
   // Company name (box 1) comes from the saved company; date (box 980) from
   // the declaration step.

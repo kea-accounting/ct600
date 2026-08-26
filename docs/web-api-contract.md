@@ -67,10 +67,10 @@ type WebCT600Request = CT600Request & {
 ```json
 {"success": false, "error": {"code": "validation_error",
   "message": "Filing failed validation with N error(s)",
-  "issues": [{"field": "ct600.declaration.nominated_person_name", "box": "955", "message": "..."}]}}
+  "issues": [{"field": "ct600.declaration.date", "box": "980", "message": "..."}]}}
 ```
 
-`field` is the JSON path of the offending input (usable as a DOM id suffix for deep-linking), `box` is the official CT600 box number when applicable. Required: company_number; 10-digit UTR; valid ordered period dates; declarant name+status; declaration nominated-person name and date (boxes 955/980); P&L turnover and at least one balance-sheet figure; Government Gateway credentials on real submissions only (dry runs skip the credential check). Ticked supplementary pages (boxes 95–144, incl. 96) hard-fail: this service files the core CT600 only. Warnings (balance-sheet mismatch, turnover > £632k / balance sheet total > £316k micro-entity thresholds, periods over 12 months, box-220 arithmetic) never block; dry-run responses carry them in `data.warnings`.
+`field` is the JSON path of the offending input (usable as a DOM id suffix for deep-linking), `box` is the official CT600 box number when applicable. Required: company_number; 10-digit UTR; valid ordered period dates; declarant name+status; declaration date (box 980); P&L turnover and at least one balance-sheet figure; Government Gateway credentials on real submissions only (dry runs skip the credential check). Nominated person name and address (boxes 955/960) live in the repayments and bank details section and are required only when a repayment to an external account is requested (any bank detail supplied). Ticked supplementary pages (boxes 95–144, incl. 96) hard-fail: this service files the core CT600 only. Warnings (balance-sheet mismatch, turnover > £632k / balance sheet total > £316k micro-entity thresholds, periods over 12 months, box-220 arithmetic) never block; dry-run responses carry them in `data.warnings`.
 
 - **Dry run**: `dry_run: true` → 200 `data: {dry_run: true, validation: "passed", filing_type: "ct600", ixbrl: <base64 XHTML>, warnings?: [FieldIssue]}`. The preview document is rendered through the same tax-calculation path as a real submission. No Idempotency-Key needed.
 - **Submit**: `dry_run: false` → 202 `data: {filing_id}`. Requires header `Idempotency-Key: <uuid>` (fresh uuid per submission attempt; same uuid on retry).

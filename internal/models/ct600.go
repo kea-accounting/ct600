@@ -258,6 +258,9 @@ type OverpaymentsAndRepayments struct {
 	JointNoticeAttached                            *bool    `json:"joint_notice_attached,omitempty"`                                 // 905
 	JointNoticeWillFollow                          *bool    `json:"joint_notice_will_follow,omitempty"`                              // 910
 	StopRepaymentUntilNotice                       *float64 `json:"stop_repayment_until_notice,omitempty"`                           // 915
+	NominatedPersonName                            *string  `json:"nominated_person_name,omitempty"`                                 // 955
+	NominatedPersonAddress                         *string  `json:"nominated_person_address,omitempty"`                              // 960
+	NominatedPersonReference                       *string  `json:"nominated_person_reference,omitempty"`                            // 965
 
 	BankDetails *BankDetails `json:"bank_details,omitempty"`
 }
@@ -271,11 +274,8 @@ type BankDetails struct {
 }
 
 type Declaration struct {
-	CompanyName              *string `json:"company_name,omitempty"`               // 950
-	NominatedPersonName      *string `json:"nominated_person_name,omitempty"`      // 955
-	NominatedPersonAddress   *string `json:"nominated_person_address,omitempty"`   // 960
-	NominatedPersonReference *string `json:"nominated_person_reference,omitempty"` // 965
-	Date                     *string `json:"date,omitempty"`                       // 980
+	CompanyName *string `json:"company_name,omitempty"` // 950
+	Date        *string `json:"date,omitempty"`         // 980
 }
 
 // CT600Data wraps all the separate parts of the CT600 return.

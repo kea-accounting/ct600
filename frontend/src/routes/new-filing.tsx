@@ -36,7 +36,6 @@ import {
 import {
   buildCt600,
   ctSections,
-  declarationFields,
   supplementaryPages,
   type CtField,
 } from '@/lib/ct600-form'
@@ -1313,7 +1312,7 @@ export function NewFilingPage() {
       <CardHeader>
         <CardTitle>Declaration</CardTitle>
         <CardDescription>
-          The nominated person signs the return on behalf of the company. By submitting you declare
+          The declarant signs the return on behalf of the company. By submitting you declare
           the information given is true and complete.
         </CardDescription>
       </CardHeader>
@@ -1347,16 +1346,6 @@ export function NewFilingPage() {
           </Select>
           <p className="text-muted-foreground min-h-4 text-xs" />
         </div>
-        {declarationFields.map((field) => (
-          <CtFieldRow
-            key={field.path}
-            field={field}
-            values={ctValues}
-            flags={ctFlags}
-            onValue={(path, value) => setCtValues((prev) => ({ ...prev, [path]: value }))}
-            onFlag={() => {}}
-          />
-        ))}
         <div className="grid content-start gap-1.5">
           <Label htmlFor="ct600-declaration.date" className="min-h-10 text-sm leading-5 font-medium">
             Declaration date

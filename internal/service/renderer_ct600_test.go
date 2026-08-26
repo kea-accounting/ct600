@@ -326,7 +326,8 @@ func TestCT600RenderingValidation(t *testing.T) {
 	view.CT600.Declaration.CompanyName = ptrString("val950")
 
 	view.DirectorName = "val955"
-	view.CT600.Declaration.NominatedPersonReference = ptrString("val965")
+	view.CT600.OverpaymentsAndRepayments.NominatedPersonName = ptrString("val955")
+	view.CT600.OverpaymentsAndRepayments.NominatedPersonReference = ptrString("val965")
 	view.CT600.ExtraFields.EnergyOilAndGasProfitsLevyEogplAmountsLiable = ptrFloat64Renderer(986.5)
 	view.CT600.ExtraFields.ElectricityGeneratorLevyEglExceptionalGenerationReceipts = ptrFloat64Renderer(987.5)
 

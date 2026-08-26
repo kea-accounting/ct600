@@ -300,13 +300,13 @@ export interface OverpaymentsAndRepayments {
   repayment_of_corporation_tax?: number
   joint_notice_attached?: boolean
   bank_details?: BankDetails
+  nominated_person_name?: string
+  nominated_person_address?: string
+  nominated_person_reference?: string
 }
 
 export interface Declaration {
   company_name?: string
-  nominated_person_name?: string
-  nominated_person_address?: string
-  nominated_person_reference?: string
   date?: string
 }
 
