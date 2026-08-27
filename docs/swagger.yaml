@@ -455,24 +455,6 @@ definitions:
         description: "275"
         type: number
     type: object
-  kea-api_internal_models.Document:
-    properties:
-      name:
-        type: string
-      type:
-        type: string
-      url:
-        type: string
-    type: object
-  kea-api_internal_models.DocumentListResponse:
-    properties:
-      documents:
-        items:
-          $ref: '#/definitions/kea-api_internal_models.Document'
-        type: array
-      filing_id:
-        type: string
-    type: object
   kea-api_internal_models.DraftSavedResponse:
     properties:
       filing_id:
@@ -1392,32 +1374,6 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Get Filing Status
-      tags:
-      - Filings
-  /filings/{filing_id}/documents:
-    get:
-      description: Retrieve a list of documents associated with a specific filing.
-      parameters:
-      - description: Filing ID
-        in: path
-        name: filing_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/kea-api_internal_models.ApiSuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/kea-api_internal_models.DocumentListResponse'
-              type: object
-      security:
-      - ApiKeyAuth: []
-      summary: List Documents for a Filing
       tags:
       - Filings
   /filings/ct600:

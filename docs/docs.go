@@ -297,52 +297,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/filings/{filing_id}/documents": {
-            "get": {
-                "security": [
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Retrieve a list of documents associated with a specific filing.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Filings"
-                ],
-                "summary": "List Documents for a Filing",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Filing ID",
-                        "name": "filing_id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/kea-api_internal_models.DocumentListResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            }
-        },
         "/health": {
             "get": {
                 "description": "Returns the health status and version of the API.",
@@ -1060,34 +1014,6 @@ const docTemplate = `{
                 "trading_losses_of_this_or_later_period": {
                     "description": "275",
                     "type": "number"
-                }
-            }
-        },
-        "kea-api_internal_models.Document": {
-            "type": "object",
-            "properties": {
-                "name": {
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string"
-                },
-                "url": {
-                    "type": "string"
-                }
-            }
-        },
-        "kea-api_internal_models.DocumentListResponse": {
-            "type": "object",
-            "properties": {
-                "documents": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/kea-api_internal_models.Document"
-                    }
-                },
-                "filing_id": {
-                    "type": "string"
                 }
             }
         },
