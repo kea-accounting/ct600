@@ -49,7 +49,6 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 	mux.HandleFunc("GET "+v1+"/filings/{filing_id}", api.HandleGetFilingStatus)
 	mux.HandleFunc("DELETE "+v1+"/filings/{filing_id}", api.HandleDeleteFiling)
 	mux.HandleFunc("POST "+v1+"/prefill", api.HandlePrefill)
-	mux.HandleFunc("GET "+v1+"/filings/{filing_id}/documents", api.HandleListDocuments)
 	mux.HandleFunc("GET /swagger.yaml", api.HandleServeOpenAPI)
 	mux.HandleFunc("GET /swagger.yml", api.HandleServeOpenAPI)
 }
@@ -732,28 +731,6 @@ func (api *API) HandleDeleteFiling(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, okResponse(models.FilingDeletedResponse{FilingID: filingID, Deleted: true}))
-}
-
-// HandleListDocuments godoc
-// @Summary List Documents for a Filing
-// @Description Retrieve a list of documents associated with a specific filing.
-// @Tags Filings
-// @Produce json
-// @Security ApiKeyAuth
-// @Param filing_id path string true "Filing ID"
-// @Success 200 {object} models.ApiSuccessResponse{data=models.DocumentListResponse}
-// @Router /filings/{filing_id}/documents [get]
-func (api *API) HandleListDocuments(w http.ResponseWriter, r *http.Request) {
-	filingID := r.PathValue("filing_id")
-
-	resp := models.DocumentListResponse{
-		FilingID: filingID,
-		Documents: []models.Document{
-			{Type: "ct600_pdf", Name: "CT600 Form", URL: "/filings/" + filingID + "/documents/ct600_pdf"},
-			{Type: "accounts_pdf", Name: "Company Accounts", URL: "/filings/" + filingID + "/documents/accounts_pdf"},
-		},
-	}
-	writeJSON(w, http.StatusOK, models.ApiResponse{Success: true, Data: resp})
 }
 
 func (api *API) HandleServeOpenAPI(w http.ResponseWriter, r *http.Request) {

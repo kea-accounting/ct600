@@ -149,36 +149,14 @@ func RegisterMCPServer(apiHandler *api.API, mux *http.ServeMux) {
 	})
 
 	// Add the SSE handlers to the HTTP mux
-	addMoreTools(s, apiHandler)
+	addMoreTools(s)
 	sseServer := server.NewSSEServer(s, server.WithSSEContextFunc(sseContextFunc))
 	mux.Handle("/mcp/sse", sseServer.SSEHandler())
 	mux.Handle("/mcp/messages", sseServer.MessageHandler())
 }
 
 // Adding the remaining tools here:
-func addMoreTools(s *server.MCPServer, apiHandler *api.API) {
-	// Tool: list_documents
-	listDocsTool := mcp.NewTool("list_documents",
-		mcp.WithDescription("List documents for a specific filing."),
-		mcp.WithString("filing_id",
-			mcp.Required(),
-			mcp.Description("The ID of the filing"),
-		),
-	)
-	s.AddTool(listDocsTool, func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		filingID, err := request.RequireString("filing_id")
-		if err != nil {
-			return mcp.NewToolResultError("missing filing_id"), nil
-		}
-
-		req := newHandlerRequest(ctx, http.MethodGet, "/filings/"+filingID+"/documents", nil)
-		req.SetPathValue("filing_id", filingID)
-		respStr, err := simulateRequest(apiHandler.HandleListDocuments, req)
-		if err != nil {
-			return mcp.NewToolResultError(err.Error()), nil
-		}
-		return mcp.NewToolResultText(respStr), nil
-	})
+func addMoreTools(s *server.MCPServer) {
 
 	// Tool: explain_errors (PRD mentioned this)
 	// We'll implement a stub as requested to interpret complex HMRC validation codes.

@@ -247,21 +247,6 @@ func Test_GetFilingStatus_DBUnavailable(t *testing.T) {
 	assert.Contains(t, rec.Body.String(), "db_unavailable")
 }
 
-func Test_ListDocuments(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/filings/fil_123/documents", nil)
-	req.SetPathValue("filing_id", "fil_123")
-	rec := httptest.NewRecorder()
-
-	apiHandler := &API{}
-	apiHandler.HandleListDocuments(rec, req)
-
-	assert.Equal(t, http.StatusOK, rec.Code)
-	assert.Contains(t, rec.Body.String(), `"success":true`)
-	assert.Contains(t, rec.Body.String(), `"filing_id":"fil_123"`)
-	assert.Contains(t, rec.Body.String(), `"ct600_pdf"`)
-	assert.Contains(t, rec.Body.String(), `"accounts_pdf"`)
-}
-
 func Test_ServeOpenAPI(t *testing.T) {
 	t.Run("serves swagger.yaml by default", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/swagger.yaml", nil)
