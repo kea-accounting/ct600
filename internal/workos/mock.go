@@ -35,13 +35,11 @@ type MockClient struct {
 	mu     sync.Mutex
 	keySeq int
 	keys   []APIKey
-
-	vault map[string]*VaultObject
 }
 
 // NewMockClient builds the mock WorkOS replacement.
 func NewMockClient() *MockClient {
-	return &MockClient{vault: make(map[string]*VaultObject)}
+	return &MockClient{}
 }
 
 func randomHexMock(n int) string {
@@ -169,60 +167,6 @@ func (m *MockClient) DeleteAPIKey(_ context.Context, keyID string) error {
 		}
 	}
 	return fmt.Errorf("mock: api key %s not found", keyID)
-}
-
-// --- Vault KV (in-memory stand-in for WorkOS Vault) ---
-
-// CreateVaultKV stores the object in memory under its name and id.
-func (m *MockClient) CreateVaultKV(_ context.Context, params *VaultCreateKvParams) (*VaultObject, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	obj := &VaultObject{
-		ID:        "vobj_mock_" + randomHexMock(8),
-		Name:      params.Name,
-		Value:     params.Value,
-		VersionID: "v1",
-	}
-	m.vault[params.Name] = obj
-	m.vault[obj.ID] = obj
-	return obj, nil
-}
-
-// ReadVaultKVByName fetches an object by name; missing names answer 404 so
-// IsNotFound keeps working.
-func (m *MockClient) ReadVaultKVByName(_ context.Context, name string) (*VaultObject, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if obj, ok := m.vault[name]; ok {
-		return obj, nil
-	}
-	return nil, fmt.Errorf("vault read kv %s: status: 404", name)
-}
-
-// UpdateVaultKV replaces the stored value.
-func (m *MockClient) UpdateVaultKV(_ context.Context, id, value, versionID string) (*VaultObject, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	obj, ok := m.vault[id]
-	if !ok {
-		return nil, fmt.Errorf("vault update kv %s: status: 404", id)
-	}
-	obj.Value = value
-	obj.VersionID = versionID
-	return obj, nil
-}
-
-// DeleteVaultKV drops both lookup aliases.
-func (m *MockClient) DeleteVaultKV(_ context.Context, id string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	obj, ok := m.vault[id]
-	if !ok {
-		return nil
-	}
-	delete(m.vault, obj.Name)
-	delete(m.vault, obj.ID)
-	return nil
 }
 
 // --- AuthKit (dummy hosted sign-in) ---

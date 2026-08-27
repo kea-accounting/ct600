@@ -228,34 +228,6 @@ type mockWorkOSClient struct {
 	validateAPIKeyFn     func(ctx context.Context, key string) (*workos.APIKeyInfo, error)
 	getOrganizationFn    func(ctx context.Context, orgID string) (*workos.OrganizationResponse, error)
 	updateOrganizationFn func(ctx context.Context, orgID, name string) (*workos.OrganizationResponse, error)
-	createVaultKVFn      func(ctx context.Context, params *workos.VaultCreateKvParams) (*workos.VaultObject, error)
-	readVaultKVByNameFn  func(ctx context.Context, name string) (*workos.VaultObject, error)
-	updateVaultKVFn      func(ctx context.Context, id, value, versionID string) (*workos.VaultObject, error)
-}
-
-func (m *mockWorkOSClient) CreateVaultKV(ctx context.Context, params *workos.VaultCreateKvParams) (*workos.VaultObject, error) {
-	if m.createVaultKVFn != nil {
-		return m.createVaultKVFn(ctx, params)
-	}
-	return &workos.VaultObject{ID: "kv_1", Name: params.Name}, nil
-}
-
-func (m *mockWorkOSClient) ReadVaultKVByName(ctx context.Context, name string) (*workos.VaultObject, error) {
-	if m.readVaultKVByNameFn != nil {
-		return m.readVaultKVByNameFn(ctx, name)
-	}
-	return &workos.VaultObject{ID: "kv_1", Name: name}, nil
-}
-
-func (m *mockWorkOSClient) UpdateVaultKV(ctx context.Context, id, value, versionID string) (*workos.VaultObject, error) {
-	if m.updateVaultKVFn != nil {
-		return m.updateVaultKVFn(ctx, id, value, versionID)
-	}
-	return &workos.VaultObject{ID: id}, nil
-}
-
-func (m *mockWorkOSClient) DeleteVaultKV(ctx context.Context, id string) error {
-	return nil
 }
 
 func (m *mockWorkOSClient) ValidateAPIKey(ctx context.Context, key string) (*workos.APIKeyInfo, error) {

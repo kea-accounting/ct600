@@ -70,10 +70,6 @@ func RegisterWebRoutes(mux *http.ServeMux, api *API) {
 	mux.HandleFunc("POST "+v1+"/companies/prefill", requireSession(api.HandlePrefillCompany))
 	mux.HandleFunc("GET "+v1+"/companies/{company_id}", requireSession(api.HandleGetCompany))
 	mux.HandleFunc("DELETE "+v1+"/companies/{company_id}", requireSession(api.HandleDeleteCompany))
-
-	mux.HandleFunc("GET "+v1+"/keys", requireSession(api.HandleListKeys))
-	mux.HandleFunc("POST "+v1+"/keys", requireSession(api.HandleCreateKey))
-	mux.HandleFunc("DELETE "+v1+"/keys/{key_id}", requireSession(api.HandleDeleteKey))
 }
 
 func writeJSON(w http.ResponseWriter, status int, val interface{}) {

@@ -22,10 +22,6 @@ type WorkOSClient interface {
 	CreateAPIKey(ctx context.Context, orgID, name string) (*APIKeyCreateResponse, error)
 	ListAPIKeys(ctx context.Context, orgID string) ([]APIKey, error)
 	DeleteAPIKey(ctx context.Context, keyID string) error
-	CreateVaultKV(ctx context.Context, params *VaultCreateKvParams) (*VaultObject, error)
-	ReadVaultKVByName(ctx context.Context, name string) (*VaultObject, error)
-	UpdateVaultKV(ctx context.Context, id, value, versionID string) (*VaultObject, error)
-	DeleteVaultKV(ctx context.Context, id string) error
 }
 
 // AuthKit is the subset of the WorkOS API the web sign-in flow needs. The
