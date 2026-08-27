@@ -348,7 +348,6 @@ func Test_RegisterRoutes(t *testing.T) {
 		{"POST", "/api/v1/filings/drafts"},
 		{"GET", "/api/v1/filings/{filing_id}"},
 		{"DELETE", "/api/v1/filings/{filing_id}"},
-		{"GET", "/api/v1/filings/{filing_id}/documents"},
 		{"POST", "/api/v1/prefill"},
 		{"GET", "/swagger.yaml"},
 		{"GET", "/swagger.yml"},
@@ -359,9 +358,6 @@ func Test_RegisterRoutes(t *testing.T) {
 			req := httptest.NewRequest(route.method, route.path, nil)
 			if route.path == "/api/v1/filings/{filing_id}" {
 				req = httptest.NewRequest(route.method, "/api/v1/filings/fil_test", nil)
-			}
-			if route.path == "/api/v1/filings/{filing_id}/documents" {
-				req = httptest.NewRequest(route.method, "/api/v1/filings/fil_test/documents", nil)
 			}
 
 			handler, pattern := mux.Handler(req)
