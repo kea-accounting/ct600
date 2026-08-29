@@ -84,7 +84,7 @@ type GovTalkBody struct {
 }
 
 type IREnvelope struct {
-	XmlName   xml.Name  `xml:"IRenvelope"`
+	XMLName   xml.Name  `xml:"IRenvelope"`
 	Xmlns     string    `xml:"xmlns,attr"`
 	IRheader  IRheader  `xml:"IRheader"`
 	TaxReturn TaxReturn `xml:"CompanyTaxReturn"`
@@ -381,7 +381,18 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 	}
 	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTax = figures.corporationTax
 	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.NetCorporationTaxChargeable = figures.netLiability
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.TaxReliefsAndDeductions.TotalReliefsAndDeductions = 0
+
+	// TotalReliefsAndDeductions must reconcile CorporationTax (box 430) down to
+	// NetCorporationTaxChargeable: it has to carry the full gross-to-net drop
+	// (marginal relief plus any other reliefs already folded into netLiability
+	// by CalculateCT600Tax), not just the additional-reliefs boxes. Reporting
+	// it as a flat 0 while the two totals differ fails HMRC's business-logic
+	// validation (error 3001) because the figures don't add up.
+	totalRelief := figures.corporationTax - figures.netLiability
+	if totalRelief < 0 {
+		totalRelief = 0
+	}
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.TaxReliefsAndDeductions.TotalReliefsAndDeductions = totalRelief
 
 	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.NetCorporationTaxLiability = figures.netLiability
 	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxChargeable = figures.taxChargeable

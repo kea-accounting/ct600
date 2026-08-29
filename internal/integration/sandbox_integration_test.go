@@ -176,9 +176,21 @@ func TestSandboxSubmission(t *testing.T) {
 		t.Fatalf("BuildSandboxGovTalkMessage: %v", err)
 	}
 
-	// t.Logf("Generated GovTalk XML:\n%s", string(xmlPayload))
+	if werr := os.WriteFile("/tmp/ct600_debug_payload.xml", xmlPayload, 0644); werr != nil {
+		t.Logf("failed to write debug payload: %v", werr)
+	}
 
 	// ── 5. Submit to HMRC sandbox ────────────────────────────────────────
+	//
+	// This mirrors service.RunPollingCycle (the code path the real API uses)
+	// exactly, rather than a simplified approximation: the same
+	// EffectivePollInterval/PollURL helpers and the same BuildPollMessage
+	// envelope are used here as in production, so this test cannot pass
+	// while the real polling flow is broken (see the bug this replaced,
+	// where the test read the legacy flat PollInterval field -- always 0 on
+	// HMRC's real Transaction Engine -- and so never actually polled at
+	// all, and its polling loop, on the rare occasion it did run, resubmitted
+	// the entire original message instead of a proper poll envelope).
 	client := hmrc.NewClient(sandboxURL)
 	resp, err := client.Submit(xmlPayload)
 	if err != nil {
@@ -186,41 +198,42 @@ func TestSandboxSubmission(t *testing.T) {
 	}
 
 	corrID := resp.Header.MessageDetails.CorrelationID
-	pollInterval := resp.Header.MessageDetails.PollInterval
 
-	t.Logf("Initial response: correlationID=%s, pollInterval=%ds", corrID, pollInterval)
-
-	if len(resp.GovTalkDetails.GovTalkErrors.Error) > 0 {
-		for _, e := range resp.GovTalkDetails.GovTalkErrors.Error {
-			t.Errorf("HMRC Error [%s] %s: %s", e.Type, e.Number, e.Message)
-		}
-		t.FailNow()
+	pollURL := resp.PollURL()
+	if pollURL == "" {
+		pollURL = sandboxURL
 	}
+
+	pollInterval := resp.EffectivePollInterval()
+	t.Logf("Initial response: correlationID=%s, pollURL=%s, pollInterval=%ds", corrID, pollURL, pollInterval)
 
 	// ── 6. Poll until accepted or rejected ───────────────────────────────
 	if pollInterval > 0 {
-		t.Logf("Polling for final result (max 30 polls)...")
-
 		maxPolls := 30
+		t.Logf("Polling for final result (max %d polls)...", maxPolls)
+
 		for i := 0; i < maxPolls; i++ {
 			t.Logf("  Waiting %ds before poll %d/%d...", pollInterval, i+1, maxPolls)
 			time.Sleep(time.Duration(pollInterval) * time.Second)
 
-			t.Logf("  Polling (correlationID=%s)...", corrID)
-			resp, err = client.Submit(xmlPayload)
+			pollPayload, buildErr := service.BuildPollMessage(xmlPayload, corrID)
+			if buildErr != nil {
+				t.Fatalf("BuildPollMessage %d: %v", i+1, buildErr)
+			}
+
+			t.Logf("  Polling %s (correlationID=%s)...", pollURL, corrID)
+			resp, err = client.SubmitTo(pollURL, pollPayload)
 			if err != nil {
 				t.Fatalf("Poll %d failed: %v", i+1, err)
 			}
 
-			pollInterval = resp.Header.MessageDetails.PollInterval
-			t.Logf("  Response: pollInterval=%ds", pollInterval)
-
-			if len(resp.GovTalkDetails.GovTalkErrors.Error) > 0 {
-				for _, e := range resp.GovTalkDetails.GovTalkErrors.Error {
-					t.Errorf("HMRC Error [%s] %s: %s", e.Type, e.Number, e.Message)
-				}
-				t.FailNow()
+			// The gateway may rotate the endpoint again on subsequent polls.
+			if next := resp.PollURL(); next != "" {
+				pollURL = next
 			}
+
+			pollInterval = resp.EffectivePollInterval()
+			t.Logf("  Response: pollInterval=%ds", pollInterval)
 
 			if pollInterval == 0 {
 				t.Log("  Final result received!")
@@ -234,6 +247,9 @@ func TestSandboxSubmission(t *testing.T) {
 	}
 
 	// ── 7. Verify final result ───────────────────────────────────────────
+	// client.Submit/SubmitTo already returns an error for any GovTalkErrors
+	// entry (fatal or business), so reaching here with a nil err means HMRC
+	// accepted the submission.
 	t.Logf("Final response: correlationID=%s", resp.Header.MessageDetails.CorrelationID)
 	t.Log("HMRC sandbox submission ACCEPTED")
 }
