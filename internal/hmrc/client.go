@@ -51,9 +51,17 @@ type GovTalkResponse struct {
 	GovTalkDetails struct {
 		GovTalkErrors struct {
 			Error []struct {
-				Number  string `xml:"Number"`
-				Type    string `xml:"Type"`
-				Message string `xml:"Text"`
+				RaisedBy string `xml:"RaisedBy"`
+				Number   string `xml:"Number"`
+				Type     string `xml:"Type"`
+				Message  string `xml:"Text"`
+				// Location is an XPath into the submitted document pinpointing
+				// the element that triggered a business-rule rejection (Type
+				// "business"). HMRC's generic "business logic in the Body tag"
+				// wrapper (error 3001) is often accompanied by a second, more
+				// specific Error entry whose Location names the actual offending
+				// box/element -- surface it so failures are diagnosable.
+				Location string `xml:"Location"`
 			} `xml:"Error"`
 		} `xml:"GovTalkErrors"`
 	} `xml:"GovTalkDetails"`
@@ -140,7 +148,15 @@ func (c *Client) SubmitToWithHeaders(url string, xmlPayload []byte, headers http
 	if errs := govResp.GovTalkDetails.GovTalkErrors.Error; len(errs) > 0 {
 		msgs := make([]string, 0, len(errs))
 		for _, e := range errs {
-			msgs = append(msgs, fmt.Sprintf("HMRC Error %s (%s): %s", e.Number, e.Type, e.Message))
+			msg := fmt.Sprintf("HMRC Error %s (%s): %s", e.Number, e.Type, e.Message)
+			// Business-rule rejections (Type "business") name the offending
+			// element via an XPath in Location -- e.g. error 3001's generic
+			// "business logic in the Body tag" wrapper is otherwise useless
+			// without it.
+			if e.Location != "" {
+				msg += fmt.Sprintf(" [Location: %s]", e.Location)
+			}
+			msgs = append(msgs, msg)
 		}
 		return nil, fmt.Errorf("%s", strings.Join(msgs, "; "))
 	}
