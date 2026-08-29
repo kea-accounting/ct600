@@ -6,7 +6,7 @@ Contract between the Go backend and the React frontend (same origin in productio
 {"success": true|false, "data": {...}, "error": {"code": "...", "message": "..."}, "request_id": "..."}
 ```
 
-Error codes: `unauthenticated` (401), `forbidden` (403), `not_found` (404), `invalid_request` (400), `live_confirmation_required` (400), `payment_required` (402), `render_error`/`tax_calculation_error` (500), `db_unavailable` (503).
+Error codes: `unauthenticated` (401), `forbidden` (403), `sandbox_not_enabled` (403, sandbox filing without the `sandbox-submissions` WorkOS feature flag), `not_found` (404), `invalid_request` (400), `live_confirmation_required` (400), `payment_required` (402), `render_error`/`tax_calculation_error` (500), `db_unavailable` (503).
 
 Auth: httpOnly cookie session (`kea_session`). 401 on any protected route without it. No bearer tokens for web routes.
 
@@ -16,7 +16,7 @@ Auth: httpOnly cookie session (`kea_session`). 401 on any protected route withou
 |---|---|---|
 | GET | `/auth/login?screen_hint=sign-in\|sign-up` | Browser navigation (not fetch). 302 → WorkOS hosted AuthKit. |
 | GET | `/auth/callback` | Backend-only. Ends with 302 → `/` on success, `/login?error=auth_failed` on failure. |
-| GET | `/auth/me` | `data: {user: {id, email, first_name, last_name}, organization: {id}}`. Names may be empty strings when WorkOS has no profile name. 401 when signed out. |
+| GET | `/auth/me` | `data: {user: {id, email, first_name, last_name}, organization: {id}, feature_flags: string[]}`. Names may be empty strings when WorkOS has no profile name. `feature_flags` carries the WorkOS flag slugs enabled for the session (empty array when none). 401 when signed out. |
 | POST | `/auth/logout` | Ends session. `data: {}`. |
 
 ## Companies
@@ -53,10 +53,12 @@ type PriorYear = { fixed_assets?, current_assets?, creditors_within_one_year?, c
 ```ts
 type WebCT600Request = CT600Request & {
   company_id: string;                  // Company.id
-  environment: "sandbox" | "live";     // per-filing; default "sandbox"
+  environment: "sandbox" | "live";     // per-filing; default "sandbox"; sandbox requires the "sandbox-submissions" feature flag
   confirmation?: "FILE_LIVE";          // REQUIRED when environment=="live" else 400 live_confirmation_required
 }
 ```
+
+`environment: "sandbox"` is only accepted when the session's WorkOS feature flags include `sandbox-submissions`; otherwise the request fails 403 `sandbox_not_enabled`.
 
 `CT600Request`: `{company_number, utr, period: {start, end}, credentials: {government_gateway_id, government_gateway_password}, declarant?: {name, status}, dry_run?, first_year?, accounts_type?, financials?, ct600?}`.
 
