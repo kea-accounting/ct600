@@ -148,7 +148,7 @@ func (c *Client) SubmitToWithHeaders(url string, xmlPayload []byte, headers http
 	if errs := govResp.GovTalkDetails.GovTalkErrors.Error; len(errs) > 0 {
 		msgs := make([]string, 0, len(errs))
 		for _, e := range errs {
-			msg := fmt.Sprintf("HMRC Error %s (%s): %s", e.Number, e.Type, e.Message)
+			msg := fmt.Sprintf("HMRC Error %s (%s): %s %v", e.Number, e.Type, e.Message, govResp)
 			// Business-rule rejections (Type "business") name the offending
 			// element via an XPath in Location -- e.g. error 3001's generic
 			// "business logic in the Body tag" wrapper is otherwise useless
