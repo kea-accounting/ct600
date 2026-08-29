@@ -53,6 +53,56 @@ func signToken(t *testing.T, kid string, key *rsa.PrivateKey, issuer string) str
 	return signed
 }
 
+// signTokenWithClaims mints a test token whose standard claims are merged
+// with caller-supplied extras (e.g. feature_flags).
+func signTokenWithClaims(t *testing.T, kid string, key *rsa.PrivateKey, issuer string, extra jwt.MapClaims) string {
+	t.Helper()
+	claims := jwt.MapClaims{
+		"iss":    issuer,
+		"sub":    "user_1",
+		"sid":    "session_1",
+		"org_id": "org_1",
+		"email":  "gary@example.com",
+		"iat":    time.Now().Unix(),
+		"exp":    time.Now().Add(time.Hour).Unix(),
+	}
+	for k, v := range extra {
+		claims[k] = v
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
+	token.Header["kid"] = kid
+	signed, err := token.SignedString(key)
+	require.NoError(t, err)
+	return signed
+}
+
+func TestSessionValidator_FeatureFlagsClaim(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	const kid = "sso_oidc_key_pair_test"
+	const clientID = "client_123"
+
+	server := jwksStub(t, clientID, kid, &key.PublicKey)
+	v := NewSessionValidator(clientID, server.URL)
+	issuer := server.URL + "/user_management/" + clientID
+
+	t.Run("extracts feature_flags claim", func(t *testing.T) {
+		token := signTokenWithClaims(t, kid, key, issuer, jwt.MapClaims{
+			"feature_flags": []interface{}{"sandbox-submissions", "beta-x"},
+		})
+		claims, err := v.Validate(token)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"sandbox-submissions", "beta-x"}, claims.FeatureFlags)
+	})
+
+	t.Run("missing claim yields nil", func(t *testing.T) {
+		token := signToken(t, kid, key, issuer)
+		claims, err := v.Validate(token)
+		require.NoError(t, err)
+		assert.Nil(t, claims.FeatureFlags)
+	})
+}
+
 func TestSessionValidator_Validate(t *testing.T) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)

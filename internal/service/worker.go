@@ -68,8 +68,15 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 			log.Printf("Filing %s polling cancelled after %d attempt(s): %v", filingID, attempt-1, ctx.Err())
 			return ctx.Err()
 		case <-time.After(pollInterval):
-			// Poll the HMRC endpoint again using Correlation ID
-			pollPayload := []byte("<poll>" + corrID + "</poll>") // Simplified placeholder
+			// Poll the HMRC endpoint again using a proper GovTalk poll
+			// envelope, mirroring the Class/GatewayTest/credentials of the
+			// original submission.
+			pollPayload, buildErr := BuildPollMessage(payload, corrID)
+			if buildErr != nil {
+				log.Printf("Filing %s REJECTED: could not build poll request %d/%d: %v", filingID, attempt, maxPollAttempts, buildErr)
+				ds.UpdateState(ctx, filingID, string(StateRejected), "error", corrID)
+				return buildErr
+			}
 			pollResp, pollErr := client.Submit(pollPayload)
 
 			if pollErr != nil {

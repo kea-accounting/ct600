@@ -28,6 +28,8 @@ export interface Organization {
 export interface AuthMe {
   user: User
   organization: Organization
+  /** WorkOS feature-flag slugs enabled for this session. */
+  feature_flags?: string[]
 }
 
 export interface LogoutResult {

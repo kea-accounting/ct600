@@ -179,6 +179,7 @@ type meResponse struct {
 		Organization struct {
 			ID string `json:"id"`
 		} `json:"organization"`
+		FeatureFlags []string `json:"feature_flags"`
 	} `json:"data"`
 }
 
@@ -223,6 +224,14 @@ func TestHandleAuthMe_EmptyNamesWhenWorkOSHasNoProfile(t *testing.T) {
 	assert.Equal(t, "", out.Data.User.FirstName)
 	assert.Equal(t, "", out.Data.User.LastName)
 	assert.Equal(t, "gary@example.com", out.Data.User.Email)
+}
+
+func TestHandleAuthMe_ContainsFeatureFlags(t *testing.T) {
+	api := &API{AuthKit: &mockAuthKit{}}
+
+	out := meRequest(t, api, &Identity{Kind: "session", UserID: "user_1", Email: "gary@example.com", OrgID: "org_1", FeatureFlags: []string{"sandbox-submissions"}})
+
+	assert.Equal(t, []string{"sandbox-submissions"}, out.Data.FeatureFlags)
 }
 
 func TestHandleAuthMe_401WithoutSession(t *testing.T) {

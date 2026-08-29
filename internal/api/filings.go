@@ -22,16 +22,16 @@ import (
 )
 
 type API struct {
-	HMRCClient        *hmrc.Client
+	HMRCClient *hmrc.Client
 	// HMRCSandboxClient posts sandbox filings to the test gateway
 	// (test-transaction-engine); HMRCClient carries live filings.
 	HMRCSandboxClient *hmrc.Client
-	Store        repository.FilingRepository
-	Renderer     *service.Renderer
-	Companies    repository.CompanyRepository
-	WorkOSClient workos.WorkOSClient
-	AuthKit      workos.AuthKit
-	Sessions     workos.SessionValidator
+	Store             repository.FilingRepository
+	Renderer          *service.Renderer
+	Companies         repository.CompanyRepository
+	WorkOSClient      workos.WorkOSClient
+	AuthKit           workos.AuthKit
+	Sessions          workos.SessionValidator
 
 	// Mock enables MOCK_MODE: nothing leaves the process — WorkOS is a stub,
 	// stores are in-memory dummies, and submissions land on ACCEPTED without
@@ -428,6 +428,19 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 	environment := resolveEnvironment(r, payload.Environment)
 
 	if !payload.DryRun {
+		// Sandbox submissions are gated behind the WorkOS feature flag for
+		// web-session callers; without it a sandbox filing is rejected,
+		// never silently re-routed to live.
+		if environment == models.EnvSandbox {
+			if id := identityFromContext(r); id != nil && id.Kind == "session" && !id.HasFeatureFlag(FeatureFlagSandboxSubmissions) {
+				writeJSON(w, http.StatusForbidden, models.ApiResponse{
+					Success: false,
+					Error:   &models.ApiError{Code: "sandbox_not_enabled", Message: "Sandbox submissions are not enabled for this account"},
+				})
+				return
+			}
+		}
+
 		// Live filings need an explicit typed confirmation from the web app.
 		if payload.Environment == models.EnvLive && payload.Confirmation != models.LiveConfirmation {
 			writeJSON(w, http.StatusBadRequest, models.ApiResponse{

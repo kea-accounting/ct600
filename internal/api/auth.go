@@ -73,7 +73,25 @@ type Identity struct {
 	UserID string // WorkOS user ID; session, or a user-owned API key
 	Email  string // session only
 	OrgID  string
+	// FeatureFlags are WorkOS feature-flag slugs enabled for the session's
+	// user/organization (from the access-token claim). Empty for API keys.
+	FeatureFlags []string
 }
+
+// HasFeatureFlag reports whether the WorkOS feature flag with the given slug
+// is enabled for this identity.
+func (i *Identity) HasFeatureFlag(slug string) bool {
+	for _, f := range i.FeatureFlags {
+		if f == slug {
+			return true
+		}
+	}
+	return false
+}
+
+// FeatureFlagSandboxSubmissions is the WorkOS feature-flag slug that grants
+// web-session callers the ability to file to the HMRC sandbox (ETS).
+const FeatureFlagSandboxSubmissions = "sandbox-submissions"
 
 // identityFromContext extracts the identity injected by the auth middlewares.
 func identityFromContext(r *http.Request) *Identity {
@@ -114,10 +132,11 @@ func SessionMiddleware(sessions workos.SessionValidator) func(http.Handler) http
 				if cookie, err := r.Cookie(SessionCookieName); err == nil && cookie.Value != "" {
 					if claims, err := sessions.Validate(cookie.Value); err == nil {
 						id := &Identity{
-							Kind:   "session",
-							UserID: claims.UserID,
-							Email:  claims.Email,
-							OrgID:  claims.OrgID,
+							Kind:         "session",
+							UserID:       claims.UserID,
+							Email:        claims.Email,
+							OrgID:        claims.OrgID,
+							FeatureFlags: claims.FeatureFlags,
 						}
 						ctx := context.WithValue(r.Context(), IdentityContextKey, id)
 						ctx = context.WithValue(ctx, SandboxContextKey, false)

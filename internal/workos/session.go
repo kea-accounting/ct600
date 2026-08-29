@@ -15,6 +15,9 @@ type SessionClaims struct {
 	SessionID string
 	OrgID     string
 	Email     string
+	// FeatureFlags are the WorkOS feature-flag slugs granted to the
+	// signed-in user/organization; WorkOS embeds them in the access token.
+	FeatureFlags []string
 }
 
 // SessionValidator validates web-session tokens and exposes the claims the
@@ -144,8 +147,25 @@ func (v *jwksSessionValidator) Validate(tokenString string) (*SessionClaims, err
 	sc.SessionID, _ = claims["sid"].(string)
 	sc.OrgID, _ = claims["org_id"].(string)
 	sc.Email, _ = claims["email"].(string)
+	sc.FeatureFlags = stringSliceClaim(claims["feature_flags"])
 	if sc.UserID == "" {
 		return nil, fmt.Errorf("session token missing subject")
 	}
 	return sc, nil
+}
+
+// stringSliceClaim decodes a JWT claim holding an array of strings; anything
+// else (missing, wrong type, non-string entries) yields nil.
+func stringSliceClaim(v interface{}) []string {
+	arr, ok := v.([]interface{})
+	if !ok {
+		return nil
+	}
+	out := make([]string, 0, len(arr))
+	for _, item := range arr {
+		if s, ok := item.(string); ok {
+			out = append(out, s)
+		}
+	}
+	return out
 }

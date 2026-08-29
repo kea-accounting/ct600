@@ -406,6 +406,51 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 	})
 }
 
+func TestBuildPollMessage(t *testing.T) {
+	t.Run("mirrors class, GatewayTest and credentials from the original submission", func(t *testing.T) {
+		turnover := 50000.0
+		payload := models.CT600Request{
+			CompanyNumber: "12345678",
+			UTR:           "1234567890",
+			Period:        models.Period{End: "2025-03-31"},
+			Financials: &models.Financials{
+				ProfitAndLoss: &models.ProfitAndLoss{Turnover: &turnover},
+			},
+		}
+		cfg := &SandboxConfig{
+			GatewayUserID:   "CTUser100",
+			GatewayPassword: "testpass",
+		}
+
+		original, err := BuildSandboxGovTalkMessage(payload, &models.CT600Data{}, "", cfg)
+		require.NoError(t, err)
+
+		pollBytes, err := BuildPollMessage(original, "corr_abc123")
+		require.NoError(t, err)
+
+		var poll govTalkPollMessage
+		require.NoError(t, xml.Unmarshal(pollBytes, &poll))
+
+		assert.Equal(t, "http://www.govtalk.gov.uk/CM/envelope", poll.Xmlns)
+		assert.Equal(t, "2.0", poll.EnvelopeVersion)
+		assert.Equal(t, "HMRC-CT-CT600", poll.Header.MessageDetails.Class)
+		assert.Equal(t, "poll", poll.Header.MessageDetails.Qualifier)
+		assert.Equal(t, "corr_abc123", poll.Header.MessageDetails.CorrelationID)
+		assert.Equal(t, 1, poll.Header.MessageDetails.GatewayTest)
+		assert.Equal(t, "CTUser100", poll.Header.SenderDetails.IDAuthentication.SenderID)
+		require.NotNil(t, poll.Header.SenderDetails.IDAuthentication.Authentication)
+		assert.Equal(t, "testpass", poll.Header.SenderDetails.IDAuthentication.Authentication.Value)
+
+		// The poll body must be empty -- no IRenvelope/tax return payload.
+		assert.NotContains(t, string(pollBytes), "IRenvelope")
+	})
+
+	t.Run("errors on unparseable original payload", func(t *testing.T) {
+		_, err := BuildPollMessage([]byte("not xml"), "corr_1")
+		assert.Error(t, err)
+	})
+}
+
 func TestExtractTurnover(t *testing.T) {
 	t.Run("returns turnover when present", func(t *testing.T) {
 		val := 50000.0

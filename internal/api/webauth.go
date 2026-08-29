@@ -269,7 +269,10 @@ func (api *API) HandleAuthMe(w http.ResponseWriter, r *http.Request) {
 			firstName, lastName = user.FirstName, user.LastName
 		}
 	}
-
+	flags := id.FeatureFlags
+	if flags == nil {
+		flags = []string{}
+	}
 	writeJSON(w, http.StatusOK, okResponse(map[string]interface{}{
 		"user": map[string]string{
 			"id":         id.UserID,
@@ -280,6 +283,9 @@ func (api *API) HandleAuthMe(w http.ResponseWriter, r *http.Request) {
 		"organization": map[string]string{
 			"id": id.OrgID,
 		},
+		// WorkOS feature-flag slugs enabled for this session; the web app
+		// uses them to gate optional capabilities (e.g. sandbox filing).
+		"feature_flags": flags,
 	}))
 }
 

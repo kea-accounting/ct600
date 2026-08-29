@@ -24,6 +24,7 @@ import {
   saveFilingDraft,
   submitFiling,
 } from "@/lib/api";
+import { authMeOptions } from "@/lib/queries";
 import { buildFraudHeaders } from "@/lib/fraud-headers";
 import {
   balanceSheetFields,
@@ -508,12 +509,27 @@ export function NewFilingPage() {
   const [hydratedDraftId, setHydratedDraftId] = useState<string | null>(null);
 
   // Step 4 — review & submit
+  // Sandbox filing requires the WorkOS "sandbox-submissions" feature flag;
+  // without it the wizard only offers live filing.
+  const me = useQuery(authMeOptions);
+  const sandboxEnabled =
+    me.data?.feature_flags?.includes("sandbox-submissions") ?? false;
   const [environment, setEnvironment] = useState<Environment>("sandbox");
   const [liveConfirmed, setLiveConfirmed] = useState(false);
   const [liveDialogOpen, setLiveDialogOpen] = useState(false);
   const [liveTyped, setLiveTyped] = useState("");
   const [gatewayId, setGatewayId] = useState("");
   const [gatewayPassword, setGatewayPassword] = useState("");
+
+  // No flag: never allow a sandbox environment, including a resumed draft
+  // that was saved as sandbox before access was revoked.
+  useEffect(() => {
+    if (me.data && !sandboxEnabled && environment === "sandbox") {
+      setEnvironment("live");
+      setLiveConfirmed(false);
+      setLiveTyped("");
+    }
+  }, [me.data, sandboxEnabled, environment]);
 
   // Preview / validation state. The filing document is strict XHTML
   // (self-closing tags) and only lays out correctly when parsed as
@@ -1011,6 +1027,10 @@ export function NewFilingPage() {
   };
 
   const handleSubmit = () => {
+    if (environment === "sandbox" && !sandboxEnabled) {
+      toast.error("Sandbox submissions are not enabled for this account");
+      return;
+    }
     if (environment === "live" && !liveConfirmed) {
       setLiveDialogOpen(true);
       return;
@@ -1675,29 +1695,34 @@ export function NewFilingPage() {
               )}
             </CardTitle>
             <CardDescription>
-              Sandbox sends a test return that HMRC will not process. Live files
-              for real.
+              {sandboxEnabled
+                ? "Sandbox sends a test return that HMRC will not process. Live files for real."
+                : "Files for real with HMRC."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Select
-              value={environment}
-              onValueChange={(v) =>
-                v !== null && handleEnvironmentChange(v as Environment)
-              }
-              items={[
-                { value: "sandbox", label: "Sandbox (test)" },
-                { value: "live", label: "Live (real submission)" },
-              ]}
-            >
-              <SelectTrigger className="w-full sm:w-56">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="sandbox">Sandbox (test)</SelectItem>
-                <SelectItem value="live">Live (real submission)</SelectItem>
-              </SelectContent>
-            </Select>
+            {sandboxEnabled ? (
+              <Select
+                value={environment}
+                onValueChange={(v) =>
+                  v !== null && handleEnvironmentChange(v as Environment)
+                }
+                items={[
+                  { value: "sandbox", label: "Sandbox (test)" },
+                  { value: "live", label: "Live (real submission)" },
+                ]}
+              >
+                <SelectTrigger className="w-full sm:w-56">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="sandbox">Sandbox (test)</SelectItem>
+                  <SelectItem value="live">Live (real submission)</SelectItem>
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="text-sm">Live (real submission)</p>
+            )}
             {environment === "live" && (
               <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
                 <p className="font-medium text-destructive">

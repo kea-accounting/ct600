@@ -262,6 +262,7 @@ func (m *MockSessionValidator) Validate(tokenString string) (*SessionClaims, err
 	sc.SessionID, _ = claims["sid"].(string)
 	sc.OrgID, _ = claims["org_id"].(string)
 	sc.Email, _ = claims["email"].(string)
+	sc.FeatureFlags = stringSliceClaim(claims["feature_flags"])
 	if sc.UserID == "" {
 		return nil, fmt.Errorf("session token missing subject")
 	}

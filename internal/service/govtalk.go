@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"encoding/xml"
+	"fmt"
 	"strconv"
 
 	"kea-api/internal/crypto"
@@ -472,6 +473,75 @@ func ptrVal(f *float64) float64 {
 		return 0
 	}
 	return *f
+}
+
+// govTalkPollMessage is the GovTalk envelope shape for a "poll" request.
+// Per the GovTalk 2.0 transport spec, a poll reuses the Header/GovTalkDetails
+// routing of the original submission but carries an empty Body — no
+// IRenvelope payload — and Qualifier is "poll" rather than "request".
+type govTalkPollMessage struct {
+	XMLName         xml.Name       `xml:"GovTalkMessage"`
+	Xmlns           string         `xml:"xmlns,attr"`
+	EnvelopeVersion string         `xml:"EnvelopeVersion"`
+	Header          GovTalkHeader  `xml:"Header"`
+	GovTalkDetails  GovTalkDetails `xml:"GovTalkDetails"`
+	Body            struct{}       `xml:"Body"`
+}
+
+// pollSourceMessage extracts just the fields of a previously-built GovTalk
+// submission that a poll request must mirror exactly: HMRC rejects a poll
+// whose Class, GatewayTest flag, or sender credentials don't match the
+// original submission it's checking on.
+type pollSourceMessage struct {
+	Header struct {
+		MessageDetails struct {
+			Class       string `xml:"Class"`
+			GatewayTest int    `xml:"GatewayTest"`
+		} `xml:"MessageDetails"`
+		SenderDetails struct {
+			IDAuthentication struct {
+				SenderID       string                 `xml:"SenderID"`
+				Authentication *GovTalkAuthentication `xml:"Authentication"`
+			} `xml:"IDAuthentication"`
+		} `xml:"SenderDetails"`
+	} `xml:"Header"`
+}
+
+// BuildPollMessage builds a GovTalk "poll" envelope used to check the status
+// of a message identified by correlationID, previously submitted as
+// originalPayload. HMRC's Document Submission Protocol requires the poll to
+// carry the same Class, GatewayTest flag, and sender authentication as the
+// original submission — deriving them from originalPayload keeps the poll in
+// lockstep with whatever was actually sent, rather than risking drift from a
+// separately-threaded copy of the credentials.
+func BuildPollMessage(originalPayload []byte, correlationID string) ([]byte, error) {
+	var src pollSourceMessage
+	if err := xml.Unmarshal(originalPayload, &src); err != nil {
+		return nil, fmt.Errorf("parsing original submission to build poll request: %w", err)
+	}
+
+	msg := govTalkPollMessage{
+		Xmlns:           "http://www.govtalk.gov.uk/CM/envelope",
+		EnvelopeVersion: "2.0",
+	}
+	msg.Header.MessageDetails.Class = src.Header.MessageDetails.Class
+	msg.Header.MessageDetails.Qualifier = "poll"
+	msg.Header.MessageDetails.Function = "submit"
+	msg.Header.MessageDetails.CorrelationID = correlationID
+	msg.Header.MessageDetails.Transformation = "XML"
+	msg.Header.MessageDetails.GatewayTest = src.Header.MessageDetails.GatewayTest
+	msg.Header.SenderDetails.IDAuthentication.SenderID = src.Header.SenderDetails.IDAuthentication.SenderID
+	msg.Header.SenderDetails.IDAuthentication.Authentication = src.Header.SenderDetails.IDAuthentication.Authentication
+	msg.GovTalkDetails.TargetDetails.Organisation = "HMRC"
+
+	var buf bytes.Buffer
+	buf.WriteString(xml.Header)
+	enc := xml.NewEncoder(&buf)
+	enc.Indent("", "\t")
+	if err := enc.Encode(msg); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 // encodeWithIRmark serialises msg to XML, computes the IRmark over the body,

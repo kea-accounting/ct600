@@ -199,6 +199,90 @@ func Test_CreateCT600_RoutesByEnvironment(t *testing.T) {
 	})
 }
 
+// setSessionIdentity marks the request as coming from a signed-in web session
+// with the given WorkOS feature flags.
+func setSessionIdentity(req *http.Request, featureFlags []string) *http.Request {
+	ctx := context.WithValue(req.Context(), IdentityContextKey, &Identity{Kind: "session", OrgID: "org_1", FeatureFlags: featureFlags})
+	return req.WithContext(ctx)
+}
+
+func Test_CreateCT600_Sandbox_GatedByFeatureFlag(t *testing.T) {
+	sandboxPayload := []byte(`{
+	"company_number": "12345678",
+	"utr": "1234567890",
+	"period": {
+		"start": "2024-04-01",
+		"end": "2025-03-31"
+	},` + requiredFieldsJSON + `,
+	"credentials": {
+		"government_gateway_id": "123",
+		"government_gateway_password": "456"
+	},
+	"environment": "sandbox"
+}`)
+
+	t.Run("web session without the flag gets 403", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(sandboxPayload))
+		req = setSessionIdentity(req, nil)
+		rec := httptest.NewRecorder()
+
+		apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
+		apiHandler.HandleCreateCT600(rec, req)
+
+		assert.Equal(t, http.StatusForbidden, rec.Code)
+		assert.Contains(t, rec.Body.String(), "sandbox_not_enabled")
+	})
+
+	t.Run("web session with the flag submits to the sandbox", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(sandboxPayload))
+		req = setSessionIdentity(req, []string{FeatureFlagSandboxSubmissions})
+		rec := httptest.NewRecorder()
+
+		apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
+		apiHandler.HandleCreateCT600(rec, req)
+
+		assert.Equal(t, http.StatusAccepted, rec.Code)
+		assert.Contains(t, rec.Body.String(), "fil_sandbox_")
+	})
+
+	t.Run("other flags do not grant sandbox access", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(sandboxPayload))
+		req = setSessionIdentity(req, []string{"some-other-flag"})
+		rec := httptest.NewRecorder()
+
+		apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
+		apiHandler.HandleCreateCT600(rec, req)
+
+		assert.Equal(t, http.StatusForbidden, rec.Code)
+	})
+
+	t.Run("flag does not gate live filings", func(t *testing.T) {
+		livePayload := []byte(`{
+	"company_number": "12345678",
+	"utr": "1234567890",
+	"period": {
+		"start": "2024-04-01",
+		"end": "2025-03-31"
+	},` + requiredFieldsJSON + `,
+	"credentials": {
+		"government_gateway_id": "123",
+		"government_gateway_password": "456"
+	},
+	"environment": "live",
+	"confirmation": "FILE_LIVE"
+}`)
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(livePayload))
+		req = setSessionIdentity(req, nil)
+		rec := httptest.NewRecorder()
+
+		apiHandler := &API{Renderer: service.NewRenderer("../../templates")}
+		apiHandler.HandleCreateCT600(rec, req)
+
+		assert.Equal(t, http.StatusAccepted, rec.Code)
+		assert.Contains(t, rec.Body.String(), "fil_live_")
+	})
+}
+
 func Test_DryRun_CT600(t *testing.T) {
 	dryRunPayload := []byte(`{
 		"company_number": "12345678",
