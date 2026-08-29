@@ -54,11 +54,19 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 	corrID := resp.Header.MessageDetails.CorrelationID
 	ds.UpdateState(ctx, filingID, string(StatePolling), "processing", corrID)
 
-	pollInterval := time.Duration(resp.Header.MessageDetails.PollInterval) * time.Second
+	// HMRC's acknowledgement can hand back a ResponseEndPoint distinct from
+	// the submission URL; subsequent polls must target that URL instead of
+	// re-posting to the original endpoint.
+	pollURL := resp.PollURL()
+	if pollURL == "" {
+		pollURL = client.BaseURL
+	}
+
+	pollInterval := time.Duration(resp.EffectivePollInterval()) * time.Second
 	if pollInterval == 0 {
 		pollInterval = 10 * time.Second
 	}
-	log.Printf("Filing %s acknowledged by HMRC (correlationID=%s); polling every %s", filingID, corrID, pollInterval)
+	log.Printf("Filing %s acknowledged by HMRC (correlationID=%s); polling %s every %s", filingID, corrID, pollURL, pollInterval)
 
 	// 2. Polling Loop — bounded so a stuck submission can't poll forever.
 	const maxPollAttempts = 120
@@ -77,7 +85,7 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 				ds.UpdateState(ctx, filingID, string(StateRejected), "error", corrID)
 				return buildErr
 			}
-			pollResp, pollErr := client.Submit(pollPayload)
+			pollResp, pollErr := client.SubmitToWithHeaders(pollURL, pollPayload, headers)
 
 			if pollErr != nil {
 				// Stop polling on terminal error
@@ -86,8 +94,13 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 				return pollErr
 			}
 
+			// The gateway may rotate the endpoint again on subsequent polls.
+			if next := pollResp.PollURL(); next != "" {
+				pollURL = next
+			}
+
 			// Check if accepted or if we must keep polling
-			if pollResp.Header.MessageDetails.PollInterval == 0 {
+			if pollResp.EffectivePollInterval() == 0 {
 				ds.UpdateState(ctx, filingID, string(StateAccepted), "accepted", corrID)
 				log.Printf("Filing %s ACCEPTED by HMRC (correlationID=%s) after %d poll(s)", filingID, corrID, attempt)
 
@@ -97,8 +110,8 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 			}
 
 			// Keep waiting
-			log.Printf("Filing %s poll %d/%d: HMRC still processing (next pollInterval=%ds)", filingID, attempt, maxPollAttempts, pollResp.Header.MessageDetails.PollInterval)
-			pollInterval = time.Duration(pollResp.Header.MessageDetails.PollInterval) * time.Second
+			log.Printf("Filing %s poll %d/%d: HMRC still processing (next pollInterval=%ds)", filingID, attempt, maxPollAttempts, pollResp.EffectivePollInterval())
+			pollInterval = time.Duration(pollResp.EffectivePollInterval()) * time.Second
 		}
 	}
 

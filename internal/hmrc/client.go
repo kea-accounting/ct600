@@ -33,7 +33,19 @@ type GovTalkResponse struct {
 	Header struct {
 		MessageDetails struct {
 			CorrelationID string `xml:"CorrelationID"`
-			PollInterval  int    `xml:"PollInterval"`
+			// PollInterval is read directly for backward compatibility with
+			// simplified GovTalk fixtures. HMRC's real Transaction Engine
+			// instead nests the interval as an attribute on ResponseEndPoint
+			// (see EffectivePollInterval).
+			PollInterval int `xml:"PollInterval"`
+			// ResponseEndPoint, when present, is the URL subsequent poll
+			// requests must be sent to (which may differ from the original
+			// submission URL), with the recommended poll interval carried as
+			// its PollInterval attribute. See EffectivePollInterval/PollURL.
+			ResponseEndPoint struct {
+				PollInterval int    `xml:"PollInterval,attr"`
+				URL          string `xml:",chardata"`
+			} `xml:"ResponseEndPoint"`
 		} `xml:"MessageDetails"`
 	} `xml:"Header"`
 	GovTalkDetails struct {
@@ -47,14 +59,48 @@ type GovTalkResponse struct {
 	} `xml:"GovTalkDetails"`
 }
 
+// EffectivePollInterval returns the poll interval (in seconds) HMRC asked
+// for, whether it was carried as a bare <PollInterval> element (used by
+// simplified test fixtures) or as the PollInterval attribute on
+// <ResponseEndPoint> (the shape HMRC's real Transaction Engine uses). Zero
+// means processing is complete and no further polling is required.
+func (r *GovTalkResponse) EffectivePollInterval() int {
+	if r.Header.MessageDetails.ResponseEndPoint.PollInterval > 0 {
+		return r.Header.MessageDetails.ResponseEndPoint.PollInterval
+	}
+	return r.Header.MessageDetails.PollInterval
+}
+
+// PollURL returns the endpoint subsequent poll requests must be sent to, as
+// specified by the gateway's ResponseEndPoint. It returns "" if the gateway
+// didn't supply one, in which case callers should keep using whatever URL
+// they already have (e.g. the original submission URL).
+func (r *GovTalkResponse) PollURL() string {
+	return strings.TrimSpace(r.Header.MessageDetails.ResponseEndPoint.URL)
+}
+
 func (c *Client) Submit(xmlPayload []byte) (*GovTalkResponse, error) {
 	return c.SubmitWithHeaders(xmlPayload, nil)
 }
 
-// SubmitWithHeaders posts a GovTalk payload, forwarding any extra headers
-// (e.g. HMRC fraud-prevention Gov-Client-* headers) unchanged.
+// SubmitWithHeaders posts a GovTalk payload to the client's base URL,
+// forwarding any extra headers (e.g. HMRC fraud-prevention Gov-Client-*
+// headers) unchanged.
 func (c *Client) SubmitWithHeaders(xmlPayload []byte, headers http.Header) (*GovTalkResponse, error) {
-	req, err := http.NewRequest(http.MethodPost, c.BaseURL, bytes.NewBuffer(xmlPayload))
+	return c.SubmitToWithHeaders(c.BaseURL, xmlPayload, headers)
+}
+
+// SubmitTo posts a GovTalk payload to an explicit URL. HMRC's acknowledgement
+// can hand back a ResponseEndPoint distinct from the submission URL that
+// subsequent polls must target (see GovTalkResponse.PollURL); this lets
+// callers honour that instead of always reusing the original endpoint.
+func (c *Client) SubmitTo(url string, xmlPayload []byte) (*GovTalkResponse, error) {
+	return c.SubmitToWithHeaders(url, xmlPayload, nil)
+}
+
+// SubmitToWithHeaders is SubmitTo with extra headers forwarded unchanged.
+func (c *Client) SubmitToWithHeaders(url string, xmlPayload []byte, headers http.Header) (*GovTalkResponse, error) {
+	req, err := http.NewRequest(http.MethodPost, url, bytes.NewBuffer(xmlPayload))
 	if err != nil {
 		return nil, err
 	}
