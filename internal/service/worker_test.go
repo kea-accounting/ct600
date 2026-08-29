@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -175,6 +176,58 @@ func Test_Worker_PollingCycle(t *testing.T) {
 
 		err = RunPollingCycle(ctx, "fil_789", []byte("<xml></xml>"), client, store)
 		assert.NoError(t, err)
+
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
+}
+
+func Test_Worker_PollsResponseEndPoint(t *testing.T) {
+	t.Run("sends poll requests to the ResponseEndPoint the ack specified, not the submission URL", func(t *testing.T) {
+		var pollHits int
+		pollServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			pollHits++
+			// A real poll request must be a GovTalk envelope with Qualifier=poll,
+			// not the placeholder this endpoint is guarding against regressing to.
+			body := make([]byte, r.ContentLength)
+			r.Body.Read(body)
+			if !bytes.Contains(body, []byte("<Qualifier>poll</Qualifier>")) {
+				t.Errorf("poll request body missing Qualifier=poll: %s", body)
+			}
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_ep</CorrelationID></MessageDetails></Header></GovTalkMessage>`))
+		}))
+		defer pollServer.Close()
+
+		submitServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_ep</CorrelationID><ResponseEndPoint PollInterval="1">` + pollServer.URL + `</ResponseEndPoint></MessageDetails></Header></GovTalkMessage>`))
+		}))
+		defer submitServer.Close()
+
+		mock, err := pgxmock.NewPool()
+		require.NoError(t, err)
+		defer mock.Close()
+		repository.Pool = mock
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateTransmitting), "", "", "fil_ep").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StatePolling), "processing", "corr_ep", "fil_ep").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateAccepted), "accepted", "corr_ep", "fil_ep").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		client := hmrc.NewClient(submitServer.URL)
+		store := repository.NewFilingStore()
+
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		err = RunPollingCycle(ctx, "fil_ep", []byte("<GovTalkMessage><Header><MessageDetails><Class>HMRC-CT-CT600</Class></MessageDetails></Header></GovTalkMessage>"), client, store)
+		assert.NoError(t, err)
+		assert.Equal(t, 1, pollHits)
 
 		assert.NoError(t, mock.ExpectationsWereMet())
 	})

@@ -88,6 +88,54 @@ func Test_Submit_WithFullResponse(t *testing.T) {
 	})
 }
 
+func Test_GovTalkResponse_ResponseEndPoint(t *testing.T) {
+	t.Run("prefers ResponseEndPoint's PollInterval attribute over a bare PollInterval element", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>abc-123</CorrelationID><ResponseEndPoint PollInterval="5">https://test-transaction-engine.tax.service.gov.uk/poll</ResponseEndPoint></MessageDetails></Header></GovTalkMessage>`))
+		}))
+		defer server.Close()
+
+		client := NewClient(server.URL)
+		resp, err := client.Submit([]byte("<test></test>"))
+
+		assert.NoError(t, err)
+		assert.Equal(t, 5, resp.EffectivePollInterval())
+		assert.Equal(t, "https://test-transaction-engine.tax.service.gov.uk/poll", resp.PollURL())
+	})
+
+	t.Run("falls back to the bare PollInterval element when ResponseEndPoint is absent", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>abc-123</CorrelationID><PollInterval>15</PollInterval></MessageDetails></Header></GovTalkMessage>`))
+		}))
+		defer server.Close()
+
+		client := NewClient(server.URL)
+		resp, err := client.Submit([]byte("<test></test>"))
+
+		assert.NoError(t, err)
+		assert.Equal(t, 15, resp.EffectivePollInterval())
+		assert.Equal(t, "", resp.PollURL())
+	})
+}
+
+func Test_SubmitTo_PostsToExplicitURL(t *testing.T) {
+	var hitPath string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hitPath = r.URL.Path
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>abc-123</CorrelationID></MessageDetails></Header></GovTalkMessage>`))
+	}))
+	defer server.Close()
+
+	client := NewClient(server.URL + "/submission")
+	_, err := client.SubmitTo(server.URL+"/poll", []byte("<poll></poll>"))
+
+	assert.NoError(t, err)
+	assert.Equal(t, "/poll", hitPath)
+}
+
 func Test_NewClient(t *testing.T) {
 	client := NewClient("https://test.hmrc.gov.uk")
 
