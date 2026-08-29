@@ -5,12 +5,14 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"testing"
 	"time"
 
+	"kea-api/internal/hmrc"
 	"kea-api/internal/repository"
 	"kea-api/internal/service"
 
@@ -107,6 +109,94 @@ func Test_CreateCT600_Sandbox_TimeoutError(t *testing.T) {
 
 	assert.Equal(t, http.StatusBadGateway, rec.Code)
 	assert.Contains(t, rec.Body.String(), `"success":false`)
+}
+
+// Sandbox envelopes carry <GatewayTest>1, which only the test gateway (ETS)
+// accepts; the production gateway rejects them with HMRC Error 1001. Both
+// gateways are exercised here to prove the API routes each environment to
+// its own endpoint.
+func Test_CreateCT600_RoutesByEnvironment(t *testing.T) {
+	gatewayEnvelope := `<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_1</CorrelationID><PollInterval>0</PollInterval></MessageDetails></Header><GovTalkDetails/></GovTalkMessage>`
+	liveHit := make(chan []byte, 8)
+	sandboxHit := make(chan []byte, 8)
+	live := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		select {
+		case liveHit <- body:
+		default:
+		}
+		io.WriteString(w, gatewayEnvelope)
+	}))
+	defer live.Close()
+	sandbox := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		select {
+		case sandboxHit <- body:
+		default:
+		}
+		io.WriteString(w, gatewayEnvelope)
+	}))
+	defer sandbox.Close()
+
+	newAPI := func() *API {
+		return &API{
+			Renderer:          service.NewRenderer("../../templates"),
+			Store:             repository.NewMemoryFilingStore(),
+			HMRCClient:        hmrc.NewClient(live.URL),
+			HMRCSandboxClient: hmrc.NewClient(sandbox.URL),
+		}
+	}
+
+	// Environment comes from the API-key context; credentials are supplied
+	// in the payload exactly as a live submission would.
+	payload := []byte(`{
+	"company_number": "12345678",
+	"utr": "1234567890",
+	"period": {
+		"start": "2024-04-01",
+		"end": "2025-03-31"
+	},` + requiredFieldsJSON + `,
+	"credentials": {
+		"government_gateway_id": "123",
+		"government_gateway_password": "456"
+	}
+}`)
+
+	t.Run("sandbox filing posts to the test gateway", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(payload))
+		req = setContext(req, true)
+		rec := httptest.NewRecorder()
+
+		newAPI().HandleCreateCT600(rec, req)
+
+		assert.Equal(t, http.StatusAccepted, rec.Code)
+		assert.Contains(t, rec.Body.String(), "fil_sandbox_")
+
+		select {
+		case body := <-sandboxHit:
+			assert.Contains(t, string(body), "<GatewayTest>1</GatewayTest>")
+		case <-time.After(10 * time.Second):
+			t.Fatal("test gateway never received the sandbox filing")
+		}
+	})
+
+	t.Run("live filing posts to the live gateway", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/filings/ct600", bytes.NewBuffer(payload))
+		req = setContext(req, false)
+		rec := httptest.NewRecorder()
+
+		newAPI().HandleCreateCT600(rec, req)
+
+		assert.Equal(t, http.StatusAccepted, rec.Code)
+		assert.Contains(t, rec.Body.String(), "fil_live_")
+
+		select {
+		case body := <-liveHit:
+			assert.NotContains(t, string(body), "<GatewayTest>1</GatewayTest>")
+		case <-time.After(10 * time.Second):
+			t.Fatal("live gateway never received the live filing")
+		}
+	})
 }
 
 func Test_DryRun_CT600(t *testing.T) {

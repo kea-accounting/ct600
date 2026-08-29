@@ -22,7 +22,10 @@ import (
 )
 
 type API struct {
-	HMRCClient   *hmrc.Client
+	HMRCClient        *hmrc.Client
+	// HMRCSandboxClient posts sandbox filings to the test gateway
+	// (test-transaction-engine); HMRCClient carries live filings.
+	HMRCSandboxClient *hmrc.Client
 	Store        repository.FilingRepository
 	Renderer     *service.Renderer
 	Companies    repository.CompanyRepository
@@ -522,11 +525,15 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 	// Fire the async dispatcher with the fraud-prevention headers. Under
 	// MOCK_MODE nothing is transmitted: the filing lands directly on ACCEPTED
 	// so polling clients see a terminal state immediately.
-	if api.Store != nil && api.Store.Ready() && api.HMRCClient != nil {
+	client := api.HMRCClient
+	if environment == models.EnvSandbox {
+		client = api.HMRCSandboxClient
+	}
+	if api.Store != nil && api.Store.Ready() && client != nil {
 		if api.Mock {
 			_ = api.Store.UpdateState(r.Context(), filingID, string(service.StateAccepted), "accepted", "mock-correlation-id")
 		} else {
-			go service.RunPollingCycle(context.Background(), filingID, xmlPayload, api.HMRCClient, api.Store, collectFraudHeaders(r))
+			go service.RunPollingCycle(context.Background(), filingID, xmlPayload, client, api.Store, collectFraudHeaders(r))
 		}
 	}
 	status := service.StatePending

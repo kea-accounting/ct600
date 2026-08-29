@@ -44,12 +44,19 @@ import (
 func main() {
 	envload.LoadDotEnv()
 
-	// Initialize Dependencies
+	// Initialize Dependencies. Live filings post to the production gateway;
+	// sandbox filings post to the test gateway (ETS), which is the only
+	// gateway that accepts <GatewayTest>1 envelopes.
 	hmrcURL := os.Getenv("HMRC_GATEWAY_URL")
 	if hmrcURL == "" {
 		hmrcURL = "https://transaction-engine.tax.service.gov.uk/submission"
 	}
+	hmrcSandboxURL := os.Getenv("HMRC_SANDBOX_URL")
+	if hmrcSandboxURL == "" {
+		hmrcSandboxURL = "https://test-transaction-engine.tax.service.gov.uk/submission"
+	}
 	hmrcClient := hmrc.NewClient(hmrcURL)
+	hmrcSandboxClient := hmrc.NewClient(hmrcSandboxURL)
 	renderer := service.NewRenderer("templates")
 
 	// MOCK_MODE: run entirely in-process — dummy WorkOS (sign-in, org,
@@ -117,15 +124,16 @@ func main() {
 	}
 
 	apiHandler := &api.API{
-		HMRCClient:      hmrcClient,
-		Store:           store,
-		Renderer:        renderer,
-		Companies:       companyRepo,
-		WorkOSClient:    workosClient,
-		AuthKit:         authKit,
-		Sessions:        sessions,
-		Mock:            mockMode,
-		InsecureCookies: mockMode,
+		HMRCClient:        hmrcClient,
+		HMRCSandboxClient: hmrcSandboxClient,
+		Store:             store,
+		Renderer:          renderer,
+		Companies:         companyRepo,
+		WorkOSClient:      workosClient,
+		AuthKit:           authKit,
+		Sessions:          sessions,
+		Mock:              mockMode,
+		InsecureCookies:   mockMode,
 	}
 
 	mux := http.NewServeMux()
