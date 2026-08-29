@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -78,15 +79,37 @@ func (c *Client) SubmitWithHeaders(xmlPayload []byte, headers http.Header) (*Gov
 		return nil, fmt.Errorf("HMRC response body exceeds %d bytes", hmrcMaxResponseBytes)
 	}
 
-	var govResp GovTalkResponse
-	if err := xml.Unmarshal(body, &govResp); err != nil {
-		return nil, fmt.Errorf("failed to parse HMRC response: %w", err)
+	// Non-2xx responses carry gateway faults (rate limits, auth failures,
+	// load-balancer HTML pages). Surface the status and a trimmed body —
+	// a bare status line is not enough to diagnose a failed submission.
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("HMRC gateway returned HTTP %d: %s", resp.StatusCode, trimForLog(body))
 	}
 
-	if len(govResp.GovTalkDetails.GovTalkErrors.Error) > 0 {
-		hErr := govResp.GovTalkDetails.GovTalkErrors.Error[0]
-		return nil, fmt.Errorf("HMRC Error %s: %s", hErr.Number, hErr.Message)
+	var govResp GovTalkResponse
+	if err := xml.Unmarshal(body, &govResp); err != nil {
+		return nil, fmt.Errorf("failed to parse HMRC response: %w (body: %s)", err, trimForLog(body))
+	}
+
+	if errs := govResp.GovTalkDetails.GovTalkErrors.Error; len(errs) > 0 {
+		msgs := make([]string, 0, len(errs))
+		for _, e := range errs {
+			msgs = append(msgs, fmt.Sprintf("HMRC Error %s (%s): %s", e.Number, e.Type, e.Message))
+		}
+		return nil, fmt.Errorf("%s", strings.Join(msgs, "; "))
 	}
 
 	return &govResp, nil
+}
+
+// trimForLog bounds a response body before embedding it in an error so a
+// hostile or accidental HTML page cannot flood the logs; whitespace runs are
+// collapsed so XML/HTML fragments stay on one line.
+func trimForLog(body []byte) string {
+	const maxLogChars = 1000
+	s := strings.Join(strings.Fields(string(body)), " ")
+	if len(s) > maxLogChars {
+		return s[:maxLogChars] + "…"
+	}
+	return s
 }

@@ -52,19 +52,20 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 
 	// Read initial properties
 	corrID := resp.Header.MessageDetails.CorrelationID
-	log.Printf("Acceoted %s %s polling\n", filingID, corrID)
 	ds.UpdateState(ctx, filingID, string(StatePolling), "processing", corrID)
 
 	pollInterval := time.Duration(resp.Header.MessageDetails.PollInterval) * time.Second
 	if pollInterval == 0 {
 		pollInterval = 10 * time.Second
 	}
+	log.Printf("Filing %s acknowledged by HMRC (correlationID=%s); polling every %s", filingID, corrID, pollInterval)
 
 	// 2. Polling Loop — bounded so a stuck submission can't poll forever.
 	const maxPollAttempts = 120
-	for attempt := 0; attempt < maxPollAttempts; attempt++ {
+	for attempt := 1; attempt <= maxPollAttempts; attempt++ {
 		select {
 		case <-ctx.Done():
+			log.Printf("Filing %s polling cancelled after %d attempt(s): %v", filingID, attempt-1, ctx.Err())
 			return ctx.Err()
 		case <-time.After(pollInterval):
 			// Poll the HMRC endpoint again using Correlation ID
@@ -73,6 +74,7 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 
 			if pollErr != nil {
 				// Stop polling on terminal error
+				log.Printf("Filing %s REJECTED: poll %d/%d failed: %v", filingID, attempt, maxPollAttempts, pollErr)
 				ds.UpdateState(ctx, filingID, string(StateRejected), "error", corrID)
 				return pollErr
 			}
@@ -80,7 +82,7 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 			// Check if accepted or if we must keep polling
 			if pollResp.Header.MessageDetails.PollInterval == 0 {
 				ds.UpdateState(ctx, filingID, string(StateAccepted), "accepted", corrID)
-				log.Printf("Filing %s ACCEPTED\n", filingID)
+				log.Printf("Filing %s ACCEPTED by HMRC (correlationID=%s) after %d poll(s)", filingID, corrID, attempt)
 
 				// Optional: Queue DELETE_REQUEST to clean up transaction engine queue
 
@@ -88,9 +90,8 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 			}
 
 			// Keep waiting
-			log.Printf("Filing %s still polling... (%ds)\n", filingID, pollResp.Header.MessageDetails.PollInterval)
+			log.Printf("Filing %s poll %d/%d: HMRC still processing (next pollInterval=%ds)", filingID, attempt, maxPollAttempts, pollResp.Header.MessageDetails.PollInterval)
 			pollInterval = time.Duration(pollResp.Header.MessageDetails.PollInterval) * time.Second
-		}
 	}
 
 	// Maximum poll attempts reached without a terminal response: stop polling so
