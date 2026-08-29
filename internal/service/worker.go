@@ -96,5 +96,6 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 	// Maximum poll attempts reached without a terminal response: stop polling so
 	// the background goroutine cannot run indefinitely.
 	ds.UpdateState(ctx, filingID, string(StateRejected), "poll_timeout", corrID)
+	log.Printf("polling exceeded %d attempts for filing %s", maxPollAttempts, filingID)
 	return fmt.Errorf("polling exceeded %d attempts for filing %s", maxPollAttempts, filingID)
 }
