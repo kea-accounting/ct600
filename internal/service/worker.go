@@ -46,11 +46,13 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 	resp, err := client.SubmitWithHeaders(payload, headers)
 	if err != nil {
 		ds.UpdateState(ctx, filingID, string(StateRejected), "", "")
+		log.Printf("Error with submission %s %s\n", filingID, err)
 		return err
 	}
 
 	// Read initial properties
 	corrID := resp.Header.MessageDetails.CorrelationID
+	log.Printf("Acceoted %s %s polling\n", filingID, corrID)
 	ds.UpdateState(ctx, filingID, string(StatePolling), "processing", corrID)
 
 	pollInterval := time.Duration(resp.Header.MessageDetails.PollInterval) * time.Second
