@@ -46,7 +46,7 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 	resp, err := client.SubmitWithHeaders(payload, headers)
 	if err != nil {
 		ds.UpdateState(ctx, filingID, string(StateRejected), "", "")
-		log.Printf("Error with submission %s %s\n", filingID, err)
+		log.Printf("Filing %s REJECTED on submission: %v", filingID, err)
 		return err
 	}
 
@@ -92,6 +92,7 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 			// Keep waiting
 			log.Printf("Filing %s poll %d/%d: HMRC still processing (next pollInterval=%ds)", filingID, attempt, maxPollAttempts, pollResp.Header.MessageDetails.PollInterval)
 			pollInterval = time.Duration(pollResp.Header.MessageDetails.PollInterval) * time.Second
+		}
 	}
 
 	// Maximum poll attempts reached without a terminal response: stop polling so
