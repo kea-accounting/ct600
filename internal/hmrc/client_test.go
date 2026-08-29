@@ -88,6 +88,21 @@ func Test_Submit_WithFullResponse(t *testing.T) {
 	})
 }
 
+func Test_Submit_BusinessErrorIncludesLocation(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`<GovTalkMessage><GovTalkDetails><GovTalkErrors><Error><RaisedBy>Department</RaisedBy><Number>3001</Number><Type>business</Type><Text>The submission of this document has failed due to departmental specific business logic in the Body tag.</Text></Error><Error><Number>9999</Number><Type>business</Type><Text>Box 145 is invalid</Text><Location>/GovTalkMessage/Body/IRenvelope/IRheader</Location></Error></GovTalkErrors></GovTalkDetails></GovTalkMessage>`))
+	}))
+	defer server.Close()
+
+	client := NewClient(server.URL)
+	_, err := client.Submit([]byte("<xml></xml>"))
+
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "HMRC Error 3001 (business)")
+	assert.Contains(t, err.Error(), "HMRC Error 9999 (business): Box 145 is invalid [Location: /GovTalkMessage/Body/IRenvelope/IRheader]")
+}
+
 func Test_GovTalkResponse_ResponseEndPoint(t *testing.T) {
 	t.Run("prefers ResponseEndPoint's PollInterval attribute over a bare PollInterval element", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
