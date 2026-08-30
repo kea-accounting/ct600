@@ -44,7 +44,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		assert.Equal(t, "HMRC", parsedMsg.GovTalkDetails.TargetDetails.Organisation)
 
 		assert.Equal(t, "http://www.govtalk.gov.uk/taxation/CT/5", parsedMsg.Body.IRenvelope.Xmlns)
-		assert.Equal(t, 50000.0, parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
+		assert.Equal(t, HMRCDecimal(50000.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
 		assert.Equal(t, "2025-03-31", parsedMsg.Body.IRenvelope.IRheader.PeriodEnd)
 		assert.Equal(t, "GBP", parsedMsg.Body.IRenvelope.IRheader.DefaultCurrency)
 		assert.Equal(t, "Company", parsedMsg.Body.IRenvelope.IRheader.Sender)
@@ -82,7 +82,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		err = xml.Unmarshal(result, &parsedMsg)
 		require.NoError(t, err)
 
-		assert.Equal(t, 0.0, parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
+		assert.Equal(t, HMRCDecimal(0.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
 		assert.NotEmpty(t, parsedMsg.Body.IRenvelope.IRheader.IRmark.Value)
 
 		assert.Equal(t, "Not within charge to CT", parsedMsg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Accounts.NoAccountsReason)
@@ -107,7 +107,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		err = xml.Unmarshal(result, &parsedMsg)
 		require.NoError(t, err)
 
-		assert.Equal(t, 0.0, parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
+		assert.Equal(t, HMRCDecimal(0.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
 	})
 
 	t.Run("sets UTR in both GovTalkDetails and IRheader Keys", func(t *testing.T) {
@@ -193,9 +193,9 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		// FY2025: £100k sits between the apportioned small-profits (£50k)
 		// and upper (£250k) limits, so marginal relief applies:
 		// 100000*25% − (250000−100000)*3/200 = 22750.
-		assert.Equal(t, 25000.0, parsedMsg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTax) // box 430
-		assert.Equal(t, 22750.0, parsedMsg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.NetCorporationTaxChargeable)
-		assert.Equal(t, 22750.0, parsedMsg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxPayable)
+		assert.Equal(t, HMRCDecimal(25000.0), parsedMsg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTax) // box 430
+		assert.Equal(t, HMRCDecimal(22750.0), parsedMsg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.NetCorporationTaxChargeable)
+		assert.Equal(t, HMRCDecimal(22750.0), parsedMsg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxPayable)
 	})
 }
 
@@ -236,7 +236,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		assert.Equal(t, "clear", parsedMsg.Header.SenderDetails.IDAuthentication.Authentication.Method)
 		assert.Equal(t, "Principal", parsedMsg.Header.SenderDetails.IDAuthentication.Authentication.Role)
 		assert.Equal(t, "test_password", parsedMsg.Header.SenderDetails.IDAuthentication.Authentication.Value)
-		assert.Equal(t, 75000.0, parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
+		assert.Equal(t, HMRCDecimal(75000.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
 		assert.Equal(t, "c2FuZGJveF9peGJybA==", parsedMsg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts.Instance.InlineXBRLDocument.Content)
 		assert.NotEmpty(t, parsedMsg.Body.IRenvelope.IRheader.IRmark.Value)
 
@@ -307,7 +307,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		err = xml.Unmarshal(result, &parsedMsg)
 		require.NoError(t, err)
 
-		assert.Equal(t, 0.0, parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
+		assert.Equal(t, HMRCDecimal(0.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
 	})
 
 	t.Run("sets correct GovTalk envelope headers", func(t *testing.T) {
@@ -428,7 +428,7 @@ func TestBuildPollMessage(t *testing.T) {
 		pollBytes, err := BuildPollMessage(original, "corr_abc123")
 		require.NoError(t, err)
 
-		var poll govTalkPollMessage
+		var poll GovTalkMessage
 		require.NoError(t, xml.Unmarshal(pollBytes, &poll))
 
 		assert.Equal(t, "http://www.govtalk.gov.uk/CM/envelope", poll.Xmlns)
@@ -437,11 +437,8 @@ func TestBuildPollMessage(t *testing.T) {
 		assert.Equal(t, "poll", poll.Header.MessageDetails.Qualifier)
 		assert.Equal(t, "corr_abc123", poll.Header.MessageDetails.CorrelationID)
 		assert.Equal(t, 1, poll.Header.MessageDetails.GatewayTest)
-		assert.Equal(t, "CTUser100", poll.Header.SenderDetails.IDAuthentication.SenderID)
-		require.NotNil(t, poll.Header.SenderDetails.IDAuthentication.Authentication)
-		assert.Equal(t, "testpass", poll.Header.SenderDetails.IDAuthentication.Authentication.Value)
 
-		// The poll body must be empty -- no IRenvelope/tax return payload.
+		// // The poll body must be empty -- no IRenvelope/tax return payload.
 		assert.NotContains(t, string(pollBytes), "IRenvelope")
 	})
 

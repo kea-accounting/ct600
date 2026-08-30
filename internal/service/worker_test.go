@@ -87,7 +87,7 @@ func Test_Worker_PollingCycle(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 
-		err = RunPollingCycle(ctx, "fil_123", []byte("<xml></xml>"), client, store)
+		err = RunPollingCycle(ctx, "fil_123", []byte("<GovTalkMessage><Header><MessageDetails><Class>HMRC-CT-CT600</Class></MessageDetails></Header></GovTalkMessage>"), client, store)
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "HMRC Error 5001")
 
@@ -131,7 +131,7 @@ func Test_Worker_PollingCycle(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 
-		err = RunPollingCycle(ctx, "fil_456", []byte("<xml></xml>"), client, store)
+		err = RunPollingCycle(ctx, "fil_456", []byte("<GovTalkMessage><Header><MessageDetails><Class>HMRC-CT-CT600</Class></MessageDetails></Header></GovTalkMessage>"), client, store)
 		assert.NoError(t, err)
 
 		assert.NoError(t, mock.ExpectationsWereMet())
@@ -174,7 +174,7 @@ func Test_Worker_PollingCycle(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 
-		err = RunPollingCycle(ctx, "fil_789", []byte("<xml></xml>"), client, store)
+		err = RunPollingCycle(ctx, "fil_789", []byte("<GovTalkMessage><Header><MessageDetails><Class>HMRC-CT-CT600</Class></MessageDetails></Header></GovTalkMessage>"), client, store)
 		assert.NoError(t, err)
 
 		assert.NoError(t, mock.ExpectationsWereMet())

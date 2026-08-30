@@ -65,6 +65,20 @@ type GovTalkResponse struct {
 			} `xml:"Error"`
 		} `xml:"GovTalkErrors"`
 	} `xml:"GovTalkDetails"`
+	// Body contains HMRC's detailed ErrorResponse when a business-rule
+	// rejection (typically error 3001) occurs. Each Error entry carries
+	// a per-field XPath Location that pinpoints the offending CT600 box.
+	Body struct {
+		ErrorResponse struct {
+			Errors []struct {
+				RaisedBy string `xml:"RaisedBy"`
+				Number   string `xml:"Number"`
+				Type     string `xml:"Type"`
+				Message  string `xml:"Text"`
+				Location string `xml:"Location"`
+			} `xml:"Error"`
+		} `xml:"ErrorResponse"`
+	} `xml:"Body"`
 }
 
 // EffectivePollInterval returns the poll interval (in seconds) HMRC asked
@@ -148,13 +162,20 @@ func (c *Client) SubmitToWithHeaders(url string, xmlPayload []byte, headers http
 	if errs := govResp.GovTalkDetails.GovTalkErrors.Error; len(errs) > 0 {
 		msgs := make([]string, 0, len(errs))
 		for _, e := range errs {
-			msg := fmt.Sprintf("HMRC Error %s (%s): %s %v", e.Number, e.Type, e.Message, govResp)
-			// Business-rule rejections (Type "business") name the offending
-			// element via an XPath in Location -- e.g. error 3001's generic
-			// "business logic in the Body tag" wrapper is otherwise useless
-			// without it.
+			msg := fmt.Sprintf("HMRC Error %s (%s): %s", e.Number, e.Type, e.Message)
 			if e.Location != "" {
-				msg += fmt.Sprintf(" [Location: %s]", e.Location)
+				msg += fmt.Sprintf(" (Location: %s)", e.Location)
+			}
+			// Append detailed business errors from the Body's ErrorResponse,
+			// which HMRC populates alongside error 3001 to give per-field
+			// XPath locations. Number them so operators can correlate them
+			// with the submission.
+			for i, be := range govResp.Body.ErrorResponse.Errors {
+				beMsg := fmt.Sprintf(" Business Error %d: [%s] %s", i+1, be.Number, be.Message)
+				if be.Location != "" {
+					beMsg += fmt.Sprintf(" (Location: %s)", be.Location)
+				}
+				msg += beMsg
 			}
 			msgs = append(msgs, msg)
 		}
