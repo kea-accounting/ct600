@@ -234,8 +234,8 @@ type AttachedFiles struct {
 	XMLName        xml.Name `xml:"AttachedFiles"`
 	XBRLSubmission struct {
 		XMLName     xml.Name      `xml:"XBRLsubmission"`
-		Accounts    *XBRLInstance `xml:"Accounts,omitempty"`
 		Computation *XBRLInstance `xml:"Computation,omitempty"`
+		Accounts    *XBRLInstance `xml:"Accounts,omitempty"`
 	} `xml:"XBRLsubmission"`
 }
 
