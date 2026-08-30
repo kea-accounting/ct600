@@ -224,7 +224,7 @@ func TestGenerateAccountsIXBRLIncomeBreakdown(t *testing.T) {
 	view.Comp.OtherInterestReceived = 75
 	view.Comp.DividendsReceived = 120
 
-	html, err := r.GenerateAccountsHTML(&view)
+	html, err := r.GenerateAllHtml(&view)
 	if err != nil {
 		t.Fatalf("GenerateAccountsHTML: %v", err)
 	}

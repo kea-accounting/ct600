@@ -2,9 +2,10 @@ package service
 
 import (
 	"bytes"
-	"golang.org/x/net/html"
 	"strings"
 	"testing"
+
+	"golang.org/x/net/html"
 
 	"kea-api/internal/models"
 
@@ -333,7 +334,7 @@ func TestCT600RenderingValidation(t *testing.T) {
 	view.CT600.ExtraFields.EnergyOilAndGasProfitsLevyEogplAmountsLiable = ptrFloat64Renderer(986.5)
 	view.CT600.ExtraFields.ElectricityGeneratorLevyEglExceptionalGenerationReceipts = ptrFloat64Renderer(987.5)
 
-	htmlOut, err := r.GenerateAccountsHTML(&view)
+	htmlOut, err := r.GenerateAllHtml(&view)
 	require.NoError(t, err)
 
 	node, err := html.Parse(strings.NewReader(htmlOut))

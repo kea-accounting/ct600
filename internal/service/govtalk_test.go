@@ -24,9 +24,8 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		}
 
 		ctData := &models.CT600Data{}
-		ixbrlBase64 := "dGVzdF9peGJybF9jb250ZW50"
 
-		result, err := BuildGovTalkMessage(payload, ctData, ixbrlBase64)
+		result, err := BuildGovTalkMessage(payload, ctData, "<html />", "<html />")
 		require.NoError(t, err)
 
 		var parsedMsg GovTalkMessage
@@ -73,9 +72,8 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		}
 
 		ctData := &models.CT600Data{}
-		ixbrlBase64 := ""
 
-		result, err := BuildGovTalkMessage(payload, ctData, ixbrlBase64)
+		result, err := BuildGovTalkMessage(payload, ctData, "", "")
 		require.NoError(t, err)
 
 		var parsedMsg GovTalkMessage
@@ -98,9 +96,8 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		}
 
 		ctData := &models.CT600Data{}
-		ixbrlBase64 := ""
 
-		result, err := BuildGovTalkMessage(payload, ctData, ixbrlBase64)
+		result, err := BuildGovTalkMessage(payload, ctData, "", "")
 		require.NoError(t, err)
 
 		var parsedMsg GovTalkMessage
@@ -117,7 +114,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 			Period:        models.Period{End: "2025-03-31"},
 		}
 
-		result, err := BuildGovTalkMessage(payload, nil, "")
+		result, err := BuildGovTalkMessage(payload, nil, "", "")
 		require.NoError(t, err)
 
 		var parsedMsg GovTalkMessage
@@ -140,7 +137,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 			Period:        models.Period{End: "2025-03-31"},
 		}
 
-		result, err := BuildGovTalkMessage(payload, nil, "")
+		result, err := BuildGovTalkMessage(payload, nil, "", "")
 		require.NoError(t, err)
 
 		var parsedMsg GovTalkMessage
@@ -159,7 +156,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 			Period:        models.Period{Start: "2024-04-01", End: "2025-03-31"},
 		}
 
-		result, err := BuildGovTalkMessage(payload, nil, "")
+		result, err := BuildGovTalkMessage(payload, nil, "", "")
 		require.NoError(t, err)
 
 		var parsedMsg GovTalkMessage
@@ -183,7 +180,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 			},
 		}
 
-		result, err := BuildGovTalkMessage(payload, nil, "")
+		result, err := BuildGovTalkMessage(payload, nil, "", "")
 		require.NoError(t, err)
 
 		var parsedMsg GovTalkMessage
@@ -214,7 +211,6 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		}
 
 		ctData := &models.CT600Data{}
-		ixbrlBase64 := "c2FuZGJveF9peGJybA=="
 		cfg := &SandboxConfig{
 			GatewayUserID:   "CTUser100",
 			GatewayPassword: "test_password",
@@ -223,7 +219,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 			ProductVersion:  "1.0.0",
 		}
 
-		result, err := BuildSandboxGovTalkMessage(payload, ctData, ixbrlBase64, cfg)
+		result, err := BuildSandboxGovTalkMessage(payload, ctData, "c2FuZGJveF9peGJybA==", "c2FuZGJveF9peGJybA==", cfg)
 		require.NoError(t, err)
 
 		var parsedMsg GovTalkMessage
@@ -253,9 +249,8 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		}
 
 		ctData := &models.CT600Data{}
-		ixbrlBase64 := ""
 
-		result, err := BuildSandboxGovTalkMessage(payload, ctData, ixbrlBase64, nil)
+		result, err := BuildSandboxGovTalkMessage(payload, ctData, "", "", nil)
 		require.NoError(t, err)
 
 		var parsedMsg GovTalkMessage
@@ -274,9 +269,8 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		}
 
 		ctData := &models.CT600Data{}
-		ixbrlBase64 := ""
 
-		result, err := BuildSandboxGovTalkMessage(payload, ctData, ixbrlBase64, nil)
+		result, err := BuildSandboxGovTalkMessage(payload, ctData, "", "", nil)
 		require.NoError(t, err)
 
 		var parsedMsg GovTalkMessage
@@ -295,9 +289,8 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		}
 
 		ctData := &models.CT600Data{}
-		ixbrlBase64 := "dGVzdA=="
 
-		result, err := BuildSandboxGovTalkMessage(payload, ctData, ixbrlBase64, &SandboxConfig{
+		result, err := BuildSandboxGovTalkMessage(payload, ctData, "", "", &SandboxConfig{
 			GatewayUserID:   "CTUser100",
 			GatewayPassword: "pass",
 		})
@@ -318,9 +311,8 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		}
 
 		ctData := &models.CT600Data{}
-		ixbrlBase64 := ""
 
-		result, err := BuildSandboxGovTalkMessage(payload, ctData, ixbrlBase64, nil)
+		result, err := BuildSandboxGovTalkMessage(payload, ctData, "", "", nil)
 		require.NoError(t, err)
 
 		var parsedMsg GovTalkMessage
@@ -344,9 +336,8 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		}
 
 		ctData := &models.CT600Data{}
-		ixbrlBase64 := ""
 
-		result, err := BuildSandboxGovTalkMessage(payload, ctData, ixbrlBase64, nil)
+		result, err := BuildSandboxGovTalkMessage(payload, ctData, "", "", nil)
 		require.NoError(t, err)
 
 		var parsedMsg GovTalkMessage
@@ -365,7 +356,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 			Period:        models.Period{End: "2025-03-31"},
 		}
 
-		result, err := BuildSandboxGovTalkMessage(payload, nil, "", nil)
+		result, err := BuildSandboxGovTalkMessage(payload, nil, "", "", nil)
 		require.NoError(t, err)
 
 		var parsedMsg GovTalkMessage
@@ -393,7 +384,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 			Period:        models.Period{End: "2025-03-31"},
 		}
 
-		result, err := BuildSandboxGovTalkMessage(payload, ctData, "", nil)
+		result, err := BuildSandboxGovTalkMessage(payload, ctData, "", "", nil)
 		require.NoError(t, err)
 
 		var parsedMsg GovTalkMessage
@@ -422,7 +413,7 @@ func TestBuildPollMessage(t *testing.T) {
 			GatewayPassword: "testpass",
 		}
 
-		original, err := BuildSandboxGovTalkMessage(payload, &models.CT600Data{}, "", cfg)
+		original, err := BuildSandboxGovTalkMessage(payload, &models.CT600Data{}, "", "", cfg)
 		require.NoError(t, err)
 
 		pollBytes, err := BuildPollMessage(original, "corr_abc123")

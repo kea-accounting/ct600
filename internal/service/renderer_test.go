@@ -40,6 +40,26 @@ func TestRenderer_GenerateAccountsHTML(t *testing.T) {
 	err = os.WriteFile(tmplPath, []byte(tmplContent), 0644)
 	require.NoError(t, err)
 
+	allPath := filepath.Join(tempDir, "all.html")
+	err = os.WriteFile(allPath, []byte(tmplContent), 0644)
+	require.NoError(t, err)
+
+	cssPath := filepath.Join(tempDir, "css_section.html")
+	err = os.WriteFile(cssPath, []byte(tmplContent), 0644)
+	require.NoError(t, err)
+
+	accountsPath := filepath.Join(tempDir, "accounts_section.html")
+	err = os.WriteFile(accountsPath, []byte(tmplContent), 0644)
+	require.NoError(t, err)
+
+	computationsPath := filepath.Join(tempDir, "computations_section.html")
+	err = os.WriteFile(computationsPath, []byte(tmplContent), 0644)
+	require.NoError(t, err)
+
+	ct600Path := filepath.Join(tempDir, "ct600_section.html")
+	err = os.WriteFile(ct600Path, []byte(tmplContent), 0644)
+	require.NoError(t, err)
+
 	renderer := NewRenderer(tempDir)
 
 	t.Run("successfully renders HTML template with valid view data", func(t *testing.T) {
@@ -52,7 +72,7 @@ func TestRenderer_GenerateAccountsHTML(t *testing.T) {
 
 		assert.Nil(t, view.CT600)
 
-		htmlOut, err := renderer.GenerateAccountsHTML(view)
+		htmlOut, err := renderer.GenerateAllHtml(view)
 		require.NoError(t, err)
 
 		assert.NotNil(t, view.CT600)
@@ -68,7 +88,7 @@ func TestRenderer_GenerateAccountsHTML(t *testing.T) {
 		badRenderer := NewRenderer("/non/existent/path")
 		view := &models.AccountsView{}
 
-		_, err := badRenderer.GenerateAccountsHTML(view)
+		_, err := badRenderer.GenerateAllHtml(view)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "accounts template parse")
 	})

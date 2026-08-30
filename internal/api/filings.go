@@ -460,6 +460,8 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 
 	// Render the combined accounts/computations/CT600 iXBRL document — the
 	// same document a real submission carries, so preview equals submission.
+	var accountHtml string
+	var computationHtml string
 	var ixbrlBase64 string
 	if api.Renderer != nil {
 		view, err := models.BuildCT600View(payload.CT600Request, companyName)
@@ -491,6 +493,24 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		ixbrlBase64 = base64.StdEncoding.EncodeToString([]byte(html))
+
+		accountHtml, err = api.Renderer.GenerateAccountsHtml(&view)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
+				Success: false,
+				Error:   &models.ApiError{Code: "render_error", Message: err.Error()},
+			})
+			return
+		}
+
+		computationHtml, err = api.Renderer.GenerateComputationsHtml(&view)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
+				Success: false,
+				Error:   &models.ApiError{Code: "render_error", Message: err.Error()},
+			})
+			return
+		}
 	}
 
 	if payload.DryRun {
@@ -511,7 +531,7 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 	payload.ProductID = os.Getenv("HMRC_PRODUCT_ID")
 	payload.VendorID = os.Getenv("HMRC_VENDOR_ID")
 	payload.ProductVersion = os.Getenv("HMRC_PRODUCT_VERSION")
-	xmlPayload, err := service.BuildRoutedGovTalkMessage(payload.CT600Request, payload.CT600, ixbrlBase64, environment)
+	xmlPayload, err := service.BuildRoutedGovTalkMessage(payload.CT600Request, payload.CT600, computationHtml, accountHtml, environment)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
 			Success: false,
