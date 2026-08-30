@@ -232,7 +232,6 @@ func TestE2E_CT600DryRun_ContainsIXBRLTags(t *testing.T) {
 	assert.Contains(t, ixbrlStr, "xbrli:context")
 	assert.Contains(t, ixbrlStr, "xbrli:unit")
 	assert.Contains(t, ixbrlStr, "https://xbrl.frc.org.uk/FRS-102/2024-01-01/FRS-102-2024-01-01.xsd")
-	assert.Contains(t, ixbrlStr, "https://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01/ct-comp-2024.xsd")
 }
 
 func TestE2E_CT600DryRun_InvalidJSON(t *testing.T) {

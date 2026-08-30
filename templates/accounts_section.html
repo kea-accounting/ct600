@@ -105,10 +105,16 @@
                 </ix:references>
                 <ix:resources>
                     <xbrli:unit id="GBP">
-                        <xbrli:measure> iso4217:GBP </xbrli:measure>
+                        <xbrli:measure
+                            xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
+                            >iso4217:GBP</xbrli:measure
+                        >
                     </xbrli:unit>
                     <xbrli:unit id="pure">
-                        <xbrli:measure> xbrli:pure </xbrli:measure>
+                        <xbrli:measure
+                            xmlns:xbrli="http://www.xbrl.org/2003/instance"
+                            >xbrli:pure</xbrli:measure
+                        >
                     </xbrli:unit>
                     <xbrli:context id="PY">
                         <xbrli:entity>
@@ -168,7 +174,7 @@
                         </xbrli:entity>
                         <xbrli:period>
                             <xbrli:instant>
-                                {{.Dates.PeriodEnd}}
+                                {{.Dates.PriorYearEnd}}
                             </xbrli:instant>
                         </xbrli:period>
                     </xbrli:context>
@@ -444,7 +450,7 @@
                         </xbrli:entity>
                         <xbrli:period>
                             <xbrli:instant>
-                                {{.Dates.PeriodEnd}}
+                                {{.Dates.PriorYearEnd}}
                             </xbrli:instant>
                         </xbrli:period>
                     </xbrli:context>
@@ -486,7 +492,7 @@
                         </xbrli:entity>
                         <xbrli:period>
                             <xbrli:instant>
-                                {{.Dates.PeriodEnd}}
+                                {{.Dates.PriorYearEnd}}
                             </xbrli:instant>
                         </xbrli:period>
                     </xbrli:context>
@@ -552,7 +558,7 @@
                         </xbrli:entity>
                         <xbrli:period>
                             <xbrli:instant>
-                                {{.Dates.PeriodEnd}}
+                                {{.Dates.PriorYearEnd}}
                             </xbrli:instant>
                         </xbrli:period>
                     </xbrli:context>
@@ -618,7 +624,7 @@
                         </xbrli:entity>
                         <xbrli:period>
                             <xbrli:instant>
-                                {{.Dates.PeriodEnd}}
+                                {{.Dates.PriorYearEnd}}
                             </xbrli:instant>
                         </xbrli:period>
                     </xbrli:context>
@@ -660,7 +666,7 @@
                         </xbrli:entity>
                         <xbrli:period>
                             <xbrli:instant>
-                                {{.Dates.PeriodEnd}}
+                                {{.Dates.PriorYearEnd}}
                             </xbrli:instant>
                         </xbrli:period>
                     </xbrli:context>
@@ -706,7 +712,7 @@
                         </xbrli:entity>
                         <xbrli:period>
                             <xbrli:instant>
-                                {{.Dates.PeriodEnd}}
+                                {{.Dates.PriorYearEnd}}
                             </xbrli:instant>
                         </xbrli:period>
                     </xbrli:context>
