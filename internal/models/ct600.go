@@ -375,15 +375,15 @@ type ExtraFields struct {
 	EnergyOilAndGasProfitsLevyEogplAmountsLiable                      *float64 `json:"energyoilandgasprofitslevyeogplamountsliable,omitempty"`                      // 986
 	TotalOfDeductionsAndReliefs                                       *float64 `json:"totalofdeductionsandreliefs,omitempty"`                                       // 295
 	UkPropertyBusinessLossesForThisOrPreviousAccountingPeriod         *float64 `json:"ukpropertybusinesslossesforthisorpreviousaccountingperiod,omitempty"`         // 250
-	NumberOfAssociatedCompaniesInThisPeriod                           *bool    `json:"numberofassociatedcompaniesinthisperiod,omitempty"`                           // 326
+	NumberOfAssociatedCompaniesInThisPeriod                           *int     `json:"numberofassociatedcompaniesinthisperiod,omitempty"`                           // 326
 	FullExpensing                                                     *float64 `json:"fullexpensing,omitempty"`                                                     // 733
 	LoansAndArrangementsToParticipatorsByCloseCompanies               *float64 `json:"loansandarrangementstoparticipatorsbyclosecompanies,omitempty"`               // 95
 	EogplPayable                                                      *float64 `json:"eogplpayable,omitempty"`                                                      // 501
-	NumberOfAssociatedCompaniesInTheSecondFinancialYear               *bool    `json:"numberofassociatedcompaniesinthesecondfinancialyear,omitempty"`               // 328
+	NumberOfAssociatedCompaniesInTheSecondFinancialYear               int      `json:"numberofassociatedcompaniesinthesecondfinancialyear,omitempty"`               // 328
 	IncomeFromAPropertyBusiness                                       *float64 `json:"incomefromapropertybusiness,omitempty"`                                       // 190
 	EglPayable                                                        *float64 `json:"eglpayable,omitempty"`                                                        // 502
 	ThisReturnContainsEstimatedFigures                                *float64 `json:"thisreturncontainsestimatedfigures,omitempty"`                                // 55
-	NumberOfAssociatedCompaniesInTheFirstFinancialYear                *bool    `json:"numberofassociatedcompaniesinthefirstfinancialyear,omitempty"`                // 327
+	NumberOfAssociatedCompaniesInTheFirstFinancialYear                int      `json:"numberofassociatedcompaniesinthefirstfinancialyear,omitempty"`                // 327
 	WillFollow                                                        *float64 `json:"willfollow,omitempty"`                                                        // 910
 	Insurance                                                         *float64 `json:"insurance,omitempty"`                                                         // 110
 	CompensatingAdjustmentClaimed                                     *float64 `json:"compensatingadjustmentclaimed,omitempty"`                                     // 70

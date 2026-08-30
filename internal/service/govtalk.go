@@ -156,6 +156,29 @@ type IRheader struct {
 	} `xml:"IRmark"`
 	Sender string `xml:"Sender"`
 }
+
+type FinancialYear struct {
+	Year    string               `xml:"Year"`
+	Details FinancialYearDetails `xml:"Details"`
+}
+
+type FinancialYearDetails struct {
+	Profit  HMRCDecimal `xml:"Profit"`
+	TaxRate HMRCDecimal `xml:"TaxRate"`
+	Tax     HMRCDecimal `xml:"Tax"`
+}
+
+type AssociatedCompanies struct {
+	ThisPeriod                        *int                               `xml:"ThisPeriod,omitempty"`
+	AssociatedCompaniesFinancialYears *AssociatedCompaniesFinancialYears `xml:"AssociatedCompaniesFinancialYears,omitempty"`
+	StartingOrSmallCompaniesRate      string                             `xml:"StartingOrSmallCompaniesRate,omitempty"`
+}
+
+type AssociatedCompaniesFinancialYears struct {
+	FirstYear  int `xml:"FirstYear"`
+	SecondYear int `xml:"SecondYear"`
+}
+
 type TaxReturn struct {
 	ReturnType string `xml:"ReturnType,attr"`
 
@@ -199,18 +222,14 @@ type TaxReturn struct {
 		} `xml:"ChargesAndReliefs"`
 		ChargeableProfits        HMRCDecimal `xml:"ChargeableProfits"`
 		CorporationTaxChargeable struct {
-			FinancialYearOne struct {
-				Year    string `xml:"Year"`
-				Details struct {
-					Profit  HMRCDecimal `xml:"Profit"`
-					TaxRate HMRCDecimal `xml:"TaxRate"`
-					Tax     HMRCDecimal `xml:"Tax"`
-				} `xml:"Details"`
-			} `xml:"FinancialYearOne"`
+			AssociatedCompanies *AssociatedCompanies `xml:"AssociatedCompanies,omitempty"`
+			FinancialYearOne    FinancialYear        `xml:"FinancialYearOne"`
+			FinancialYearTwo    *FinancialYear       `xml:"FinancialYearTwo,omitempty"`
 		} `xml:"CorporationTaxChargeable"`
-		CorporationTax              HMRCDecimal `xml:"CorporationTax"`
-		NetCorporationTaxChargeable HMRCDecimal `xml:"NetCorporationTaxChargeable"`
-		TaxReliefsAndDeductions     struct {
+		CorporationTax                   HMRCDecimal `xml:"CorporationTax"`
+		MarginalReliefForRingFenceTrades HMRCDecimal `xml:"MarginalReliefForRingFenceTrades"`
+		NetCorporationTaxChargeable      HMRCDecimal `xml:"NetCorporationTaxChargeable"`
+		TaxReliefsAndDeductions          struct {
 			TotalReliefsAndDeductions HMRCDecimal `xml:"TotalReliefsAndDeductions"`
 		} `xml:"TaxReliefsAndDeductions"`
 	} `xml:"CompanyTaxCalculation"`
@@ -278,6 +297,9 @@ func BuildSandboxGovTalkMessage(payload models.CT600Request, ctData *models.CT60
 
 	msg.Header.MessageDetails.GatewayTest = 1
 	if cfg != nil {
+		if msg.Header.SenderDetails.IDAuthentication == nil {
+			msg.Header.SenderDetails.IDAuthentication = &IDAuthentication{}
+		}
 		msg.Header.SenderDetails.IDAuthentication.SenderID = cfg.GatewayUserID
 		msg.Header.SenderDetails.IDAuthentication.Authentication = &GovTalkAuthentication{
 			Method: "clear",
@@ -307,6 +329,9 @@ func BuildRoutedGovTalkMessage(payload models.CT600Request, ctData *models.CT600
 	}
 
 	if payload.Credentials.GovernmentGatewayID != "" {
+		if msg.Header.SenderDetails.IDAuthentication == nil {
+			msg.Header.SenderDetails.IDAuthentication = &IDAuthentication{}
+		}
 		msg.Header.SenderDetails.IDAuthentication.SenderID = payload.Credentials.GovernmentGatewayID
 		if payload.Credentials.GovernmentGatewayPassword != "" {
 			msg.Header.SenderDetails.IDAuthentication.Authentication = &GovTalkAuthentication{
@@ -342,9 +367,7 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 				Function:       "submit",
 				Transformation: "XML",
 			},
-			SenderDetails: &SenderDetails{
-				IDAuthentication: &IDAuthentication{},
-			},
+			SenderDetails: &SenderDetails{},
 		},
 		GovTalkDetails: &GovTalkDetails{
 			Keys: &GovTalkKeys{},
@@ -422,7 +445,7 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 		msg.Body.IRenvelope.TaxReturn.CompanyInformation.PeriodCovered.To = payload.Period.End
 	}
 
-	// ReturnInfoSummary – default to no accounts/computations unless iXBRL provided
+	// ReturnInfoSummary
 	if computation != "" {
 		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Computations.ThisPeriodComputations = "yes"
 	} else {
@@ -435,13 +458,7 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Accounts.NoAccountsReason = "Not within charge to CT"
 	}
 
-	// Financials → Turnover, CompanyTaxCalculation.
-	//
-	// Profits are derived exactly as in the rendered iXBRL computations
-	// (models.TotalProfitsChargeable), and the tax figures come from
-	// CalculateCT600Tax's financial-year apportionment — never a flat rate —
-	// so the structured XML always agrees with the attached document.
-	// 5. Financials & Calculations
+	// Financials & Calculations
 	turnover := extractTurnover(payload)
 	msg.Body.IRenvelope.TaxReturn.Turnover.Total = HMRCDecimal(turnover)
 
@@ -456,21 +473,47 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 	figures := resolveTaxFigures(payload, ctData, profits)
 
 	if figures.fy1Year != "" {
-		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Year = figures.fy1Year
-		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Details.Profit = HMRCDecimal(figures.fy1Profit)
-		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Details.TaxRate = HMRCDecimal(figures.fy1Rate * 100)
-		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Details.Tax = HMRCDecimal(figures.fy1Tax)
+		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne = FinancialYear{
+			Year: figures.fy1Year,
+			Details: FinancialYearDetails{
+				Profit:  HMRCDecimal(figures.fy1Profit),
+				TaxRate: HMRCDecimal(figures.fy1Rate * 100),
+				Tax:     HMRCDecimal(figures.fy1Tax),
+			},
+		}
 	}
+	if figures.fy2Year != "" {
+		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearTwo = &FinancialYear{
+			Year: figures.fy2Year,
+			Details: FinancialYearDetails{
+				Profit:  HMRCDecimal(figures.fy2Profit),
+				TaxRate: HMRCDecimal(figures.fy2Rate * 100),
+				Tax:     HMRCDecimal(figures.fy2Tax),
+			},
+		}
+	}
+
 	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTax = HMRCDecimal(figures.corporationTax)
 	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.NetCorporationTaxChargeable = HMRCDecimal(figures.taxChargeable)
+	if figures.marginalRateRelief > 0 {
+		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.AssociatedCompanies = &AssociatedCompanies{
+			StartingOrSmallCompaniesRate: "yes",
+			ThisPeriod:                   payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInThisPeriod,
+			AssociatedCompaniesFinancialYears: &AssociatedCompaniesFinancialYears{
+				FirstYear:  payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheFirstFinancialYear,
+				SecondYear: payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheSecondFinancialYear,
+			},
+		}
 
+		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.MarginalReliefForRingFenceTrades = HMRCDecimal(figures.marginalRateRelief)
+	}
 	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.TaxReliefsAndDeductions.TotalReliefsAndDeductions = HMRCDecimal(figures.totalReliefsAndDeductions)
 
 	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.NetCorporationTaxLiability = HMRCDecimal(figures.netLiability)
 	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxChargeable = HMRCDecimal(figures.taxChargeable)
 	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxPayable = HMRCDecimal(figures.selfAssessment)
 
-	// Declaration: signed by the declarant, not the repayment nominee.
+	// Declaration
 	msg.Body.IRenvelope.TaxReturn.Declaration.AcceptDeclaration = "yes"
 	if payload.Declarant != nil && payload.Declarant.Name != "" {
 		msg.Body.IRenvelope.TaxReturn.Declaration.Name = payload.Declarant.Name
@@ -485,11 +528,16 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 	// Attached files (iXBRL)
 	if computation != "" || accounts != "" {
 		msg.Body.IRenvelope.TaxReturn.AttachedFiles = &AttachedFiles{}
-		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts = &XBRLInstance{}
-		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts.Instance.InlineXBRLDocument.Content = accounts
-		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Computation = &XBRLInstance{}
-		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Computation.Instance.InlineXBRLDocument.Content = computation
 
+		if accounts != "" {
+			msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts = &XBRLInstance{}
+			msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts.Instance.InlineXBRLDocument.Content = accounts
+		}
+
+		if computation != "" {
+			msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Computation = &XBRLInstance{}
+			msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Computation.Instance.InlineXBRLDocument.Content = computation
+		}
 	}
 
 	return msg
@@ -551,11 +599,16 @@ type taxFigures struct {
 	fy1Profit                 float64
 	fy1Rate                   float64
 	fy1Tax                    float64
+	fy2Year                   string
+	fy2Profit                 float64
+	fy2Rate                   float64
+	fy2Tax                    float64
 	corporationTax            float64
 	taxChargeable             float64
 	netLiability              float64
 	selfAssessment            float64
 	totalReliefsAndDeductions float64
+	marginalRateRelief        float64
 }
 
 // resolveTaxFigures returns the apportioned tax figures for a return.
@@ -584,6 +637,13 @@ func resolveTaxFigures(payload models.CT600Request, ctData *models.CT600Data, pr
 		f.fy1Profit = ptrVal(ctData.TaxCalculation.FY1Profit1)
 		f.fy1Rate = ptrVal(ctData.TaxCalculation.FY1RateOfTax1)
 		f.fy1Tax = ptrVal(ctData.TaxCalculation.FY1Tax1)
+
+		if y := ctData.TaxCalculation.FY2; y != nil {
+			f.fy2Year = strconv.Itoa(*y)
+		}
+		f.fy2Profit = ptrVal(ctData.TaxCalculation.FY2Profit1)
+		f.fy2Rate = ptrVal(ctData.TaxCalculation.FY2RateOfTax1)
+		f.fy2Tax = ptrVal(ctData.TaxCalculation.FY2Tax1)
 	}
 	if ctData.ExtraFields != nil {
 		f.corporationTax = ptrVal(ctData.ExtraFields.CorporationTax)
@@ -592,6 +652,7 @@ func resolveTaxFigures(payload models.CT600Request, ctData *models.CT600Data, pr
 		f.selfAssessment = ptrVal(ctData.ExtraFields.SelfAssessmentOfTaxPayable)
 		f.totalReliefsAndDeductions = ptrVal(ctData.ExtraFields.TotalReliefsAndDeductionInTermsOfTax)
 	}
+	f.marginalRateRelief = ptrVal(ctData.TaxCalculation.MarginalReliefForRingFenceTrades)
 	return f
 }
 
