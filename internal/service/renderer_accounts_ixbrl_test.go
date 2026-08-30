@@ -33,9 +33,9 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		}
 	}
 
-	html, err := r.GenerateAccountsHTML(&view)
+	html, err := r.GenerateAllHtml(&view)
 	if err != nil {
-		t.Fatalf("GenerateAccountsHTML: %v", err)
+		t.Fatalf("GenerateAllHTML: %v", err)
 	}
 
 	// ── Export Expected Facts for Arelle Validation ──────────────────────────

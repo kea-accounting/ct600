@@ -21,26 +21,104 @@ func NewRenderer(dir string) *Renderer {
 	return &Renderer{TemplatesDir: dir}
 }
 
-// GenerateAccountsHTML renders the combined accounts/computations/CT600 HTML
-// template using the supplied AccountsView and returns the rendered string.
-func (r *Renderer) GenerateAccountsHTML(view *models.AccountsView) (string, error) {
-	tmplPath := filepath.Join(r.TemplatesDir, "accounts.html")
+func (r *Renderer) GenerateAllHtml(view *models.AccountsView) (string, error) {
+	tmplFiles := []string{
+		filepath.Join(r.TemplatesDir, "all.html"),
+		filepath.Join(r.TemplatesDir, "css_section.html"),
+		filepath.Join(r.TemplatesDir, "accounts_section.html"),
+		filepath.Join(r.TemplatesDir, "computations_section.html"),
+		filepath.Join(r.TemplatesDir, "ct600_section.html"),
+	}
 
-	t, err := template.New("accounts.html").Funcs(accountsFuncMap()).ParseFiles(tmplPath)
+	t, err := template.New("all.html").Funcs(accountsFuncMap()).ParseFiles(tmplFiles...)
 	if err != nil {
 		return "", fmt.Errorf("accounts template parse: %w", err)
 	}
 
-	// Ensure all CT600 sub-struct pointers are non-nil so that the template
-	// can safely access nested fields without nil-pointer panics.
 	if view.CT600 == nil {
 		view.CT600 = &models.CT600Data{}
 	}
 	view.CT600.Normalize()
 
 	var buf bytes.Buffer
-	if err := t.Execute(&buf, view); err != nil {
+	if err := t.ExecuteTemplate(&buf, "all.html", view); err != nil {
 		return "", fmt.Errorf("accounts template execute: %w", err)
+	}
+
+	return buf.String(), nil
+}
+
+func (r *Renderer) GenerateAccountsHtml(view *models.AccountsView) (string, error) {
+	tmplFiles := []string{
+		filepath.Join(r.TemplatesDir, "accounts.html"),
+		filepath.Join(r.TemplatesDir, "css_section.html"),
+		filepath.Join(r.TemplatesDir, "accounts_section.html"),
+	}
+
+	t, err := template.New("accounts.html").Funcs(accountsFuncMap()).ParseFiles(tmplFiles...)
+	if err != nil {
+		return "", fmt.Errorf("accounts template parse: %w", err)
+	}
+
+	if view.CT600 == nil {
+		view.CT600 = &models.CT600Data{}
+	}
+	view.CT600.Normalize()
+
+	var buf bytes.Buffer
+	if err := t.ExecuteTemplate(&buf, "accounts.html", view); err != nil {
+		return "", fmt.Errorf("accounts template execute: %w", err)
+	}
+
+	return buf.String(), nil
+}
+
+func (r *Renderer) GenerateComputationsHtml(view *models.AccountsView) (string, error) {
+	tmplFiles := []string{
+		filepath.Join(r.TemplatesDir, "computations.html"),
+		filepath.Join(r.TemplatesDir, "css_section.html"),
+		filepath.Join(r.TemplatesDir, "computations_section.html"),
+		filepath.Join(r.TemplatesDir, "ct600_section.html"),
+	}
+
+	t, err := template.New("computations.html").Funcs(accountsFuncMap()).ParseFiles(tmplFiles...)
+	if err != nil {
+		return "", fmt.Errorf("computations template parse: %w", err)
+	}
+
+	if view.CT600 == nil {
+		view.CT600 = &models.CT600Data{}
+	}
+	view.CT600.Normalize()
+
+	var buf bytes.Buffer
+	if err := t.ExecuteTemplate(&buf, "computations.html", view); err != nil {
+		return "", fmt.Errorf("computations template execute: %w", err)
+	}
+
+	return buf.String(), nil
+}
+
+func (r *Renderer) GenerateCT600Html(view *models.AccountsView) (string, error) {
+	tmplFiles := []string{
+		filepath.Join(r.TemplatesDir, "ct600.html"),
+		filepath.Join(r.TemplatesDir, "css_section.html"),
+		filepath.Join(r.TemplatesDir, "ct600_section.html"),
+	}
+
+	t, err := template.New("ct600.html").Funcs(accountsFuncMap()).ParseFiles(tmplFiles...)
+	if err != nil {
+		return "", fmt.Errorf("ct600 template parse: %w", err)
+	}
+
+	if view.CT600 == nil {
+		view.CT600 = &models.CT600Data{}
+	}
+	view.CT600.Normalize()
+
+	var buf bytes.Buffer
+	if err := t.ExecuteTemplate(&buf, "ct600.html", view); err != nil {
+		return "", fmt.Errorf("ct600 template execute: %w", err)
 	}
 
 	return buf.String(), nil

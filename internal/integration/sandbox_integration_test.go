@@ -150,9 +150,14 @@ func TestSandboxSubmission(t *testing.T) {
 	}
 
 	renderer := service.NewRenderer("../../templates")
-	accountsHTML, err := renderer.GenerateAccountsHTML(&view)
+	accountsHTML, err := renderer.GenerateAccountsHtml(&view)
 	if err != nil {
-		t.Fatalf("GenerateAccountsHTML: %v", err)
+		t.Fatalf("GenerateAllHtml: %v", err)
+	}
+
+	computationsHtml, err := renderer.GenerateComputationsHtml(&view)
+	if err != nil {
+		t.Fatalf("GenerateAllHtml: %v", err)
 	}
 
 	payload := models.CT600Request{
@@ -175,7 +180,7 @@ func TestSandboxSubmission(t *testing.T) {
 		ProductVersion:  productVersion,
 	}
 
-	xmlPayload, err := service.BuildSandboxGovTalkMessage(payload, ct600Data, accountsHTML, cfg)
+	xmlPayload, err := service.BuildSandboxGovTalkMessage(payload, ct600Data, computationsHtml, accountsHTML, cfg)
 	if err != nil {
 		t.Fatalf("BuildSandboxGovTalkMessage: %v", err)
 	}

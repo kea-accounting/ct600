@@ -482,7 +482,7 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		html, err := api.Renderer.GenerateAccountsHTML(&view)
+		html, err := api.Renderer.GenerateAllHtml(&view)
 		if err != nil {
 			writeJSON(w, http.StatusInternalServerError, models.ApiResponse{
 				Success: false,

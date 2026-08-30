@@ -1,0 +1,60 @@
+<html
+    xmlns="http://www.w3.org/1999/xhtml"
+    xmlns:ct-comp="http://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01"
+    xmlns:ct-CT="http://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01"
+    xmlns:fn="http://www.w3.org/2005/xpath-functions"
+    xmlns:hmrc="http://hmrc.gov.uk/"
+    xmlns:ix="http://www.xbrl.org/2008/inlineXBRL"
+    xmlns:ixt="http://www.xbrl.org/inlineXBRL/transformation/2010-04-20"
+    xmlns:ixt2="http://www.xbrl.org/inlineXBRL/transformation/2011-07-31"
+    xmlns:link="http://www.xbrl.org/2003/linkbase"
+    xmlns:uk-bus="http://xbrl.frc.org.uk/cd/2024-01-01/business"
+    xmlns:uk-direp="http://xbrl.frc.org.uk/reports/2024-01-01/direp"
+    xmlns:direp="http://xbrl.frc.org.uk/reports/2024-01-01/direp"
+    xmlns:uk-gaap="http://xbrl.frc.org.uk/fr/2024-01-01/core"
+    xmlns:xbrl="http://www.xbrl.org/2003/instance"
+    xmlns:xbrldi="http://xbrl.org/2006/xbrldi"
+    xmlns:xbrli="http://www.xbrl.org/2003/instance"
+    xmlns:xfa="http://www.xfa.org/schema/xfa-data/1.0/"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:countries="http://xbrl.frc.org.uk/cd/2024-01-01/countries"
+    xmlns:curr="http://xbrl.frc.org.uk/cd/2024-01-01/currencies"
+    xmlns:core="http://xbrl.frc.org.uk/fr/2024-01-01/core"
+    xmlns:dpl-core="http://xbrl.frc.org.uk/dpl/2024-01-01"
+    xmlns:uk-gaap-core="http://xbrl.frc.org.uk/fr/2024-01-01/core"
+    xmlns:xlink="http://www.w3.org/1999/xlink"
+    xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
+>
+    <head>
+        <meta content="text/html; charset=UTF-8" http-equiv="Content-Type" />
+        <title>Combined Accounts/Computations/Company Tax Return</title>
+        <meta content="IE=edge" http-equiv="X-UA-Compatible" />
+        {{template "css" .}}
+    </head>
+
+    <body class="content">
+        <p>{{if .FiledAt}}Filed successfully on {{.FiledAt}}{{end}}</p>
+        <div id="content">
+            <ul class="accounts-comps-ct">
+                <li>
+                    <a class="heading-large" href="#AccountsSection">
+                        Accounts
+                    </a>
+                </li>
+                <li>
+                    <a class="heading-large" href="#ComputationsSection">
+                        Computations
+                    </a>
+                </li>
+                <li>
+                    <a class="heading-large" href="#CT600Section">
+                        Company Tax Return
+                    </a>
+                </li>
+            </ul>
+        </div>
+        <div class="page-break-only" />
+        {{template "accounts" .}} {{template "computations" .}} {{template
+        "ct600" .}}
+    </body>
+</html>

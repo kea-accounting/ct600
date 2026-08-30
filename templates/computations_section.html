@@ -1,0 +1,1890 @@
+{{define "computations"}}
+<div class="comps-body" id="ComputationsSection">
+    <div class="wholedoc">
+        <div style="display: none">
+            <ix:header>
+                <ix:references>
+                    <link:schemaRef
+                        xlink:href="https://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01/ct-comp-2024.xsd"
+                        xlink:type="simple"
+                    />
+                    <link:schemaRef
+                        xlink:href="https://xbrl.frc.org.uk/dpl/2024-01-01/dpl-2024-01-01.xsd"
+                        xlink:type="simple"
+                    />
+                </ix:references>
+                <ix:resources
+                    xmlns="http://www.xbrl.org/2003/instance"
+                    xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
+                    xmlns:ixt="http://www.xbrl.org/inlineXbrL/transformation/2011-07-31"
+                    xmlns:xlink="http://www.w3.org/1999/xlink"
+                >
+                    <context id="PoAStart">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="ct-CT:BusinessTypeDimension"
+                                >
+                                    ct-CT:Company
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <instant> {{.Dates.PeriodStart}} </instant>
+                        </period>
+                    </context>
+                    <context id="PoAEnd">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="ct-CT:BusinessTypeDimension"
+                                >
+                                    ct-CT:Company
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <instant> {{.Dates.PeriodEnd}} </instant>
+                        </period>
+                    </context>
+                    <context id="PoA">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="ct-CT:BusinessTypeDimension"
+                                >
+                                    ct-CT:Company
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <startDate> {{.Dates.PeriodStart}} </startDate>
+                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                        </period>
+                    </context>
+                    <context id="CY_Duration">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                        </entity>
+                        <period>
+                            <startDate> {{.Dates.PeriodStart}} </startDate>
+                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                        </period>
+                    </context>
+                    <context id="CY_Comps_Instant">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:BusinessTypeDimension"
+                                >
+                                    ct-comp:Company
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <instant> {{.Dates.PeriodEnd}} </instant>
+                        </period>
+                    </context>
+                    <context id="CY_Comps_Duration">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:BusinessTypeDimension"
+                                >
+                                    ct-comp:Company
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <startDate> {{.Dates.PeriodStart}} </startDate>
+                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                        </period>
+                    </context>
+                    <context id="CY_Trade_Start_Period_Instant">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:BusinessTypeDimension"
+                                >
+                                    ct-comp:Trade
+                                </xbrldi:explicitMember>
+                                <xbrldi:typedMember
+                                    dimension="ct-comp:BusinessNameDimension"
+                                >
+                                    <ct-comp:BusinessNameDomain>
+                                        {{.CompanyName}}
+                                    </ct-comp:BusinessNameDomain>
+                                </xbrldi:typedMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:TerritoryDimension"
+                                >
+                                    ct-comp:UK
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <instant> {{.Dates.PeriodStart}} </instant>
+                        </period>
+                    </context>
+                    <context id="CY_Trade_End_Period_Instant">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:BusinessTypeDimension"
+                                >
+                                    ct-comp:Trade
+                                </xbrldi:explicitMember>
+                                <xbrldi:typedMember
+                                    dimension="ct-comp:BusinessNameDimension"
+                                >
+                                    <ct-comp:BusinessNameDomain>
+                                        {{.CompanyName}}
+                                    </ct-comp:BusinessNameDomain>
+                                </xbrldi:typedMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:TerritoryDimension"
+                                >
+                                    ct-comp:UK
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <instant> {{.Dates.PeriodEnd}} </instant>
+                        </period>
+                    </context>
+                    <context id="CY_Trade_Duration">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:BusinessTypeDimension"
+                                >
+                                    ct-comp:Trade
+                                </xbrldi:explicitMember>
+                                <xbrldi:typedMember
+                                    dimension="ct-comp:BusinessNameDimension"
+                                >
+                                    <ct-comp:BusinessNameDomain>
+                                        {{.CompanyName}}
+                                    </ct-comp:BusinessNameDomain>
+                                </xbrldi:typedMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:TerritoryDimension"
+                                >
+                                    ct-comp:UK
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <startDate> {{.Dates.PeriodStart}} </startDate>
+                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                        </period>
+                    </context>
+                    <context id="CY_ExpenseType_AdminExpenses">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="dpl-core:ExpenseTypeDimension"
+                                >
+                                    dpl-core:AdministrativeExpenses
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <startDate> {{.Dates.PeriodStart}} </startDate>
+                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                        </period>
+                    </context>
+                    <context id="CY_ExpenseType_EntityOfficers">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="uk-bus:EntityOfficersDimension"
+                                >
+                                    uk-bus:AllEntityOfficers
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <startDate> {{.Dates.PeriodStart}} </startDate>
+                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                        </period>
+                    </context>
+                    <context id="CY_DetailedAnalysis_Item40">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="dpl-core:DetailedAnalysisDimension"
+                                >
+                                    dpl-core:Item40
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <startDate> {{.Dates.PeriodStart}} </startDate>
+                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                        </period>
+                    </context>
+                    <context id="CY_ProfitLossBeforeTax_This_AP">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                        </entity>
+                        <period>
+                            <startDate> {{.Dates.PeriodStart}} </startDate>
+                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                        </period>
+                    </context>
+                    <context id="CY_PreLossReform_Start_Period_Instant">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:BusinessTypeDimension"
+                                >
+                                    ct-comp:Trade
+                                </xbrldi:explicitMember>
+                                <xbrldi:typedMember
+                                    dimension="ct-comp:BusinessNameDimension"
+                                >
+                                    <ct-comp:BusinessNameDomain>
+                                        {{.CompanyName}}
+                                    </ct-comp:BusinessNameDomain>
+                                </xbrldi:typedMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:TerritoryDimension"
+                                >
+                                    ct-comp:UK
+                                </xbrldi:explicitMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:LossReformDimension"
+                                >
+                                    ct-comp:Pre-lossReform
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <instant> {{.Dates.PeriodStart}} </instant>
+                        </period>
+                    </context>
+                    <context id="CY_PreLossReform_End_Period_Instant">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:BusinessTypeDimension"
+                                >
+                                    ct-comp:Trade
+                                </xbrldi:explicitMember>
+                                <xbrldi:typedMember
+                                    dimension="ct-comp:BusinessNameDimension"
+                                >
+                                    <ct-comp:BusinessNameDomain>
+                                        {{.CompanyName}}
+                                    </ct-comp:BusinessNameDomain>
+                                </xbrldi:typedMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:TerritoryDimension"
+                                >
+                                    ct-comp:UK
+                                </xbrldi:explicitMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:LossReformDimension"
+                                >
+                                    ct-comp:Pre-lossReform
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <instant> {{.Dates.PeriodEnd}} </instant>
+                        </period>
+                    </context>
+                    <context id="CY_PostLossReform_Start_Period_Instant">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:BusinessTypeDimension"
+                                >
+                                    ct-comp:Trade
+                                </xbrldi:explicitMember>
+                                <xbrldi:typedMember
+                                    dimension="ct-comp:BusinessNameDimension"
+                                >
+                                    <ct-comp:BusinessNameDomain>
+                                        {{.CompanyName}}
+                                    </ct-comp:BusinessNameDomain>
+                                </xbrldi:typedMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:TerritoryDimension"
+                                >
+                                    ct-comp:UK
+                                </xbrldi:explicitMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:LossReformDimension"
+                                >
+                                    ct-comp:Post-lossReform
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <instant> {{.Dates.PeriodStart}} </instant>
+                        </period>
+                    </context>
+                    <context id="CY_PostLossReform_End_Period_Instant">
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:BusinessTypeDimension"
+                                >
+                                    ct-comp:Trade
+                                </xbrldi:explicitMember>
+                                <xbrldi:typedMember
+                                    dimension="ct-comp:BusinessNameDimension"
+                                >
+                                    <ct-comp:BusinessNameDomain>
+                                        {{.CompanyName}}
+                                    </ct-comp:BusinessNameDomain>
+                                </xbrldi:typedMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:TerritoryDimension"
+                                >
+                                    ct-comp:UK
+                                </xbrldi:explicitMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:LossReformDimension"
+                                >
+                                    ct-comp:Post-lossReform
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <instant> {{.Dates.PeriodEnd}} </instant>
+                        </period>
+                    </context>
+                    <context
+                        id="AdjustmentsOtherOffPayrollWorking_AnalysisDimension_Item_1"
+                    >
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:BusinessTypeDimension"
+                                >
+                                    ct-comp:Trade
+                                </xbrldi:explicitMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:DetailedAnalysisDimension"
+                                >
+                                    ct-comp:Item1
+                                </xbrldi:explicitMember>
+                                <xbrldi:typedMember
+                                    dimension="ct-comp:BusinessNameDimension"
+                                >
+                                    <ct-comp:BusinessNameDomain>
+                                        {{.CompanyName}}
+                                    </ct-comp:BusinessNameDomain>
+                                </xbrldi:typedMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:TerritoryDimension"
+                                >
+                                    ct-comp:UK
+                                </xbrldi:explicitMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:LossReformDimension"
+                                >
+                                    ct-comp:Post-lossReform
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <startDate> {{.Dates.PeriodStart}} </startDate>
+                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                        </period>
+                    </context>
+                    <context
+                        id="AdjustmentsOtherOffPayrollWorking_AnalysisDimension_Item_2"
+                    >
+                        <entity>
+                            <identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </identifier>
+                            <segment>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:BusinessTypeDimension"
+                                >
+                                    ct-comp:Trade
+                                </xbrldi:explicitMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:DetailedAnalysisDimension"
+                                >
+                                    ct-comp:Item2
+                                </xbrldi:explicitMember>
+                                <xbrldi:typedMember
+                                    dimension="ct-comp:BusinessNameDimension"
+                                >
+                                    <ct-comp:BusinessNameDomain>
+                                        {{.CompanyName}}
+                                    </ct-comp:BusinessNameDomain>
+                                </xbrldi:typedMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:TerritoryDimension"
+                                >
+                                    ct-comp:UK
+                                </xbrldi:explicitMember>
+                                <xbrldi:explicitMember
+                                    dimension="ct-comp:LossReformDimension"
+                                >
+                                    ct-comp:Post-lossReform
+                                </xbrldi:explicitMember>
+                            </segment>
+                        </entity>
+                        <period>
+                            <startDate> {{.Dates.PeriodStart}} </startDate>
+                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                        </period>
+                    </context>
+                    <unit id="GBP-CT600">
+                        <measure> iso4217:GBP </measure>
+                    </unit>
+                    <unit id="pure-CT600">
+                        <measure> pure </measure>
+                    </unit>
+                </ix:resources>
+            </ix:header>
+        </div>
+        <div class="apportionment page-break">
+            <div class="header">
+                <h2>
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:CompanyName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                    <br />
+                    Utr:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:TaxReference"
+                    >
+                        {{.UTR}}
+                    </ix:nonNumeric>
+                    | Accounting Period:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:StartOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodStartSlash}}
+                    </ix:nonNumeric>
+                    -
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:EndOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodEndSlash}}
+                    </ix:nonNumeric>
+                    <span style="display: none">
+                        <ix:nonNumeric
+                            contextRef="CY_Comps_Duration"
+                            name="ct-comp:CompanyIsAPartnerInAFirm"
+                        >
+                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
+                        </ix:nonNumeric>
+                    </span>
+                </h2>
+            </div>
+            <h1>Computations</h1>
+            <h2>Apportionment of profits</h2>
+            <table>
+                <tr>
+                    <td colspan="2">Start date of accounts:</td>
+                    <td class="figure" colspan="2">
+                        <ix:nonNumeric
+                            contextRef="CY_Comps_Instant"
+                            format="ixt:datelonguk"
+                            name="ct-comp:PeriodOfAccountStartDate"
+                        >
+                            {{.Dates.PeriodStartLong}}
+                        </ix:nonNumeric>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">End date of accounts:</td>
+                    <td class="figure" colspan="2">
+                        <ix:nonNumeric
+                            contextRef="CY_Comps_Instant"
+                            format="ixt:datelonguk"
+                            name="ct-comp:PeriodOfAccountEndDate"
+                        >
+                            {{.Dates.PeriodEndLong}}
+                        </ix:nonNumeric>
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <div class="dpl page-break">
+            <div class="header">
+                <h2>
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:CompanyName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                    <br />
+                    Utr:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:TaxReference"
+                    >
+                        {{.UTR}}
+                    </ix:nonNumeric>
+                    | Accounting Period:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:StartOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodStartSlash}}
+                    </ix:nonNumeric>
+                    -
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:EndOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodEndSlash}}
+                    </ix:nonNumeric>
+                    <span style="display: none">
+                        <ix:nonNumeric
+                            contextRef="CY_Comps_Duration"
+                            name="ct-comp:CompanyIsAPartnerInAFirm"
+                        >
+                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
+                        </ix:nonNumeric>
+                    </span>
+                </h2>
+            </div>
+            <h2>Detailed profit and loss</h2>
+            <h3>Summary of detailed profit and loss</h3>
+            <table>
+                <tr>
+                    <th colspan="3"></th>
+                    <th class="figure">£</th>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        Gross profit or losses
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">Gross profit or losses:</td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="uk-gaap-core:GrossProfitLoss"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.GrossProfit}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        Coronavirus Job Retention Scheme income
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Total income from coronavirus (COVID-19) business
+                        support grants:
+                    </td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="uk-gaap-core:CoronavirusJobRetentionSchemeIncome"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        Other Coronavirus grants
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">Other Coronavirus grants:</td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="uk-gaap-core:OtherCoronavirusGrants"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Interest received</th>
+                    <th />
+                    <th />
+                    <th />
+                </tr>
+                <tr>
+                    <td colspan="3">Interest received:</td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_DetailedAnalysis_Item40"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="dpl-core:BankInterestSimilarIncomeReceivable"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.InterestReceived}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+            </table>
+            <h2>Trading account</h2>
+            <table>
+                <tr>
+                    <th colspan="4">Turnover</th>
+                </tr>
+                <tr>
+                    <td colspan="3">Turnover/sales:</td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="uk-gaap-core:TurnoverRevenue"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.GrossProfit}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        Cost of sales:
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">Cost of sales:</td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="uk-gaap-core:CostSales"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+            </table>
+            <table>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">Gross profit</td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="3">Gross profit:</td>
+                    <td class="strong figure">
+                        <ix:nonFraction
+                            contextRef="CY_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="uk-gaap-core:GrossProfitLoss"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.GrossProfit}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <div class="expenses page-break">
+            <div class="header" style="padding: 0">
+                <h2 style="margin: 5px 0">
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:CompanyName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                    <br />
+                    Utr:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:TaxReference"
+                    >
+                        {{.UTR}}
+                    </ix:nonNumeric>
+                    | Accounting Period:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:StartOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodStartSlash}}
+                    </ix:nonNumeric>
+                    -
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:EndOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodEndSlash}}
+                    </ix:nonNumeric>
+                    <span style="display: none">
+                        <ix:nonNumeric
+                            contextRef="CY_Comps_Duration"
+                            name="ct-comp:CompanyIsAPartnerInAFirm"
+                        >
+                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
+                        </ix:nonNumeric>
+                    </span>
+                </h2>
+            </div>
+            <table>
+                <tr>
+                    <th colspan="3">
+                        <h2 style="margin: 0 0 0 -5px; padding: 0">Expenses</h2>
+                    </th>
+                    <th class="figure">£</th>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        Directors', employees and subcontractor costs
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">Directors' pension:</td>
+                    <td class="figure" colspan="2">
+                        <ix:nonFraction
+                            contextRef="CY_ExpenseType_AdminExpenses"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="uk-direp:CompanyContributionsToMoneyPurchasePlansDirectors"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.DirectorsPension}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">Directors' remuneration:</td>
+                    <td class="figure" colspan="2">
+                        <ix:nonFraction
+                            contextRef="CY_ExpenseType_AdminExpenses"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="uk-direp:SalariesFeesDirectors"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.DirectorsRemuneration}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        Property costs
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        General administrative expenses
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">
+                        Bank, credit card and other financial charges:
+                    </td>
+                    <td class="figure" colspan="2">
+                        <ix:nonFraction
+                            contextRef="CY_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="dpl-core:BankCharges"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.BankCharges}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">Insurance:</td>
+                    <td class="figure" colspan="2">
+                        <ix:nonFraction
+                            contextRef="CY_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="uk-gaap-core:InsuranceCosts"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.Insurance}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">Travel and subsistence:</td>
+                    <td class="figure" colspan="2">
+                        <ix:nonFraction
+                            contextRef="CY_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="dpl-core:TravelSubsistenceCosts"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.TravelSubsistence}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">Administration and office expenses:</td>
+                    <td class="figure" colspan="2">
+                        <ix:nonFraction
+                            contextRef="CY_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="dpl-core:OtherOperationalAdministrationCosts"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.AdminExpenses}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">
+                        Sundry expenses (use only for small miscellaneous
+                        expenses):
+                    </td>
+                    <td class="figure" colspan="2">
+                        <ix:nonFraction
+                            contextRef="CY_ExpenseType_AdminExpenses"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="dpl-core:OtherCosts"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.SundryExpenses}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        Total expenses
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3" scope="row">Total expenses:</td>
+                    <td class="figure">{{commaNum .Comp.TotalExpenses}}</td>
+                </tr>
+            </table>
+        </div>
+        <div class="coronavirus page-break">
+            <div class="header" style="padding: 0">
+                <h2 style="margin: 5px 0">
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:CompanyName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                    <br />
+                    Utr:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:TaxReference"
+                    >
+                        {{.UTR}}
+                    </ix:nonNumeric>
+                    | Accounting Period:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:StartOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodStartSlash}}
+                    </ix:nonNumeric>
+                    -
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:EndOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodEndSlash}}
+                    </ix:nonNumeric>
+                    <span style="display: none">
+                        <ix:nonNumeric
+                            contextRef="CY_Comps_Duration"
+                            name="ct-comp:CompanyIsAPartnerInAFirm"
+                        >
+                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
+                        </ix:nonNumeric>
+                    </span>
+                </h2>
+            </div>
+            <table>
+                <tr>
+                    <th colspan="3">
+                        <h2 style="margin: 0 0 0 -5px; padding: 0">
+                            Coronavirus (COVID-19) business support grants
+                        </h2>
+                    </th>
+                    <th class="figure">£</th>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        Coronavirus Job Retention Scheme (CJRS) and Eat Out to
+                        Help Out scheme (EOTHO)
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">CJRS Received:</td>
+                    <td class="figure" colspan="2">0</td>
+                </tr>
+                <tr>
+                    <td colspan="2">CJRS Entitlement:</td>
+                    <td class="figure" colspan="2">0</td>
+                </tr>
+                <tr>
+                    <td colspan="2">
+                        CJRS overpayments already assessed or voluntary
+                        disclosed:
+                    </td>
+                    <td class="figure" colspan="2">0</td>
+                </tr>
+                <tr>
+                    <td colspan="2">
+                        Coronavirus support schemes overpayment now due:
+                    </td>
+                    <td class="figure" colspan="2">0</td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        Other coronavirus grants
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">
+                        Amount received from other coronavirus grants:
+                    </td>
+                    <td class="figure" colspan="2">0</td>
+                </tr>
+            </table>
+        </div>
+        <div class="businessCarPurchases page-break">
+            <div class="header">
+                <h2>
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:CompanyName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                    <br />
+                    Utr:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:TaxReference"
+                    >
+                        {{.UTR}}
+                    </ix:nonNumeric>
+                    | Accounting Period:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:StartOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodStartSlash}}
+                    </ix:nonNumeric>
+                    -
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:EndOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodEndSlash}}
+                    </ix:nonNumeric>
+                    <span style="display: none">
+                        <ix:nonNumeric
+                            contextRef="CY_Comps_Duration"
+                            name="ct-comp:CompanyIsAPartnerInAFirm"
+                        >
+                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
+                        </ix:nonNumeric>
+                    </span>
+                </h2>
+            </div>
+            <h2>Car purchases</h2>
+        </div>
+        <div class="machineryAndPlant page-break">
+            <div class="header">
+                <h2>
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:CompanyName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                    <br />
+                    Utr:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:TaxReference"
+                    >
+                        {{.UTR}}
+                    </ix:nonNumeric>
+                    | Accounting Period:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:StartOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodStartSlash}}
+                    </ix:nonNumeric>
+                    -
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:EndOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodEndSlash}}
+                    </ix:nonNumeric>
+                    <span style="display: none">
+                        <ix:nonNumeric
+                            contextRef="CY_Comps_Duration"
+                            name="ct-comp:CompanyIsAPartnerInAFirm"
+                        >
+                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
+                        </ix:nonNumeric>
+                    </span>
+                </h2>
+            </div>
+            <h2>Machinery and plant</h2>
+            <table>
+                <tr>
+                    <th colspan="3"></th>
+                    <th class="figure">£</th>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        First Year Allowance (FYA)
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">Cars qualifying for FYA:</td>
+                    <td class="figure">0</td>
+                </tr>
+                <tr>
+                    <td colspan="3">FYA expenditure - other than cars:</td>
+                    <td class="figure"></td>
+                </tr>
+                <tr>
+                    <td colspan="3">Total expenditure qualifying for FYA:</td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:MainPoolTotalExpenditureQualifyingForFYA"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">FYA claimed:</td>
+                    <td class="figure" colspan="2">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:MainPoolTotalFirstYearAllowances"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        Annual Investment Allowance (AIA)
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">Expenditure qualifying for AIA:</td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:MainPoolExpenditureQualifyingForAnnualInvestmentAllowance"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">AIA claimed:</td>
+                    <td class="figure" colspan="2">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:MainPoolAnnualInvestmentAllowance"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">Main pool</td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Written down value of the main rate pool brought
+                        forward:
+                    </td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Start_Period_Instant"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:MainPoolWrittenDownValue"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Cars qualifying for writing down allowance at main rate:
+                    </td>
+                    <td class="figure">0</td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Expenditure qualifying for writing down allowance from
+                        main pool - not including cars:
+                    </td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:MainPoolExpenditureQualifyingForWritingDownAllowance"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">FYA not claimed:</td>
+                    <td class="figure">0</td>
+                </tr>
+                <tr>
+                    <td colspan="3">AIA not claimed:</td>
+                    <td class="figure">0</td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Total expenditure qualifying for main rate:
+                    </td>
+                    <td class="figure">0</td>
+                </tr>
+                <tr>
+                    <td colspan="3">Proceeds from disposals from main pool:</td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:MainPoolTotalDisposalReceipts"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">
+                        Writing down allowance claimed from main pool:
+                    </td>
+                    <td class="figure" colspan="2">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:MainPoolWritingDownAllowances"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Main pool written down value carried forward:
+                    </td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_End_Period_Instant"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:MainPoolWrittenDownValue"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        Special rate pool
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Written down value of the special rate pool brought
+                        forward:
+                    </td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Start_Period_Instant"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:SpecialRatePoolWrittenDownValue"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Cars qualifying for writing down allowance at special
+                        rate:
+                    </td>
+                    <td class="figure">0</td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Total expenditure qualifying for special rate:
+                    </td>
+                    <td class="figure">0</td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Proceeds from disposals from special rate pool:
+                    </td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:SpecialRatePoolTotalDisposalReceipts"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Writing down allowance claimed for cars that qualify for
+                        special rate pool:
+                    </td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:SpecialRatePoolTotalAllowances"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Special rate pool written down value carried forward:
+                    </td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_End_Period_Instant"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:SpecialRatePoolWrittenDownValue"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <div class="structureAndBuildingAllowance page-break">
+            <div class="header">
+                <h2>
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:CompanyName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                    <br />
+                    Utr:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:TaxReference"
+                    >
+                        {{.UTR}}
+                    </ix:nonNumeric>
+                    | Accounting Period:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:StartOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodStartSlash}}
+                    </ix:nonNumeric>
+                    -
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:EndOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodEndSlash}}
+                    </ix:nonNumeric>
+                    <span style="display: none">
+                        <ix:nonNumeric
+                            contextRef="CY_Comps_Duration"
+                            name="ct-comp:CompanyIsAPartnerInAFirm"
+                        >
+                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
+                        </ix:nonNumeric>
+                    </span>
+                </h2>
+            </div>
+            <h2>Structures and buildings Allowance</h2>
+        </div>
+        <div class="summary-totals page-break">
+            <div class="header">
+                <h2>
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:CompanyName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                    <br />
+                    Utr:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:TaxReference"
+                    >
+                        {{.UTR}}
+                    </ix:nonNumeric>
+                    | Accounting Period:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:StartOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodStartSlash}}
+                    </ix:nonNumeric>
+                    -
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:EndOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodEndSlash}}
+                    </ix:nonNumeric>
+                    <span style="display: none">
+                        <ix:nonNumeric
+                            contextRef="CY_Comps_Duration"
+                            name="ct-comp:CompanyIsAPartnerInAFirm"
+                        >
+                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
+                        </ix:nonNumeric>
+                    </span>
+                </h2>
+            </div>
+            <h2>Summary totals</h2>
+            <table>
+                <tr>
+                    <th colspan="3"></th>
+                    <th class="figure">£</th>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        Capital allowances
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        Net allowances
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="3" scope="row">
+                        Trade net allowances:
+                    </td>
+                    <td class="strong figure">0</td>
+                </tr>
+            </table>
+        </div>
+        <div class="adjustments page-break">
+            <div class="header">
+                <h2>
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:CompanyName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                    <br />
+                    Utr:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:TaxReference"
+                    >
+                        {{.UTR}}
+                    </ix:nonNumeric>
+                    | Accounting Period:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:StartOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodStartSlash}}
+                    </ix:nonNumeric>
+                    -
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:EndOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodEndSlash}}
+                    </ix:nonNumeric>
+                    <span style="display: none">
+                        <ix:nonNumeric
+                            contextRef="CY_Comps_Duration"
+                            name="ct-comp:CompanyIsAPartnerInAFirm"
+                        >
+                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
+                        </ix:nonNumeric>
+                    </span>
+                </h2>
+            </div>
+            <h2>Adjustments</h2>
+            <table>
+                <tr>
+                    <th colspan="3"></th>
+                    <th class="figure">£</th>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="3" scope="row">
+                        Profit before tax:
+                    </td>
+                    <td class="figure strong">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:ProfitLossPerAccounts"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.ProfitBeforeTax}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">Additions</td>
+                </tr>
+                <tr>
+                    <td colspan="2">Net loss on sale of fixed assets:</td>
+                    <td class="figure" colspan="2">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:AdjustmentsLossOrProfitOnSale"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.LossOnSaleOfFixedAssets}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">Deductions</td>
+                </tr>
+                <tr>
+                    <td colspan="2">Non-trade interest received:</td>
+                    <td class="figure" colspan="2">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:AdjustmentsNon-tradingLoanRelationshipCreditsPerAccounts"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.NonTradeInterestReceived}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">Net capital allowances:</td>
+                    <td class="figure" colspan="2">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:CapitalAllowancesBalancingCharges"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.NetCapitalAllowances}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4">Adjusted profit/loss</td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="3">
+                        Adjusted trading profit for the period:
+                    </td>
+                    <td class="figure strong">
+                        <ix:nonFraction
+                            contextRef="CY_Trade_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:AdjustedProfitForThePeriod"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.AdjustedTradingProfit}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <div class="losses page-break">
+            <div class="header">
+                <h2>
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:CompanyName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                    <br />
+                    Utr:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:TaxReference"
+                    >
+                        {{.UTR}}
+                    </ix:nonNumeric>
+                    | Accounting Period:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:StartOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodStartSlash}}
+                    </ix:nonNumeric>
+                    -
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:EndOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodEndSlash}}
+                    </ix:nonNumeric>
+                    <span style="display: none">
+                        <ix:nonNumeric
+                            contextRef="CY_Comps_Duration"
+                            name="ct-comp:CompanyIsAPartnerInAFirm"
+                        >
+                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
+                        </ix:nonNumeric>
+                    </span>
+                </h2>
+            </div>
+            <h2>Summary</h2>
+            <table>
+                <tr>
+                    <th colspan="3"></th>
+                    <th class="figure">£</th>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="4" scope="row">
+                        Qualifying Expenditure
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Qualifying expenditure on machinery and plant on other
+                        assets:
+                    </td>
+                    <td class="figure">0</td>
+                </tr>
+            </table>
+        </div>
+        <div class="figuresTransferred page-break" id="figures_transferred">
+            <div class="header">
+                <h2>
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:CompanyName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                    <br />
+                    Utr:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        name="ct-comp:TaxReference"
+                    >
+                        {{.UTR}}
+                    </ix:nonNumeric>
+                    | Accounting Period:
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:StartOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodStartSlash}}
+                    </ix:nonNumeric>
+                    -
+                    <ix:nonNumeric
+                        contextRef="CY_Comps_Instant"
+                        format="ixt2:datedaymonthyear"
+                        name="ct-comp:EndOfPeriodCoveredByReturn"
+                    >
+                        {{.Dates.PeriodEndSlash}}
+                    </ix:nonNumeric>
+                    <span style="display: none">
+                        <ix:nonNumeric
+                            contextRef="CY_Comps_Duration"
+                            name="ct-comp:CompanyIsAPartnerInAFirm"
+                        >
+                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
+                        </ix:nonNumeric>
+                    </span>
+                </h2>
+            </div>
+            <h2>Summary: figures transferred to CT600</h2>
+            <table>
+                <tr>
+                    <th colspan="3" />
+                    <th class="figure">£</th>
+                </tr>
+                <tr>
+                    <td colspan="3">Trading and professional profits:</td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Comps_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:AdjustedTradingProfitOfThisPeriod"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.AdjustedTradingProfit}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">Net trading and professional profits:</td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Comps_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:NetTradingProfits"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.NetTradingProfits}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Profits and gains from non-trading loan relationships:
+                    </td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Comps_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:ProfitsAndGainsFromNon-tradingLoanRelationships"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.ProfitsFromNonTradingLoan}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">Income from a property business:</td>
+                    <td class="figure">0</td>
+                </tr>
+                <tr>
+                    <td colspan="3">
+                        Profits before other deductions and reliefs:
+                    </td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Comps_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:ProfitsBeforeOtherDeductionsAndReliefs"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.ProfitsBeforeOtherDeductions}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">Qualifying donations:</td>
+                    <td class="figure">
+                        <ix:nonFraction
+                            contextRef="CY_Comps_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:QualifyingDonations"
+                            unitRef="GBP"
+                        >
+                            0
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="strong" colspan="3">
+                        Total Profits chargeable to Corporation Tax:
+                    </td>
+                    <td class="figure strong">
+                        <ix:nonFraction
+                            contextRef="CY_Comps_Duration"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="ct-comp:TotalProfitsChargeableToCorporationTax"
+                            unitRef="GBP"
+                        >
+                            {{commaNum .Comp.TotalProfitsChargeable}}
+                        </ix:nonFraction>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="3">Trading losses:</td>
+                    <td class="figure">0</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</div>
+{{end}}

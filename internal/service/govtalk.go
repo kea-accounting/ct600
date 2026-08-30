@@ -267,14 +267,14 @@ func ParseGovTalkMessage(data []byte) (*GovTalkMessage, error) {
 }
 
 // BuildGovTalkMessage builds a GovTalk XML envelope for live HMRC submissions.
-func BuildGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, ixbrl string) ([]byte, error) {
-	msg := buildBaseGovTalkMessage(payload, ctData, ixbrl)
+func BuildGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, computation string, accounts string) ([]byte, error) {
+	msg := buildBaseGovTalkMessage(payload, ctData, computation, accounts)
 	return encodeWithIRmark(msg)
 }
 
 // BuildSandboxGovTalkMessage builds a GovTalk XML envelope for the HMRC External Test Service (ETS).
-func BuildSandboxGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, ixbrl string, cfg *SandboxConfig) ([]byte, error) {
-	msg := buildBaseGovTalkMessage(payload, ctData, ixbrl)
+func BuildSandboxGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, computation string, accounts string, cfg *SandboxConfig) ([]byte, error) {
+	msg := buildBaseGovTalkMessage(payload, ctData, computation, accounts)
 
 	msg.Header.MessageDetails.GatewayTest = 1
 	if cfg != nil {
@@ -299,8 +299,8 @@ func BuildSandboxGovTalkMessage(payload models.CT600Request, ctData *models.CT60
 }
 
 // BuildRoutedGovTalkMessage builds a CT600 GovTalk envelope routed by the per-filing environment.
-func BuildRoutedGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, ixbrl string, environment string) ([]byte, error) {
-	msg := buildBaseGovTalkMessage(payload, ctData, ixbrl)
+func BuildRoutedGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, computation string, accounts string, environment string) ([]byte, error) {
+	msg := buildBaseGovTalkMessage(payload, ctData, computation, accounts)
 
 	if environment == models.EnvSandbox {
 		msg.Header.MessageDetails.GatewayTest = 1
@@ -330,7 +330,7 @@ func BuildRoutedGovTalkMessage(payload models.CT600Request, ctData *models.CT600
 	return encodeWithIRmark(msg)
 }
 
-func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, ixbrl string) GovTalkMessage {
+func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, computation string, accounts string) GovTalkMessage {
 	msg := GovTalkMessage{
 		Xmlns:           "http://www.govtalk.gov.uk/CM/envelope",
 		XmlnsXsi:        "http://www.w3.org/2001/XMLSchema-instance",
@@ -423,12 +423,16 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 	}
 
 	// ReturnInfoSummary – default to no accounts/computations unless iXBRL provided
-	if ixbrl != "" {
-		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Accounts.ThisPeriodAccounts = "yes"
+	if computation != "" {
 		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Computations.ThisPeriodComputations = "yes"
 	} else {
-		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Accounts.NoAccountsReason = "Not within charge to CT"
 		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Computations.NoComputationsReason = "Not within charge to CT"
+	}
+
+	if accounts != "" {
+		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Accounts.ThisPeriodAccounts = "yes"
+	} else {
+		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Accounts.NoAccountsReason = "Not within charge to CT"
 	}
 
 	// Financials → Turnover, CompanyTaxCalculation.
@@ -479,13 +483,13 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 	}
 
 	// Attached files (iXBRL)
-	if ixbrl != "" {
+	if computation != "" || accounts != "" {
 		msg.Body.IRenvelope.TaxReturn.AttachedFiles = &AttachedFiles{}
 		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts = &XBRLInstance{}
-		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts.Instance.InlineXBRLDocument.Content = ixbrl
-		// Also attach as computation:
+		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts.Instance.InlineXBRLDocument.Content = accounts
 		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Computation = &XBRLInstance{}
-		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Computation.Instance.InlineXBRLDocument.Content = ixbrl
+		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Computation.Instance.InlineXBRLDocument.Content = computation
+
 	}
 
 	return msg

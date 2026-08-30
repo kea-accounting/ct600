@@ -146,7 +146,13 @@ func main() {
 	}
 
 	renderer := service.NewRenderer("templates")
-	accountsHTML, err := renderer.GenerateAccountsHTML(&view)
+	accountsHTML, err := renderer.GenerateAccountsHtml(&view)
+	if err != nil {
+		fmt.Printf("ERROR generating accounts HTML: %v\n", err)
+		os.Exit(1)
+	}
+
+	computationHTML, err := renderer.GenerateComputationsHtml(&view)
 	if err != nil {
 		fmt.Printf("ERROR generating accounts HTML: %v\n", err)
 		os.Exit(1)
@@ -175,7 +181,7 @@ func main() {
 		ProductVersion:  "1.0.0",
 	}
 
-	xmlPayload, err := service.BuildSandboxGovTalkMessage(payload, ct600Data, accountsHTML, cfg)
+	xmlPayload, err := service.BuildSandboxGovTalkMessage(payload, ct600Data, computationHTML, accountsHTML, cfg)
 	if err != nil {
 		fmt.Printf("ERROR building GovTalk message: %v\n", err)
 		os.Exit(1)

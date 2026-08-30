@@ -1,0 +1,1551 @@
+{{define "accounts"}}
+<div class="accounts-body" id="AccountsSection">
+    <div class="wholedoc" id="microAccounts">
+        <div id="accountsHeaderIxbrl" style="display: none">
+            <ix:header>
+                <ix:hidden>
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        name="uk-bus:NameProductionSoftware"
+                    >
+                        Company Accounts and Tax Online
+                    </ix:nonNumeric>
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        name="uk-bus:UKCompaniesHouseRegisteredNumber"
+                    >
+                        {{.CompanyNumber}}
+                    </ix:nonNumeric>
+                    <ix:nonNumeric
+                        contextRef="Countries_CY"
+                        format="ixt2:nocontent"
+                        name="uk-bus:CountryFormationOrIncorporation"
+                    />
+                    <ix:nonNumeric
+                        contextRef="Currencies_CY"
+                        format="ixt2:nocontent"
+                        name="uk-bus:PrincipalCurrencyUsedInBusinessReport"
+                    />
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        name="core:DescriptionBodyAuthorisingFinancialStatements"
+                    >
+                        Board of Directors
+                    </ix:nonNumeric>
+                    <ix:nonNumeric
+                        contextRef="LegalFormEntity_CY"
+                        format="ixt2:nocontent"
+                        name="uk-bus:LegalFormEntity"
+                    />
+                    <ix:nonNumeric
+                        contextRef="AccountingStandards_CY"
+                        format="ixt2:nocontent"
+                        name="uk-bus:AccountingStandardsApplied"
+                    />
+                    <ix:nonNumeric
+                        contextRef="AccountsStatus_CY"
+                        format="ixt2:nocontent"
+                        name="uk-bus:AccountsStatusAuditedOrUnaudited"
+                    />
+                    <ix:nonNumeric
+                        contextRef="AccountsType_CY"
+                        format="ixt2:nocontent"
+                        name="uk-bus:AccountsType"
+                    />
+                    <ix:nonNumeric
+                        contextRef="Director1_CY"
+                        format="ixt2:nocontent"
+                        name="core:DirectorSigningFinancialStatements"
+                    />
+                    <ix:nonNumeric
+                        contextRef="CY_END"
+                        format="ixt2:datedaymonthyear"
+                        name="uk-bus:StartDateForPeriodCoveredByReport"
+                    >
+                        {{.Dates.PeriodStartShort}}
+                    </ix:nonNumeric>
+                    <ix:nonNumeric
+                        contextRef="CY_END"
+                        format="ixt2:datedaymonthyear"
+                        name="uk-bus:EndDateForPeriodCoveredByReport"
+                    >
+                        {{.Dates.PeriodEndShort}}
+                    </ix:nonNumeric>
+                    <ix:nonNumeric
+                        contextRef="CY_END"
+                        format="ixt2:datedaymonthyear"
+                        name="uk-bus:BalanceSheetDate"
+                    >
+                        {{.Dates.PeriodEndShort}}
+                    </ix:nonNumeric>
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        name="uk-bus:DescriptionPrincipalActivities"
+                    >
+                        {{.PrincipalActivities}}
+                    </ix:nonNumeric>
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        format="{{if .IsDormant}}ixt2:booleantrue{{else}}ixt2:booleanfalse{{end}}"
+                        name="uk-bus:EntityDormantTruefalse"
+                    >
+                        {{if .IsDormant}}true{{else}}false{{end}}
+                    </ix:nonNumeric>
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        format="ixt2:nocontent"
+                        name="uk-bus:EntityTradingStatus"
+                    />
+                </ix:hidden>
+                <ix:references>
+                    <link:schemaRef
+                        xlink:href="https://xbrl.frc.org.uk/FRS-102/2024-01-01/FRS-102-2024-01-01.xsd"
+                        xlink:type="simple"
+                    />
+                </ix:references>
+                <ix:resources>
+                    <xbrli:unit id="GBP">
+                        <xbrli:measure> iso4217:GBP </xbrli:measure>
+                    </xbrli:unit>
+                    <xbrli:unit id="pure">
+                        <xbrli:measure> xbrli:pure </xbrli:measure>
+                    </xbrli:unit>
+                    <xbrli:context id="PY">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:startDate>
+                                {{.Dates.PriorYearStart}}
+                            </xbrli:startDate>
+                            <xbrli:endDate>
+                                {{.Dates.PriorYearEnd}}
+                            </xbrli:endDate>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="CY_END">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="CY">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:startDate>
+                                {{.Dates.PeriodStart}}
+                            </xbrli:startDate>
+                            <xbrli:endDate>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:endDate>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="PY_END">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="Countries_CY">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="countries:CountriesRegionsDimension"
+                                >
+                                    countries:EnglandWales
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:startDate>
+                                {{.Dates.PeriodStart}}
+                            </xbrli:startDate>
+                            <xbrli:endDate>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:endDate>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="Currencies_CY">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="curr:CurrenciesDimension"
+                                >
+                                    curr:PoundSterling
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:startDate>
+                                {{.Dates.PeriodStart}}
+                            </xbrli:startDate>
+                            <xbrli:endDate>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:endDate>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="LegalFormEntity_CY">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="uk-bus:LegalFormEntityDimension"
+                                >
+                                    uk-bus:PrivateLimitedCompanyLtd
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:startDate>
+                                {{.Dates.PeriodStart}}
+                            </xbrli:startDate>
+                            <xbrli:endDate>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:endDate>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="AccountingStandards_CY">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="uk-bus:AccountingStandardsDimension"
+                                >
+                                    uk-bus:Micro-entities
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:startDate>
+                                {{.Dates.PeriodStart}}
+                            </xbrli:startDate>
+                            <xbrli:endDate>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:endDate>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="AccountsStatus_CY">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="uk-bus:AccountsStatusDimension"
+                                >
+                                    uk-bus:AuditExempt-NoAccountantsReport
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:startDate>
+                                {{.Dates.PeriodStart}}
+                            </xbrli:startDate>
+                            <xbrli:endDate>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:endDate>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="AccountsType_CY">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="uk-bus:AccountsTypeDimension"
+                                >
+                                    uk-bus:FullAccounts
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:startDate>
+                                {{.Dates.PeriodStart}}
+                            </xbrli:startDate>
+                            <xbrli:endDate>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:endDate>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="EntityContactInfo_CY">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="uk-bus:EntityContactTypeDimension"
+                                >
+                                    uk-bus:RegisteredOffice
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:startDate>
+                                {{.Dates.PeriodStart}}
+                            </xbrli:startDate>
+                            <xbrli:endDate>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:endDate>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="Director1_CY">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="uk-bus:EntityOfficersDimension"
+                                >
+                                    uk-bus:Director1
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:startDate>
+                                {{.Dates.PeriodStart}}
+                            </xbrli:startDate>
+                            <xbrli:endDate>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:endDate>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="Director1_CY_START">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="uk-bus:EntityOfficersDimension"
+                                >
+                                    uk-bus:Director1
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodStart}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="Director1_CY_END">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="uk-bus:EntityOfficersDimension"
+                                >
+                                    uk-bus:Director1
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="Debtors_CY_END">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="core:MaturitiesOrExpirationPeriodsDimension"
+                                >
+                                    core:AfterOneYear
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="Debtors_PY_END">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="core:MaturitiesOrExpirationPeriodsDimension"
+                                >
+                                    core:AfterOneYear
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="CreditorsWithinOneYear_CY_END">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="core:MaturitiesOrExpirationPeriodsDimension"
+                                >
+                                    core:WithinOneYear
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="CreditorsWithinOneYear_PY_END">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="core:MaturitiesOrExpirationPeriodsDimension"
+                                >
+                                    core:WithinOneYear
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="CreditorsWithinOneYear_CY">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="core:MaturitiesOrExpirationPeriodsDimension"
+                                >
+                                    core:WithinOneYear
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:startDate>
+                                {{.Dates.PeriodStart}}
+                            </xbrli:startDate>
+                            <xbrli:endDate>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:endDate>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="CreditorsAfterOneYear_CY_END">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="core:MaturitiesOrExpirationPeriodsDimension"
+                                >
+                                    core:AfterOneYear
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="CreditorsAfterOneYear_PY_END">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="core:MaturitiesOrExpirationPeriodsDimension"
+                                >
+                                    core:AfterOneYear
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="CreditorsAfterOneYear_CY">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="core:MaturitiesOrExpirationPeriodsDimension"
+                                >
+                                    core:AfterOneYear
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:startDate>
+                                {{.Dates.PeriodStart}}
+                            </xbrli:startDate>
+                            <xbrli:endDate>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:endDate>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="ShareCapital_CY_END">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="core:EquityClassesDimension"
+                                >
+                                    core:ShareCapital
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="ShareCapital_PY_END">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="core:EquityClassesDimension"
+                                >
+                                    core:ShareCapital
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="RevaluationReserve_CY_END">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="core:EquityClassesDimension"
+                                >
+                                    core:RevaluationReserve
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="RevaluationReserve_PY_END">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="core:EquityClassesDimension"
+                                >
+                                    core:RevaluationReserve
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context
+                        id="RetainedEarningsAccumulatedLosses_CY_END"
+                    >
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="core:EquityClassesDimension"
+                                >
+                                    core:RetainedEarningsAccumulatedLosses
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context
+                        id="RetainedEarningsAccumulatedLosses_PY_END"
+                    >
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="core:EquityClassesDimension"
+                                >
+                                    core:RetainedEarningsAccumulatedLosses
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:instant>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:instant>
+                        </xbrli:period>
+                    </xbrli:context>
+                    <xbrli:context id="POST_CY">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:typedMember
+                                    dimension="core:X-EventAfterReportingDateGroupingDimension"
+                                >
+                                    <XEventAfterReportingDateGroupingDimension.domain>
+                                        1
+                                    </XEventAfterReportingDateGroupingDimension.domain>
+                                </xbrldi:typedMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:startDate>
+                                {{.Dates.PeriodStart}}
+                            </xbrli:startDate>
+                            <xbrli:endDate>
+                                {{.Dates.PeriodEnd}}
+                            </xbrli:endDate>
+                        </xbrli:period>
+                    </xbrli:context>
+                </ix:resources>
+            </ix:header>
+        </div>
+        <div class="page margin-xx-large" id="AccountsHeader">
+            <div class="header">
+                <h1 class="text--center">
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                </h1>
+            </div>
+            <h2 class="center margin-large">
+                Company Registration Number:
+                <br />
+                <ix:nonNumeric
+                    contextRef="CY"
+                    name="uk-bus:UKCompaniesHouseRegisteredNumber"
+                >
+                    {{.CompanyNumber}}
+                </ix:nonNumeric>
+                (England and Wales)
+            </h2>
+            <h2 class="text--center margin-large" id="accountsHeaderTitle">
+                <ix:nonNumeric contextRef="CY" name="uk-bus:ReportTitle">
+                    Unaudited micro entity accounts for the year ended
+                    {{.Dates.PeriodEndEN}}
+                </ix:nonNumeric>
+            </h2>
+            <h2 class="text--center margin-large">Period of accounts</h2>
+            <h2 class="text--center margin-large">
+                Start date: {{.Dates.PeriodStartLong}}
+            </h2>
+            <h2 class="text--center">End date: {{.Dates.PeriodEndLong}}</h2>
+            <div class="page-footer">
+                <p class="center">Page 1</p>
+                <hr class="_hr" />
+            </div>
+        </div>
+        <div class="page" id="Contents">
+            <div class="header">
+                <h1 class="text--center">
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                </h1>
+            </div>
+            <h2 class="text--center">Contents of the Financial Statements</h2>
+            <p class="text--center">
+                <strong> for the Period Ended {{.Dates.PeriodEndLong}} </strong>
+            </p>
+            <table cellspacing="10">
+                <thead>
+                    <tr>
+                        <th />
+                        <th />
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="strong">
+                            <a href="#CompanyInformationSection">
+                                Company Information - 3
+                            </a>
+                        </td>
+                        <td />
+                    </tr>
+                    <tr>
+                        <td class="strong">
+                            <a href="#ProfitAndLossSection">
+                                Profit and Loss Account - 4
+                            </a>
+                        </td>
+                        <td />
+                    </tr>
+                    <tr>
+                        <td class="strong">
+                            <a href="#BalanceSheetSection">
+                                Balance sheet - 5
+                            </a>
+                        </td>
+                        <td />
+                    </tr>
+                    <tr>
+                        <td class="strong">
+                            <a href="#FootnotesSection">
+                                Footnotes to the Balance Sheet - 7
+                            </a>
+                        </td>
+                        <td />
+                    </tr>
+                </tbody>
+            </table>
+            <div class="page-footer">
+                <p class="center">Page 2</p>
+                <hr class="_hr" />
+            </div>
+        </div>
+        <div class="page" id="CompanyInformation">
+            <div class="header">
+                <h1 class="text--center">
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                </h1>
+            </div>
+            <h2 class="text--center">Company Information</h2>
+            <p class="text--center">
+                <strong> for the Period Ended {{.Dates.PeriodEndLong}} </strong>
+            </p>
+            <br />
+            <br />
+            <br />
+            <table>
+                <tbody>
+                    <tr>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <b> Registered office: </b>
+                        </td>
+                        <td></td>
+                        <td>
+                            <ix:nonNumeric
+                                contextRef="EntityContactInfo_CY"
+                                name="uk-bus:AddressLine1"
+                            >
+                                {{if .Address}}{{.Address.Line1}}{{end}}
+                            </ix:nonNumeric>
+                            <br />
+                            <ix:nonNumeric
+                                contextRef="EntityContactInfo_CY"
+                                name="uk-bus:AddressLine2"
+                            >
+                                {{if .Address}}{{.Address.Line2}}{{end}}
+                            </ix:nonNumeric>
+                            <br />
+                            <ix:nonNumeric
+                                contextRef="EntityContactInfo_CY"
+                                name="uk-bus:AddressLine3"
+                            >
+                                {{if .Address}}{{.Address.Line3}}{{end}}
+                            </ix:nonNumeric>
+                            <br />
+                            <ix:nonNumeric
+                                contextRef="EntityContactInfo_CY"
+                                name="uk-bus:PrincipalLocation-CityOrTown"
+                            >
+                                {{if .Address}}{{.Address.City}}{{end}}
+                            </ix:nonNumeric>
+                            <br />
+                            England
+                            <br />
+                            <ix:nonNumeric
+                                contextRef="EntityContactInfo_CY"
+                                name="uk-bus:PostalCodeZip"
+                            >
+                                {{if .Address}}{{.Address.PostalCode}}{{end}}
+                            </ix:nonNumeric>
+                            <br />
+                        </td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <b> Company Registration Number: </b>
+                        </td>
+                        <td></td>
+                        <td>
+                            <ix:nonNumeric
+                                contextRef="CY"
+                                name="uk-bus:UKCompaniesHouseRegisteredNumber"
+                            >
+                                {{.CompanyNumber}}
+                            </ix:nonNumeric>
+                            (England and Wales)
+                        </td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="page-footer">
+                <p class="center">Page 3</p>
+                <hr class="_hr" />
+            </div>
+            <div class="section-marker" id="CompanyInformationSection" />
+        </div>
+        <div class="page" id="ProfitAndLossOfAccount">
+            <div class="header">
+                <h1 class="text--center">
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                </h1>
+            </div>
+            <h2 class="text--center">Profit and Loss Account</h2>
+            <p class="text--center">
+                <strong> for the Period Ended {{.Dates.PeriodEndLong}} </strong>
+            </p>
+            <table cellspacing="10">
+                <thead>
+                    <tr>
+                        <th class="table-heading" />
+                        <th class="table-heading" id="p-and-l-current-heading">
+                            <br />
+                            {{.Dates.CurrentYear}}
+                            <br />
+                            £
+                        </th>
+                        <th class="table-heading" id="p-and-l-previous-heading">
+                            <br />
+                            {{.Dates.PriorYear}}
+                            <br />
+                            £
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="figures">
+                        <td id="AC12-label">Turnover</td>
+                        <td class="strong figure" id="AC12-curr-val">
+                            <ix:nonFraction
+                                contextRef="CY"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:TurnoverRevenue"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .PL.Turnover}}
+                            </ix:nonFraction>
+                        </td>
+                        <td class="figure" id="AC12-prev-val">
+                            <ix:nonFraction
+                                contextRef="PY"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:TurnoverRevenue"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .PLPrior.Turnover}}
+                            </ix:nonFraction>
+                        </td>
+                    </tr>
+                    <tr class="figures">
+                        <td id="AC405-label">Other Income</td>
+                        <td class="strong figure" id="AC405-curr-val">
+                            <ix:nonFraction
+                                contextRef="CY"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:OtherOperatingIncomeFormat2"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .PL.OtherIncome}}
+                            </ix:nonFraction>
+                        </td>
+                        <td class="figure" id="AC405-prev-val">
+                            <ix:nonFraction
+                                contextRef="PY"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:OtherOperatingIncomeFormat2"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .PLPrior.OtherIncome}}
+                            </ix:nonFraction>
+                        </td>
+                    </tr>
+                    <tr class="figures">
+                        <td id="AC415-label">Staff Costs</td>
+                        <td class="strong figure" id="AC415-curr-val">
+                            <span class="debit">
+                                (
+                                <ix:nonFraction
+                                    contextRef="CY"
+                                    decimals="0"
+                                    format="ixt:numcommadot"
+                                    name="core:StaffCostsEmployeeBenefitsExpense"
+                                    unitRef="GBP"
+                                >
+                                    {{commaNum .PL.StaffCosts}}
+                                </ix:nonFraction>
+                                )
+                            </span>
+                        </td>
+                        <td class="figure" id="AC415-prev-val">
+                            <span class="debit">
+                                (
+                                <ix:nonFraction
+                                    contextRef="PY"
+                                    decimals="0"
+                                    format="ixt:numcommadot"
+                                    name="core:StaffCostsEmployeeBenefitsExpense"
+                                    unitRef="GBP"
+                                >
+                                    {{commaNum .PLPrior.StaffCosts}}
+                                </ix:nonFraction>
+                                )
+                            </span>
+                        </td>
+                    </tr>
+                    <tr class="figures">
+                        <td id="AC425-label">Other charges</td>
+                        <td class="strong figure" id="AC425-curr-val">
+                            <span class="debit">
+                                (
+                                <ix:nonFraction
+                                    contextRef="CY"
+                                    decimals="0"
+                                    format="ixt:numcommadot"
+                                    name="core:OtherOperatingExpensesFormat2"
+                                    unitRef="GBP"
+                                >
+                                    {{commaNum .PL.OtherOperatingExpenses}}
+                                </ix:nonFraction>
+                                )
+                            </span>
+                        </td>
+                        <td class="figure" id="AC425-prev-val">
+                            <span class="debit">
+                                (
+                                <ix:nonFraction
+                                    contextRef="PY"
+                                    decimals="0"
+                                    format="ixt:numcommadot"
+                                    name="core:OtherOperatingExpensesFormat2"
+                                    unitRef="GBP"
+                                >
+                                    {{commaNum .PLPrior.OtherOperatingExpenses}}
+                                </ix:nonFraction>
+                                )
+                            </span>
+                        </td>
+                    </tr>
+                    <tr class="figures">
+                        <td id="AC34-label">Tax on Profit</td>
+                        <td class="strong figure" id="AC34-curr-val">
+                            <span class="debit">
+                                (
+                                <ix:nonFraction
+                                    contextRef="CY"
+                                    decimals="0"
+                                    format="ixt:numcommadot"
+                                    name="core:TaxTaxCreditOnProfitOrLossOnOrdinaryActivities"
+                                    unitRef="GBP"
+                                >
+                                    {{commaNum .PL.TaxCharge}}
+                                </ix:nonFraction>
+                                )
+                            </span>
+                        </td>
+                        <td class="figure" id="AC34-prev-val">
+                            <span class="debit">
+                                (
+                                <ix:nonFraction
+                                    contextRef="PY"
+                                    decimals="0"
+                                    format="ixt:numcommadot"
+                                    name="core:TaxTaxCreditOnProfitOrLossOnOrdinaryActivities"
+                                    unitRef="GBP"
+                                >
+                                    {{commaNum .PLPrior.TaxCharge}}
+                                </ix:nonFraction>
+                                )
+                            </span>
+                        </td>
+                    </tr>
+                    <tr class="figures">
+                        <td id="AC435-label">Profit or (Loss) for Period</td>
+                        <td class="strong figure" id="AC435-curr-val">
+                            <ix:nonFraction
+                                contextRef="CY"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:ProfitLoss"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .PL.ProfitForPeriod}}
+                            </ix:nonFraction>
+                        </td>
+                        <td class="figure" id="AC435-prev-val">
+                            <ix:nonFraction
+                                contextRef="PY"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:ProfitLoss"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .PLPrior.ProfitForPeriod}}
+                            </ix:nonFraction>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="page-footer">
+                <p class="center">Page 4</p>
+                <hr class="_hr" />
+            </div>
+            <div class="section-marker" id="ProfitAndLossSection" />
+        </div>
+        <div class="page" id="BalanceSheet">
+            <div class="header">
+                <h1 class="text--center">
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                </h1>
+            </div>
+            <h2 class="text--center">Balance sheet</h2>
+            <p class="text--center">
+                <strong>
+                    As at
+                    <ix:nonNumeric
+                        contextRef="CY_END"
+                        format="ixt2:datedaymonthyearen"
+                        name="uk-bus:BalanceSheetDate"
+                    >
+                        {{.Dates.PeriodEndEN}}
+                    </ix:nonNumeric>
+                </strong>
+            </p>
+            <table cellspacing="10">
+                <thead>
+                    <tr>
+                        <th class="table-heading" />
+                        <th
+                            class="table-heading"
+                            id="balance-sheet-current-heading"
+                        >
+                            <br />
+                            {{.Dates.CurrentYear}}
+                            <br />
+                            £
+                        </th>
+                        <th
+                            class="table-heading"
+                            id="balance-sheet-previous-heading"
+                        >
+                            <br />
+                            {{.Dates.PriorYear}}
+                            <br />
+                            £
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="figures">
+                        <td id="ac455-label">Current assets:</td>
+                        <td class="strong figure" id="ac455-curr-val">
+                            <ix:nonFraction
+                                contextRef="CY_END"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:CurrentAssets"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .BS.CurrentAssets}}
+                            </ix:nonFraction>
+                        </td>
+                        <td class="figure" id="ac455-prev-val">
+                            <ix:nonFraction
+                                contextRef="PY_END"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:CurrentAssets"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .BSPrior.CurrentAssets}}
+                            </ix:nonFraction>
+                        </td>
+                    </tr>
+                    <tr class="figures">
+                        <td id="ac58-label">
+                            Creditors: amounts falling due within one year:
+                        </td>
+                        <td class="strong figure" id="ac58-curr-val">
+                            <span class="debit">
+                                (
+                                <ix:nonFraction
+                                    contextRef="CreditorsWithinOneYear_CY_END"
+                                    decimals="0"
+                                    format="ixt:numcommadot"
+                                    name="core:Creditors"
+                                    unitRef="GBP"
+                                >
+                                    {{commaNum .BS.CreditorsWithinOneYear}}
+                                </ix:nonFraction>
+                                )
+                            </span>
+                        </td>
+                        <td class="figure" id="ac58-prev-val">
+                            <span class="debit">
+                                (
+                                <ix:nonFraction
+                                    contextRef="CreditorsWithinOneYear_PY_END"
+                                    decimals="0"
+                                    format="ixt:numcommadot"
+                                    name="core:Creditors"
+                                    unitRef="GBP"
+                                >
+                                    {{commaNum .BSPrior.CreditorsWithinOneYear}}
+                                </ix:nonFraction>
+                                )
+                            </span>
+                        </td>
+                    </tr>
+                    <tr class="figures">
+                        <td class="strong" id="ac60-label">
+                            Net current assets (liabilities):
+                        </td>
+                        <td class="strong total" id="ac60-curr-val">
+                            <ix:nonFraction
+                                contextRef="CY_END"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:NetCurrentAssetsLiabilities"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .BS.NetCurrentAssets}}
+                            </ix:nonFraction>
+                        </td>
+                        <td class="total" id="ac60-prev-val">
+                            <ix:nonFraction
+                                contextRef="PY_END"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:NetCurrentAssetsLiabilities"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .BSPrior.NetCurrentAssets}}
+                            </ix:nonFraction>
+                        </td>
+                    </tr>
+                    <tr class="figures">
+                        <td id="ac62-label">
+                            Total assets less current liabilities:
+                        </td>
+                        <td class="strong figure" id="ac62-curr-val">
+                            <ix:nonFraction
+                                contextRef="CY_END"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:TotalAssetsLessCurrentLiabilities"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .BS.TotalNetAssets}}
+                            </ix:nonFraction>
+                        </td>
+                        <td class="figure" id="ac62-prev-val">
+                            <ix:nonFraction
+                                contextRef="PY_END"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:TotalAssetsLessCurrentLiabilities"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .BSPrior.TotalNetAssets}}
+                            </ix:nonFraction>
+                        </td>
+                    </tr>
+                    <tr class="figures">
+                        <td class="strong" id="ac68-label">
+                            Total net assets (liabilities):
+                        </td>
+                        <td class="strong total" id="ac68-curr-val">
+                            <ix:nonFraction
+                                contextRef="CY_END"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:NetAssetsLiabilities"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .BS.TotalNetAssets}}
+                            </ix:nonFraction>
+                        </td>
+                        <td class="total" id="ac68-prev-val">
+                            <ix:nonFraction
+                                contextRef="PY_END"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:NetAssetsLiabilities"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .BSPrior.TotalNetAssets}}
+                            </ix:nonFraction>
+                        </td>
+                    </tr>
+                    <tr class="figures">
+                        <td class="strong" id="ac490-label">
+                            Capital and reserves:
+                        </td>
+                        <td class="strong total" id="ac490-curr-val">
+                            <ix:nonFraction
+                                contextRef="CY_END"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:Equity"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .BS.TotalEquity}}
+                            </ix:nonFraction>
+                        </td>
+                        <td class="total" id="ac490-prev-val">
+                            <ix:nonFraction
+                                contextRef="PY_END"
+                                decimals="0"
+                                format="ixt:numcommadot"
+                                name="core:Equity"
+                                unitRef="GBP"
+                            >
+                                {{commaNum .BSPrior.TotalEquity}}
+                            </ix:nonFraction>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="page-footer">
+                <p class="center">Page 5</p>
+                <hr class="_hr" />
+            </div>
+            <div class="section-marker" id="BalanceSheetSection" />
+        </div>
+        <div class="page" id="BalanceSheetContinued">
+            <div class="header">
+                <h1 class="text--center">
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                </h1>
+            </div>
+            <h2 class="text--center">Balance sheet continued</h2>
+            <p>
+                <ix:nonNumeric
+                    contextRef="CY"
+                    name="direp:StatementThatCompanyEntitledToExemptionFromAuditUnderSection477CompaniesAct2006RelatingToSmallCompanies"
+                >
+                    For the year ending {{.Dates.PeriodEndEN}} the company was
+                    entitled to exemption under section 477 of the Companies Act
+                    2006 relating to small companies.
+                </ix:nonNumeric>
+            </p>
+            <p>
+                <ix:nonNumeric
+                    contextRef="CY"
+                    name="direp:StatementThatMembersHaveNotRequiredCompanyToObtainAnAudit"
+                >
+                    The members have not required the company to obtain an audit
+                    in accordance with section 476 of the Companies Act 2006.
+                </ix:nonNumeric>
+            </p>
+            <p>
+                <ix:nonNumeric
+                    contextRef="CY"
+                    name="direp:StatementThatDirectorsAcknowledgeTheirResponsibilitiesUnderCompaniesAct"
+                >
+                    The directors acknowledge their responsibilities for
+                    complying with the requirements of the Act with respect to
+                    accounting records and the preparation of accounts.
+                </ix:nonNumeric>
+            </p>
+            <p>
+                <ix:nonNumeric
+                    contextRef="CY"
+                    name="direp:StatementThatAccountsHaveBeenPreparedInAccordanceWithProvisionsSmallCompaniesRegime"
+                >
+                    These accounts have been prepared and delivered in
+                    accordance with the provisions of the small companies regime
+                    applicable to micro-entities.
+                </ix:nonNumeric>
+            </p>
+            <div id="accounts-approval-balance-sheet">
+                <p class="strong">
+                    This report was approved by the board of directors on
+                    <ix:nonNumeric
+                        contextRef="CY_END"
+                        format="ixt2:datedaymonthyearen"
+                        name="core:DateAuthorisationFinancialStatementsForIssue"
+                    >
+                        {{.ApprovalDate}}
+                    </ix:nonNumeric>
+                    <br />
+                    And Signed On Behalf Of The Board By:
+                </p>
+                <p>
+                    Name:
+                    <ix:nonNumeric
+                        contextRef="Director1_CY"
+                        name="uk-bus:NameEntityOfficer"
+                    >
+                        {{.DirectorName}}
+                    </ix:nonNumeric>
+                    <br />
+                    Status: {{.DirectorStatus}}
+                </p>
+            </div>
+            <p class="text--center">
+                The notes form part of these financial statements
+            </p>
+            <div class="page-footer">
+                <p class="center">Page 6</p>
+                <hr class="_hr" />
+            </div>
+        </div>
+        <div class="page" id="EmployeeInformationNote">
+            <div class="header">
+                <h1 class="text--center">
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                </h1>
+            </div>
+            <h2 class="text--center">Footnotes to the Financial Statements</h2>
+            <p class="text--center">
+                <strong> for the Period Ended {{.Dates.PeriodEndLong}} </strong>
+            </p>
+            <ul>
+                <li>
+                    <h2>1. Employee Information</h2>
+                    <div
+                        class="text-area-display"
+                        id="employee-information-note"
+                    >
+                        Average number of employees:
+                        <ix:nonFraction
+                            contextRef="CY"
+                            decimals="0"
+                            format="ixt:numcommadot"
+                            name="core:AverageNumberEmployeesDuringPeriod"
+                            unitRef="GBP"
+                        >
+                            {{.AverageEmployees}}
+                        </ix:nonFraction>
+                    </div>
+                </li>
+            </ul>
+            <div class="page-footer">
+                <p class="center">Page 7</p>
+                <hr class="_hr" />
+            </div>
+            <div class="section-marker" id="FootnotesSection" />
+        </div>
+        <div class="page" id="OffBalanceSheetArrangementsNote">
+            <div class="header">
+                <h1 class="text--center">
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                    >
+                        {{.CompanyName}}
+                    </ix:nonNumeric>
+                </h1>
+            </div>
+            <h2 class="text--center">Footnotes to the Financial Statements</h2>
+            <p class="text--center">
+                <strong> for the Period Ended {{.Dates.PeriodEndLong}} </strong>
+            </p>
+            <ul>
+                <li>
+                    <h2>2. Off balance sheet disclosure</h2>
+                    <div
+                        class="text-area-display"
+                        id="off-balance-sheet-arrangements-note"
+                    >
+                        <p class="text-area-display">
+                            <ix:nonNumeric
+                                contextRef="CY"
+                                name="core:GeneralDescriptionAnyOff-balanceSheetArrangementsIncludingNaturePurposeFinancialImpactOnEntity"
+                            >
+                                No
+                            </ix:nonNumeric>
+                        </p>
+                    </div>
+                </li>
+            </ul>
+            <div class="page-footer">
+                <p class="center">Page 8</p>
+                <hr class="_hr" />
+            </div>
+        </div>
+    </div>
+</div>
+{{ end }}
