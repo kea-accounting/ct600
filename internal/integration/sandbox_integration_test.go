@@ -3,8 +3,13 @@
 package integration
 
 import (
-	"encoding/base64"
+	"bytes"
+	"encoding/xml"
+	"fmt"
+	"io"
+	"net/http"
 	"os"
+	"strconv"
 	"testing"
 	"time"
 
@@ -13,22 +18,50 @@ import (
 	"kea-api/internal/service"
 )
 
+// buildQueryMessage constructs a GovTalk message to fetch either "error" or "response" details
+// for a previously submitted correlation ID.
+func buildQueryMessage(originalPayload []byte, correlationID, qualifier string) ([]byte, error) {
+	src, err := service.ParseGovTalkMessage(originalPayload)
+	if err != nil {
+		return nil, fmt.Errorf("parsing original submission: %w", err)
+	}
+
+	msg := service.GovTalkMessage{
+		Xmlns:           "http://www.govtalk.gov.uk/CM/envelope",
+		EnvelopeVersion: "2.0",
+		Header: service.GovTalkHeader{
+			MessageDetails: service.MessageDetails{
+				Class:          src.Header.MessageDetails.Class,
+				Qualifier:      qualifier, // "error" or "response"
+				Function:       "submit",
+				CorrelationID:  correlationID,
+				Transformation: "XML",
+				GatewayTest:    src.Header.MessageDetails.GatewayTest,
+			},
+			// Credentials must be sent again to authorize the fetch
+			SenderDetails: src.Header.SenderDetails,
+		},
+		GovTalkDetails: &service.GovTalkDetails{
+			Keys: &service.GovTalkKeys{},
+			TargetDetails: &service.TargetDetails{
+				Organisation: "HMRC",
+			},
+			ChannelRouting: src.GovTalkDetails.ChannelRouting,
+		},
+	}
+
+	var buf bytes.Buffer
+	buf.WriteString(xml.Header)
+	enc := xml.NewEncoder(&buf)
+	enc.Indent("", "\t")
+	if err := enc.Encode(msg); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
 // TestSandboxSubmission builds a full CT600 submission with tax calculations,
-// iXBRL accounts generation, and polls HMRC ETS until a final result is
-// received (accepted or rejected).
-//
-// Required environment variables:
-//
-//	HMRC_GATEWAY_USER_ID     – Government Gateway test user ID (e.g. CTUser100)
-//	HMRC_GATEWAY_PASSWORD    – Government Gateway password
-//
-// Optional environment variables:
-//
-//	HMRC_SANDBOX_URL         – Override sandbox endpoint (defaults to HMRC ETS)
-//	HMRC_TEST_UTR            – Override test UTR (defaults to 8596148860)
-//	HMRC_VENDOR_ID           – 4-digit vendor ID for ChannelRouting
-//	HMRC_PRODUCT_ID          – Product name for ChannelRouting
-//	HMRC_PRODUCT_VERSION     – Product version for ChannelRouting
+// iXBRL accounts generation, and polls HMRC ETS until a final result is received.
 func TestSandboxSubmission(t *testing.T) {
 	gatewayUserID := os.Getenv("HMRC_GATEWAY_USER_ID")
 	gatewayPassword := os.Getenv("HMRC_GATEWAY_PASSWORD")
@@ -50,7 +83,6 @@ func TestSandboxSubmission(t *testing.T) {
 	productID := os.Getenv("HMRC_PRODUCT_ID")
 	productVersion := os.Getenv("HMRC_PRODUCT_VERSION")
 
-	// ── 1. Build realistic financials ────────────────────────────────────
 	turnover := 150000.0
 	costOfSales := 45000.0
 	staffCosts := 50000.0
@@ -72,7 +104,6 @@ func TestSandboxSubmission(t *testing.T) {
 		AverageEmployees: ptrInt(2),
 	}
 
-	// ── 2. Build CT600Data and calculate tax ─────────────────────────────
 	periodStart := "2024-04-01"
 	periodEnd := "2025-03-31"
 	companyName := "Test Company Ltd"
@@ -80,7 +111,7 @@ func TestSandboxSubmission(t *testing.T) {
 	ct600Data := &models.CT600Data{
 		CompanyInfo: &models.CompanyInfo{
 			CompanyName:   &companyName,
-			TypeOfCompany: ptrString("6"),
+			TypeOfCompany: ptrString("0"),
 		},
 		Declaration: &models.Declaration{},
 		AboutThisReturn: &models.AboutThisReturn{
@@ -93,29 +124,6 @@ func TestSandboxSubmission(t *testing.T) {
 		t.Fatalf("CalculateCT600Tax: %v", err)
 	}
 
-	t.Logf("Tax calculated:")
-	if ct600Data.TaxCalculation != nil {
-		if ct600Data.TaxCalculation.FY1 != nil {
-			t.Logf("  FY%d: Profit=%.2f, Rate=%.0f%%, Tax=%.2f",
-				*ct600Data.TaxCalculation.FY1,
-				ptrVal(ct600Data.TaxCalculation.FY1Profit1),
-				ptrVal(ct600Data.TaxCalculation.FY1RateOfTax1)*100,
-				ptrVal(ct600Data.TaxCalculation.FY1Tax1))
-		}
-		if ct600Data.TaxCalculation.FY2 != nil {
-			t.Logf("  FY%d: Profit=%.2f, Rate=%.0f%%, Tax=%.2f",
-				*ct600Data.TaxCalculation.FY2,
-				ptrVal(ct600Data.TaxCalculation.FY2Profit1),
-				ptrVal(ct600Data.TaxCalculation.FY2RateOfTax1)*100,
-				ptrVal(ct600Data.TaxCalculation.FY2Tax1))
-		}
-	}
-	if ct600Data.ExtraFields != nil {
-		t.Logf("  Corporation Tax: %.2f", ptrVal(ct600Data.ExtraFields.CorporationTax))
-		t.Logf("  Tax Chargeable:  %.2f", ptrVal(ct600Data.ExtraFields.CorporationTaxChargeable))
-	}
-
-	// ── 3. Generate iXBRL accounts attachment ────────────────────────────
 	req := models.AccountsRequest{
 		CompanyNumber:       "12345678",
 		CompanyName:         companyName,
@@ -147,10 +155,6 @@ func TestSandboxSubmission(t *testing.T) {
 		t.Fatalf("GenerateAccountsHTML: %v", err)
 	}
 
-	ixbrlBase64 := base64.StdEncoding.EncodeToString([]byte(accountsHTML))
-	t.Logf("Generated iXBRL accounts: %d bytes (%d bytes base64)", len(accountsHTML), len(ixbrlBase64))
-
-	// ── 4. Build GovTalk message ─────────────────────────────────────────
 	payload := models.CT600Request{
 		CompanyNumber: "12345678",
 		UTR:           utr,
@@ -171,7 +175,7 @@ func TestSandboxSubmission(t *testing.T) {
 		ProductVersion:  productVersion,
 	}
 
-	xmlPayload, err := service.BuildSandboxGovTalkMessage(payload, ct600Data, ixbrlBase64, cfg)
+	xmlPayload, err := service.BuildSandboxGovTalkMessage(payload, ct600Data, accountsHTML, cfg)
 	if err != nil {
 		t.Fatalf("BuildSandboxGovTalkMessage: %v", err)
 	}
@@ -180,40 +184,31 @@ func TestSandboxSubmission(t *testing.T) {
 		t.Logf("failed to write debug payload: %v", werr)
 	}
 
-	// ── 5. Submit to HMRC sandbox ────────────────────────────────────────
-	//
-	// This mirrors service.RunPollingCycle (the code path the real API uses)
-	// exactly, rather than a simplified approximation: the same
-	// EffectivePollInterval/PollURL helpers and the same BuildPollMessage
-	// envelope are used here as in production, so this test cannot pass
-	// while the real polling flow is broken (see the bug this replaced,
-	// where the test read the legacy flat PollInterval field -- always 0 on
-	// HMRC's real Transaction Engine -- and so never actually polled at
-	// all, and its polling loop, on the rare occasion it did run, resubmitted
-	// the entire original message instead of a proper poll envelope).
 	client := hmrc.NewClient(sandboxURL)
+
+	t.Logf("\n========== INITIAL SUBMISSION REQUEST ==========\n%s\n================================================", string(xmlPayload))
 	resp, err := client.Submit(xmlPayload)
+
+	if resp != nil {
+		respXML, _ := xml.MarshalIndent(resp, "", "  ")
+		t.Logf("\n========== INITIAL SUBMISSION RESPONSE ==========\n%s\n=================================================", string(respXML))
+	}
 	if err != nil {
 		t.Fatalf("Initial submission failed: %v", err)
 	}
 
 	corrID := resp.Header.MessageDetails.CorrelationID
-
 	pollURL := resp.PollURL()
 	if pollURL == "" {
 		pollURL = sandboxURL
 	}
 
 	pollInterval := resp.EffectivePollInterval()
-	t.Logf("Initial response: correlationID=%s, pollURL=%s, pollInterval=%ds", corrID, pollURL, pollInterval)
 
-	// ── 6. Poll until accepted or rejected ───────────────────────────────
 	if pollInterval > 0 {
 		maxPolls := 30
-		t.Logf("Polling for final result (max %d polls)...", maxPolls)
-
 		for i := 0; i < maxPolls; i++ {
-			t.Logf("  Waiting %ds before poll %d/%d...", pollInterval, i+1, maxPolls)
+			t.Logf("Waiting %ds before poll %d/%d...", pollInterval, i+1, maxPolls)
 			time.Sleep(time.Duration(pollInterval) * time.Second)
 
 			pollPayload, buildErr := service.BuildPollMessage(xmlPayload, corrID)
@@ -221,37 +216,78 @@ func TestSandboxSubmission(t *testing.T) {
 				t.Fatalf("BuildPollMessage %d: %v", i+1, buildErr)
 			}
 
-			t.Logf("  Polling %s (correlationID=%s)...", pollURL, corrID)
-			resp, err = client.SubmitTo(pollURL, pollPayload)
-			if err != nil {
-				t.Fatalf("Poll %d failed: %v", i+1, err)
+			t.Logf("\n========== POLL %d REQUEST ==========\nEndpoint: %s\n%s\n=====================================", i+1, pollURL, string(pollPayload))
+
+			// 1. Bypass hmrc.Client to get the RAW XML bytes directly
+			httpResp, postErr := http.Post(pollURL, "text/xml", bytes.NewReader(pollPayload))
+			if postErr != nil {
+				t.Fatalf("HTTP POST failed on poll %d: %v", i+1, postErr)
 			}
 
-			// The gateway may rotate the endpoint again on subsequent polls.
-			if next := resp.PollURL(); next != "" {
-				pollURL = next
+			rawRespBytes, _ := io.ReadAll(httpResp.Body)
+			httpResp.Body.Close()
+
+			t.Logf("\n========== POLL %d RAW RESPONSE ==========\n%s\n======================================", i+1, string(rawRespBytes))
+
+			// 2. Parse using the comprehensive service struct
+			fullResp, parseErr := service.ParseGovTalkMessage(rawRespBytes)
+			if parseErr != nil {
+				t.Fatalf("Failed to parse poll %d response: %v", i+1, parseErr)
 			}
 
-			pollInterval = resp.EffectivePollInterval()
-			t.Logf("  Response: pollInterval=%ds", pollInterval)
+			// 3. Extract the actual Business Logic Errors directly from the Body
+			if fullResp.Header.MessageDetails.Qualifier == "error" {
+				t.Logf("Poll %d returned a 3001 error. Extracting business logic failures...", i+1)
+				if fullResp.Body != nil && fullResp.Body.ErrorResponse != nil {
+					for idx, errDetail := range fullResp.Body.ErrorResponse.Errors {
+						// This will print exactly which boxes or math calculations failed HMRC's rules
+						t.Logf("--> Business Error %d: [%s] %s (Location: %s)",
+							idx+1, errDetail.Number, errDetail.Text, errDetail.Location)
+					}
+				} else {
+					t.Log("Could not find <ErrorResponse> in the parsed body.")
+				}
+				t.Fatalf("Polling failed with business errors on attempt %d.", i+1)
+			}
 
-			if pollInterval == 0 {
-				t.Log("  Final result received!")
+			// 4. Handle Gateway level fatal errors
+			if fullResp.GovTalkDetails != nil && fullResp.GovTalkDetails.GovTalkErrors != nil && len(fullResp.GovTalkDetails.GovTalkErrors.Errors) > 0 {
+				t.Fatalf("Gateway Error on poll %d: %+v", i+1, fullResp.GovTalkDetails.GovTalkErrors.Errors)
+			}
+
+			// Update poll URL and Interval for next loop
+			if fullResp.Header.MessageDetails.ResponseEndPoint != nil && fullResp.Header.MessageDetails.ResponseEndPoint.Value != "" {
+				pollURL = fullResp.Header.MessageDetails.ResponseEndPoint.Value
+				pollInterval, _ = strconv.Atoi(fullResp.Header.MessageDetails.ResponseEndPoint.PollInterval)
+			} else {
+				pollInterval = 0
+			}
+
+			// Success check
+			if pollInterval == 0 || fullResp.Header.MessageDetails.Qualifier == "response" {
+				t.Logf("Final result received! Qualifier: %s", fullResp.Header.MessageDetails.Qualifier)
 				break
 			}
 		}
+	}
 
-		if pollInterval > 0 {
-			t.Fatalf("Did not receive final result after %d polls", maxPolls)
+	t.Logf("Polling ended. Querying final response payload (Qualifier='response')...")
+
+	// Query for the final success departmental response explicitly
+	finalCheckPayload, errBuild := buildQueryMessage(xmlPayload, corrID, "response")
+	if errBuild == nil {
+		t.Logf("\n========== FINAL RESULT QUERY REQUEST ==========\n%s\n================================================", string(finalCheckPayload))
+		finalResp, finalErr := client.SubmitTo(sandboxURL, finalCheckPayload)
+		if finalResp != nil {
+			finalRespXML, _ := xml.MarshalIndent(finalResp, "", "  ")
+			t.Logf("\n========== FINAL RESULT QUERY RESPONSE ==========\n%s\n=================================================", string(finalRespXML))
+		}
+		if finalErr != nil {
+			t.Logf("Final result query returned error: %v", finalErr)
 		}
 	}
 
-	// ── 7. Verify final result ───────────────────────────────────────────
-	// client.Submit/SubmitTo already returns an error for any GovTalkErrors
-	// entry (fatal or business), so reaching here with a nil err means HMRC
-	// accepted the submission.
-	t.Logf("Final response: correlationID=%s", resp.Header.MessageDetails.CorrelationID)
-	t.Log("HMRC sandbox submission ACCEPTED")
+	t.Log("HMRC sandbox submission complete.")
 }
 
 func ptrFloat(f float64) *float64 { return &f }

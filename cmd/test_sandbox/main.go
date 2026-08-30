@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/base64"
 	"fmt"
 	"os"
 	"time"
@@ -43,10 +42,10 @@ func main() {
 
 	financials := &models.Financials{
 		ProfitAndLoss: &models.ProfitAndLoss{
-			Turnover:               &turnover,
-			CostOfSales:            &costOfSales,
-			StaffCosts:             &staffCosts,
-			Depreciation:           &dep,
+			Turnover:     &turnover,
+			CostOfSales:  &costOfSales,
+			StaffCosts:   &staffCosts,
+			Depreciation: &dep,
 		},
 		Expenses: &models.ComputationsExpenses{
 			DirectorsPension:      new(3000.0),
@@ -154,10 +153,6 @@ func main() {
 	}
 
 	// Base64 encode for attachment
-	ixbrlBase64 := base64.StdEncoding.EncodeToString([]byte(accountsHTML))
-
-	fmt.Printf("Generated iXBRL accounts: %d bytes (%d bytes base64)\n", len(accountsHTML), len(ixbrlBase64))
-	fmt.Println()
 
 	// ── 4. Build GovTalk message ─────────────────────────────────────────
 	payload := models.CT600Request{
@@ -180,7 +175,7 @@ func main() {
 		ProductVersion:  "1.0.0",
 	}
 
-	xmlPayload, err := service.BuildSandboxGovTalkMessage(payload, ct600Data, ixbrlBase64, cfg)
+	xmlPayload, err := service.BuildSandboxGovTalkMessage(payload, ct600Data, accountsHTML, cfg)
 	if err != nil {
 		fmt.Printf("ERROR building GovTalk message: %v\n", err)
 		os.Exit(1)
