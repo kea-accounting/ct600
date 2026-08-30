@@ -458,13 +458,9 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne.Details.Tax = HMRCDecimal(figures.fy1Tax)
 	}
 	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTax = HMRCDecimal(figures.corporationTax)
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.NetCorporationTaxChargeable = HMRCDecimal(figures.netLiability)
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.NetCorporationTaxChargeable = HMRCDecimal(figures.taxChargeable)
 
-	totalRelief := figures.corporationTax - figures.netLiability
-	if totalRelief < 0 {
-		totalRelief = 0
-	}
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.TaxReliefsAndDeductions.TotalReliefsAndDeductions = HMRCDecimal(totalRelief)
+	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.TaxReliefsAndDeductions.TotalReliefsAndDeductions = HMRCDecimal(figures.totalReliefsAndDeductions)
 
 	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.NetCorporationTaxLiability = HMRCDecimal(figures.netLiability)
 	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxChargeable = HMRCDecimal(figures.taxChargeable)
@@ -487,6 +483,9 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 		msg.Body.IRenvelope.TaxReturn.AttachedFiles = &AttachedFiles{}
 		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts = &XBRLInstance{}
 		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts.Instance.InlineXBRLDocument.Content = ixbrl
+		// Also attach as computation:
+		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Computation = &XBRLInstance{}
+		msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Computation.Instance.InlineXBRLDocument.Content = ixbrl
 	}
 
 	return msg
@@ -544,14 +543,15 @@ func BuildDeleteRequest(class, correlationID, transactionID string, gatewayTest 
 
 // taxFigures are the CompanyTaxCalculation values embedded in the GovTalk XML.
 type taxFigures struct {
-	fy1Year        string
-	fy1Profit      float64
-	fy1Rate        float64
-	fy1Tax         float64
-	corporationTax float64
-	taxChargeable  float64
-	netLiability   float64
-	selfAssessment float64
+	fy1Year                   string
+	fy1Profit                 float64
+	fy1Rate                   float64
+	fy1Tax                    float64
+	corporationTax            float64
+	taxChargeable             float64
+	netLiability              float64
+	selfAssessment            float64
+	totalReliefsAndDeductions float64
 }
 
 // resolveTaxFigures returns the apportioned tax figures for a return.
@@ -586,6 +586,7 @@ func resolveTaxFigures(payload models.CT600Request, ctData *models.CT600Data, pr
 		f.taxChargeable = ptrVal(ctData.ExtraFields.CorporationTaxChargeable)
 		f.netLiability = ptrVal(ctData.ExtraFields.NetCorporationTaxLiability)
 		f.selfAssessment = ptrVal(ctData.ExtraFields.SelfAssessmentOfTaxPayable)
+		f.totalReliefsAndDeductions = ptrVal(ctData.ExtraFields.TotalReliefsAndDeductionInTermsOfTax)
 	}
 	return f
 }
