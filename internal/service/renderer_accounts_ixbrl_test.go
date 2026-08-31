@@ -158,7 +158,7 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		},
 		{
 			desc:  "Dormant fact",
-			tag:   `name="uk-bus:EntityDormantTruefalse"`,
+			tag:   `name="bus:EntityDormantTruefalse"`,
 			value: "true",
 		},
 		{
@@ -169,7 +169,7 @@ func TestGenerateAccountsIXBRL(t *testing.T) {
 		// Added text field smoke check to ensure text rendering works
 		{
 			desc:  "EntityName fact",
-			tag:   `name="uk-bus:EntityCurrentLegalOrRegisteredName"`,
+			tag:   `name="bus:EntityCurrentLegalOrRegisteredName"`,
 			value: "Test Sentinel Ltd",
 		},
 		{
