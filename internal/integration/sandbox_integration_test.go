@@ -113,7 +113,9 @@ func TestSandboxSubmission(t *testing.T) {
 			CompanyName:   &companyName,
 			TypeOfCompany: ptrString("0"),
 		},
-		Declaration: &models.Declaration{},
+		Declaration: &models.Declaration{
+			Name: ptrString("Test"),
+		},
 		AboutThisReturn: &models.AboutThisReturn{
 			AttachedAccountsAndComputationsForThisPeriod: ptrBool(true),
 		},
@@ -134,6 +136,9 @@ func TestSandboxSubmission(t *testing.T) {
 		CT600:               ct600Data,
 		IncludePL:           true,
 		ProductID:           productID,
+		Declarant: &models.Declarant{
+			Name: "Test",
+		},
 	}
 
 	view, err := models.BuildAccountsView(req)
