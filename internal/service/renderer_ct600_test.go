@@ -149,9 +149,9 @@ func TestCT600RenderingValidation(t *testing.T) {
 
 	view.CT600.TaxCalculation.NorthernIrelandProfitsIncluded = ptrBool(true)
 
-	view.CT600.ExtraFields.NumberOfAssociatedCompaniesInThisPeriod = ptrBool(true)
-	view.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheFirstFinancialYear = ptrBool(true)
-	view.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheSecondFinancialYear = ptrBool(true)
+	view.CT600.ExtraFields.NumberOfAssociatedCompaniesInThisPeriod = ptrInt(0)
+	view.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheFirstFinancialYear = *ptrInt(0)
+	view.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheSecondFinancialYear = *ptrInt(0)
 	view.CT600.ExtraFields.ChargingAtSmallProfitRateOrMarginalRelief = ptrBool(true)
 	view.CT600.ExtraFields.CorporationTax = ptrFloat64Renderer(430.5)
 	view.CT600.TaxCalculation.MarginalReliefForRingFenceTrades = ptrFloat64Renderer(435.5)
