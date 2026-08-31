@@ -682,14 +682,24 @@ func marshalXML(msg GovTalkMessage) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+func marshalBodyXML(msg *GovTalkBody) ([]byte, error) {
+	var buf bytes.Buffer
+	buf.WriteString(xml.Header)
+	enc := xml.NewEncoder(&buf)
+	if err := enc.Encode(msg); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
 // encodeWithIRmark serialises msg to XML, computes the IRmark over the body, injects it, and returns the encoded bytes.
 func encodeWithIRmark(msg GovTalkMessage) ([]byte, error) {
-	pre, err := marshalXML(msg)
+	pre, err := marshalBodyXML(msg.Body)
 	if err != nil {
 		return nil, err
 	}
 
-	irMark, err := crypto.ProcessXMLForIRmark(string(pre))
+	irMark, err := crypto.ProcessXMLForIRmark(xml.Header + string(pre))
 	if err != nil {
 		return nil, err
 	}
