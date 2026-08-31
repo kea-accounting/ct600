@@ -135,6 +135,11 @@ type IREnvelope struct {
 	TaxReturn TaxReturn `xml:"CompanyTaxReturn"`
 }
 
+type IRMark struct {
+	Type  string `xml:"Type,attr"`
+	Value string `xml:",chardata"`
+}
+
 type IRheader struct {
 	Keys struct {
 		TaxReference []GovTalkKey `xml:"Key"`
@@ -150,11 +155,8 @@ type IRheader struct {
 			} `xml:"Reference"`
 		} `xml:"Contains"`
 	} `xml:"Manifest"`
-	IRmark struct {
-		Type  string `xml:"Type,attr"`
-		Value string `xml:",chardata"`
-	} `xml:"IRmark"`
-	Sender string `xml:"Sender"`
+	IRmark *IRMark `xml:"IRmark,omitempty"`
+	Sender string  `xml:"Sender"`
 }
 
 type FinancialYear struct {
@@ -674,7 +676,6 @@ func marshalXML(msg GovTalkMessage) ([]byte, error) {
 	var buf bytes.Buffer
 	buf.WriteString(xml.Header)
 	enc := xml.NewEncoder(&buf)
-	enc.Indent("", "\t")
 	if err := enc.Encode(msg); err != nil {
 		return nil, err
 	}
@@ -693,6 +694,7 @@ func encodeWithIRmark(msg GovTalkMessage) ([]byte, error) {
 		return nil, err
 	}
 
+	msg.Body.IRenvelope.IRheader.IRmark = &IRMark{}
 	msg.Body.IRenvelope.IRheader.IRmark.Type = "generic"
 	msg.Body.IRenvelope.IRheader.IRmark.Value = irMark
 
