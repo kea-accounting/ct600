@@ -1,0 +1,19 @@
+[project]
+name = "ct600"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Gary", email = "contact@tallstreet.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "arelle-release>=2.44.5",
+]
+
+[project.scripts]
+ct600 = "ct600:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
