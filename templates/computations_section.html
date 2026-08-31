@@ -35,9 +35,8 @@
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="ct-CT:BusinessTypeDimension"
@@ -47,16 +46,15 @@
                             </segment>
                         </entity>
                         <period>
-                            <instant> {{.Dates.PeriodStart}} </instant>
+                            <instant>{{.Dates.PeriodStart}}</instant>
                         </period>
                     </context>
                     <context id="PoAEnd">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="ct-CT:BusinessTypeDimension"
@@ -66,16 +64,15 @@
                             </segment>
                         </entity>
                         <period>
-                            <instant> {{.Dates.PeriodEnd}} </instant>
+                            <instant>{{.Dates.PeriodEnd}}</instant>
                         </period>
                     </context>
                     <context id="PoA">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="ct-CT:BusinessTypeDimension"
@@ -85,30 +82,28 @@
                             </segment>
                         </entity>
                         <period>
-                            <startDate> {{.Dates.PeriodStart}} </startDate>
-                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                            <startDate>{{.Dates.PeriodStart}}</startDate>
+                            <endDate>{{.Dates.PeriodEnd}}</endDate>
                         </period>
                     </context>
                     <context id="CY_Duration">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                         </entity>
                         <period>
-                            <startDate> {{.Dates.PeriodStart}} </startDate>
-                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                            <startDate>{{.Dates.PeriodStart}}</startDate>
+                            <endDate>{{.Dates.PeriodEnd}}</endDate>
                         </period>
                     </context>
                     <context id="CY_Comps_Instant">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:BusinessTypeDimension"
@@ -118,16 +113,15 @@
                             </segment>
                         </entity>
                         <period>
-                            <instant> {{.Dates.PeriodEnd}} </instant>
+                            <instant>{{.Dates.PeriodEnd}}</instant>
                         </period>
                     </context>
                     <context id="CY_Comps_Duration">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:BusinessTypeDimension"
@@ -137,17 +131,16 @@
                             </segment>
                         </entity>
                         <period>
-                            <startDate> {{.Dates.PeriodStart}} </startDate>
-                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                            <startDate>{{.Dates.PeriodStart}}</startDate>
+                            <endDate>{{.Dates.PeriodEnd}}</endDate>
                         </period>
                     </context>
                     <context id="CY_Trade_Start_Period_Instant">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:BusinessTypeDimension"
@@ -157,9 +150,9 @@
                                 <xbrldi:typedMember
                                     dimension="ct-comp:BusinessNameDimension"
                                 >
-                                    <ct-comp:BusinessNameDomain>
-                                        {{.CompanyName}}
-                                    </ct-comp:BusinessNameDomain>
+                                    <ct-comp:BusinessNameDomain
+                                        >{{.CompanyName}}</ct-comp:BusinessNameDomain
+                                    >
                                 </xbrldi:typedMember>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:TerritoryDimension"
@@ -169,16 +162,15 @@
                             </segment>
                         </entity>
                         <period>
-                            <instant> {{.Dates.PeriodStart}} </instant>
+                            <instant>{{.Dates.PeriodStart}}</instant>
                         </period>
                     </context>
                     <context id="CY_Trade_End_Period_Instant">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:BusinessTypeDimension"
@@ -188,9 +180,9 @@
                                 <xbrldi:typedMember
                                     dimension="ct-comp:BusinessNameDimension"
                                 >
-                                    <ct-comp:BusinessNameDomain>
-                                        {{.CompanyName}}
-                                    </ct-comp:BusinessNameDomain>
+                                    <ct-comp:BusinessNameDomain
+                                        >{{.CompanyName}}</ct-comp:BusinessNameDomain
+                                    >
                                 </xbrldi:typedMember>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:TerritoryDimension"
@@ -200,16 +192,15 @@
                             </segment>
                         </entity>
                         <period>
-                            <instant> {{.Dates.PeriodEnd}} </instant>
+                            <instant>{{.Dates.PeriodEnd}}</instant>
                         </period>
                     </context>
                     <context id="CY_Trade_Duration">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:BusinessTypeDimension"
@@ -219,9 +210,9 @@
                                 <xbrldi:typedMember
                                     dimension="ct-comp:BusinessNameDimension"
                                 >
-                                    <ct-comp:BusinessNameDomain>
-                                        {{.CompanyName}}
-                                    </ct-comp:BusinessNameDomain>
+                                    <ct-comp:BusinessNameDomain
+                                        >{{.CompanyName}}</ct-comp:BusinessNameDomain
+                                    >
                                 </xbrldi:typedMember>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:TerritoryDimension"
@@ -231,17 +222,16 @@
                             </segment>
                         </entity>
                         <period>
-                            <startDate> {{.Dates.PeriodStart}} </startDate>
-                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                            <startDate>{{.Dates.PeriodStart}}</startDate>
+                            <endDate>{{.Dates.PeriodEnd}}</endDate>
                         </period>
                     </context>
                     <context id="CY_ExpenseType_AdminExpenses">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="dpl-core:ExpenseTypeDimension"
@@ -251,17 +241,16 @@
                             </segment>
                         </entity>
                         <period>
-                            <startDate> {{.Dates.PeriodStart}} </startDate>
-                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                            <startDate>{{.Dates.PeriodStart}}</startDate>
+                            <endDate>{{.Dates.PeriodEnd}}</endDate>
                         </period>
                     </context>
                     <context id="CY_ExpenseType_EntityOfficers">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="bus:EntityOfficersDimension"
@@ -271,17 +260,16 @@
                             </segment>
                         </entity>
                         <period>
-                            <startDate> {{.Dates.PeriodStart}} </startDate>
-                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                            <startDate>{{.Dates.PeriodStart}}</startDate>
+                            <endDate>{{.Dates.PeriodEnd}}</endDate>
                         </period>
                     </context>
                     <context id="CY_DetailedAnalysis_Item40">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="dpl-core:DetailedAnalysisDimension"
@@ -291,30 +279,28 @@
                             </segment>
                         </entity>
                         <period>
-                            <startDate> {{.Dates.PeriodStart}} </startDate>
-                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                            <startDate>{{.Dates.PeriodStart}}</startDate>
+                            <endDate>{{.Dates.PeriodEnd}}</endDate>
                         </period>
                     </context>
                     <context id="CY_ProfitLossBeforeTax_This_AP">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                         </entity>
                         <period>
-                            <startDate> {{.Dates.PeriodStart}} </startDate>
-                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                            <startDate>{{.Dates.PeriodStart}}</startDate>
+                            <endDate>{{.Dates.PeriodEnd}}</endDate>
                         </period>
                     </context>
                     <context id="CY_PreLossReform_Start_Period_Instant">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:BusinessTypeDimension"
@@ -324,9 +310,9 @@
                                 <xbrldi:typedMember
                                     dimension="ct-comp:BusinessNameDimension"
                                 >
-                                    <ct-comp:BusinessNameDomain>
-                                        {{.CompanyName}}
-                                    </ct-comp:BusinessNameDomain>
+                                    <ct-comp:BusinessNameDomain
+                                        >{{.CompanyName}}</ct-comp:BusinessNameDomain
+                                    >
                                 </xbrldi:typedMember>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:TerritoryDimension"
@@ -341,16 +327,15 @@
                             </segment>
                         </entity>
                         <period>
-                            <instant> {{.Dates.PeriodStart}} </instant>
+                            <instant>{{.Dates.PeriodStart}}</instant>
                         </period>
                     </context>
                     <context id="CY_PreLossReform_End_Period_Instant">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:BusinessTypeDimension"
@@ -360,9 +345,9 @@
                                 <xbrldi:typedMember
                                     dimension="ct-comp:BusinessNameDimension"
                                 >
-                                    <ct-comp:BusinessNameDomain>
-                                        {{.CompanyName}}
-                                    </ct-comp:BusinessNameDomain>
+                                    <ct-comp:BusinessNameDomain
+                                        >{{.CompanyName}}</ct-comp:BusinessNameDomain
+                                    >
                                 </xbrldi:typedMember>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:TerritoryDimension"
@@ -377,16 +362,15 @@
                             </segment>
                         </entity>
                         <period>
-                            <instant> {{.Dates.PeriodEnd}} </instant>
+                            <instant>{{.Dates.PeriodEnd}}</instant>
                         </period>
                     </context>
                     <context id="CY_PostLossReform_Start_Period_Instant">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:BusinessTypeDimension"
@@ -396,9 +380,9 @@
                                 <xbrldi:typedMember
                                     dimension="ct-comp:BusinessNameDimension"
                                 >
-                                    <ct-comp:BusinessNameDomain>
-                                        {{.CompanyName}}
-                                    </ct-comp:BusinessNameDomain>
+                                    <ct-comp:BusinessNameDomain
+                                        >{{.CompanyName}}</ct-comp:BusinessNameDomain
+                                    >
                                 </xbrldi:typedMember>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:TerritoryDimension"
@@ -413,16 +397,15 @@
                             </segment>
                         </entity>
                         <period>
-                            <instant> {{.Dates.PeriodStart}} </instant>
+                            <instant>{{.Dates.PeriodStart}}</instant>
                         </period>
                     </context>
                     <context id="CY_PostLossReform_End_Period_Instant">
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:BusinessTypeDimension"
@@ -432,9 +415,9 @@
                                 <xbrldi:typedMember
                                     dimension="ct-comp:BusinessNameDimension"
                                 >
-                                    <ct-comp:BusinessNameDomain>
-                                        {{.CompanyName}}
-                                    </ct-comp:BusinessNameDomain>
+                                    <ct-comp:BusinessNameDomain
+                                        >{{.CompanyName}}</ct-comp:BusinessNameDomain
+                                    >
                                 </xbrldi:typedMember>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:TerritoryDimension"
@@ -449,7 +432,7 @@
                             </segment>
                         </entity>
                         <period>
-                            <instant> {{.Dates.PeriodEnd}} </instant>
+                            <instant>{{.Dates.PeriodEnd}}</instant>
                         </period>
                     </context>
                     <context
@@ -458,9 +441,8 @@
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:BusinessTypeDimension"
@@ -475,9 +457,9 @@
                                 <xbrldi:typedMember
                                     dimension="ct-comp:BusinessNameDimension"
                                 >
-                                    <ct-comp:BusinessNameDomain>
-                                        {{.CompanyName}}
-                                    </ct-comp:BusinessNameDomain>
+                                    <ct-comp:BusinessNameDomain
+                                        >{{.CompanyName}}</ct-comp:BusinessNameDomain
+                                    >
                                 </xbrldi:typedMember>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:TerritoryDimension"
@@ -492,8 +474,8 @@
                             </segment>
                         </entity>
                         <period>
-                            <startDate> {{.Dates.PeriodStart}} </startDate>
-                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                            <startDate>{{.Dates.PeriodStart}}</startDate>
+                            <endDate>{{.Dates.PeriodEnd}}</endDate>
                         </period>
                     </context>
                     <context
@@ -502,9 +484,8 @@
                         <entity>
                             <identifier
                                 scheme="http://www.companieshouse.gov.uk/"
+                                >{{.CompanyNumber}}</identifier
                             >
-                                {{.CompanyNumber}}
-                            </identifier>
                             <segment>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:BusinessTypeDimension"
@@ -519,9 +500,9 @@
                                 <xbrldi:typedMember
                                     dimension="ct-comp:BusinessNameDimension"
                                 >
-                                    <ct-comp:BusinessNameDomain>
-                                        {{.CompanyName}}
-                                    </ct-comp:BusinessNameDomain>
+                                    <ct-comp:BusinessNameDomain
+                                        >{{.CompanyName}}</ct-comp:BusinessNameDomain
+                                    >
                                 </xbrldi:typedMember>
                                 <xbrldi:explicitMember
                                     dimension="ct-comp:TerritoryDimension"
@@ -536,8 +517,8 @@
                             </segment>
                         </entity>
                         <period>
-                            <startDate> {{.Dates.PeriodStart}} </startDate>
-                            <endDate> {{.Dates.PeriodEnd}} </endDate>
+                            <startDate>{{.Dates.PeriodStart}}</startDate>
+                            <endDate>{{.Dates.PeriodEnd}}</endDate>
                         </period>
                     </context>
                     <unit id="GBP-CT600">
@@ -555,40 +536,36 @@
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:CompanyName"
+                        >{{.CompanyName}}</ix:nonNumeric
                     >
-                        {{.CompanyName}}
-                    </ix:nonNumeric>
                     <br />
                     Utr:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:TaxReference"
+                        >{{.UTR}}</ix:nonNumeric
                     >
-                        {{.UTR}}
-                    </ix:nonNumeric>
                     | Accounting Period:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:StartOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodStartSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodStartSlash}}
-                    </ix:nonNumeric>
                     -
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:EndOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodEndSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodEndSlash}}
-                    </ix:nonNumeric>
                     <span style="display: none">
                         <ix:nonNumeric
                             contextRef="CY_Comps_Duration"
                             name="ct-comp:CompanyIsAPartnerInAFirm"
+                            >{{if
+                            .IsPartnerInFirm}}true{{else}}false{{end}}</ix:nonNumeric
                         >
-                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
-                        </ix:nonNumeric>
                     </span>
                 </h2>
             </div>
@@ -602,9 +579,8 @@
                             contextRef="CY_Comps_Instant"
                             format="ixt:datelonguk"
                             name="ct-comp:PeriodOfAccountStartDate"
+                            >{{.Dates.PeriodStartLong}}</ix:nonNumeric
                         >
-                            {{.Dates.PeriodStartLong}}
-                        </ix:nonNumeric>
                     </td>
                 </tr>
                 <tr>
@@ -614,9 +590,8 @@
                             contextRef="CY_Comps_Instant"
                             format="ixt:datelonguk"
                             name="ct-comp:PeriodOfAccountEndDate"
+                            >{{.Dates.PeriodEndLong}}</ix:nonNumeric
                         >
-                            {{.Dates.PeriodEndLong}}
-                        </ix:nonNumeric>
                     </td>
                 </tr>
             </table>
@@ -627,40 +602,36 @@
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:CompanyName"
+                        >{{.CompanyName}}</ix:nonNumeric
                     >
-                        {{.CompanyName}}
-                    </ix:nonNumeric>
                     <br />
                     Utr:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:TaxReference"
+                        >{{.UTR}}</ix:nonNumeric
                     >
-                        {{.UTR}}
-                    </ix:nonNumeric>
                     | Accounting Period:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:StartOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodStartSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodStartSlash}}
-                    </ix:nonNumeric>
                     -
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:EndOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodEndSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodEndSlash}}
-                    </ix:nonNumeric>
                     <span style="display: none">
                         <ix:nonNumeric
                             contextRef="CY_Comps_Duration"
                             name="ct-comp:CompanyIsAPartnerInAFirm"
+                            >{{if
+                            .IsPartnerInFirm}}true{{else}}false{{end}}</ix:nonNumeric
                         >
-                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
-                        </ix:nonNumeric>
                     </span>
                 </h2>
             </div>
@@ -685,9 +656,8 @@
                             format="ixt:numcommadot"
                             name="core:GrossProfitLoss"
                             unitRef="GBP"
+                            >{{commaNum .Comp.GrossProfit}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.GrossProfit}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -746,9 +716,8 @@
                             format="ixt:numcommadot"
                             name="dpl-core:BankInterestSimilarIncomeReceivable"
                             unitRef="GBP"
+                            >{{commaNum .Comp.InterestReceived}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.InterestReceived}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
             </table>
@@ -766,9 +735,8 @@
                             format="ixt:numcommadot"
                             name="core:TurnoverRevenue"
                             unitRef="GBP"
+                            >{{commaNum .Comp.GrossProfit}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.GrossProfit}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -804,9 +772,8 @@
                             format="ixt:numcommadot"
                             name="core:GrossProfitLoss"
                             unitRef="GBP"
+                            >{{commaNum .Comp.GrossProfit}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.GrossProfit}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
             </table>
@@ -817,40 +784,36 @@
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:CompanyName"
+                        >{{.CompanyName}}</ix:nonNumeric
                     >
-                        {{.CompanyName}}
-                    </ix:nonNumeric>
                     <br />
                     Utr:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:TaxReference"
+                        >{{.UTR}}</ix:nonNumeric
                     >
-                        {{.UTR}}
-                    </ix:nonNumeric>
                     | Accounting Period:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:StartOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodStartSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodStartSlash}}
-                    </ix:nonNumeric>
                     -
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:EndOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodEndSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodEndSlash}}
-                    </ix:nonNumeric>
                     <span style="display: none">
                         <ix:nonNumeric
                             contextRef="CY_Comps_Duration"
                             name="ct-comp:CompanyIsAPartnerInAFirm"
+                            >{{if
+                            .IsPartnerInFirm}}true{{else}}false{{end}}</ix:nonNumeric
                         >
-                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
-                        </ix:nonNumeric>
                     </span>
                 </h2>
             </div>
@@ -875,9 +838,8 @@
                             format="ixt:numcommadot"
                             name="direp:CompanyContributionsToMoneyPurchasePlansDirectors"
                             unitRef="GBP"
+                            >{{commaNum .Comp.DirectorsPension}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.DirectorsPension}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -889,9 +851,9 @@
                             format="ixt:numcommadot"
                             name="direp:SalariesFeesDirectors"
                             unitRef="GBP"
+                            >{{commaNum
+                            .Comp.DirectorsRemuneration}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.DirectorsRemuneration}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -915,9 +877,8 @@
                             format="ixt:numcommadot"
                             name="dpl-core:BankCharges"
                             unitRef="GBP"
+                            >{{commaNum .Comp.BankCharges}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.BankCharges}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -929,9 +890,8 @@
                             format="ixt:numcommadot"
                             name="core:InsuranceCosts"
                             unitRef="GBP"
+                            >{{commaNum .Comp.Insurance}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.Insurance}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -943,9 +903,9 @@
                             format="ixt:numcommadot"
                             name="dpl-core:TravelSubsistenceCosts"
                             unitRef="GBP"
+                            >{{commaNum
+                            .Comp.TravelSubsistence}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.TravelSubsistence}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -957,9 +917,8 @@
                             format="ixt:numcommadot"
                             name="dpl-core:OtherOperationalAdministrationCosts"
                             unitRef="GBP"
+                            >{{commaNum .Comp.AdminExpenses}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.AdminExpenses}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -974,9 +933,8 @@
                             format="ixt:numcommadot"
                             name="dpl-core:OtherCosts"
                             unitRef="GBP"
+                            >{{commaNum .Comp.SundryExpenses}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.SundryExpenses}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -996,40 +954,36 @@
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:CompanyName"
+                        >{{.CompanyName}}</ix:nonNumeric
                     >
-                        {{.CompanyName}}
-                    </ix:nonNumeric>
                     <br />
                     Utr:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:TaxReference"
+                        >{{.UTR}}</ix:nonNumeric
                     >
-                        {{.UTR}}
-                    </ix:nonNumeric>
                     | Accounting Period:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:StartOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodStartSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodStartSlash}}
-                    </ix:nonNumeric>
                     -
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:EndOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodEndSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodEndSlash}}
-                    </ix:nonNumeric>
                     <span style="display: none">
                         <ix:nonNumeric
                             contextRef="CY_Comps_Duration"
                             name="ct-comp:CompanyIsAPartnerInAFirm"
+                            >{{if
+                            .IsPartnerInFirm}}true{{else}}false{{end}}</ix:nonNumeric
                         >
-                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
-                        </ix:nonNumeric>
                     </span>
                 </h2>
             </div>
@@ -1088,40 +1042,36 @@
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:CompanyName"
+                        >{{.CompanyName}}</ix:nonNumeric
                     >
-                        {{.CompanyName}}
-                    </ix:nonNumeric>
                     <br />
                     Utr:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:TaxReference"
+                        >{{.UTR}}</ix:nonNumeric
                     >
-                        {{.UTR}}
-                    </ix:nonNumeric>
                     | Accounting Period:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:StartOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodStartSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodStartSlash}}
-                    </ix:nonNumeric>
                     -
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:EndOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodEndSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodEndSlash}}
-                    </ix:nonNumeric>
                     <span style="display: none">
                         <ix:nonNumeric
                             contextRef="CY_Comps_Duration"
                             name="ct-comp:CompanyIsAPartnerInAFirm"
+                            >{{if
+                            .IsPartnerInFirm}}true{{else}}false{{end}}</ix:nonNumeric
                         >
-                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
-                        </ix:nonNumeric>
                     </span>
                 </h2>
             </div>
@@ -1133,40 +1083,36 @@
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:CompanyName"
+                        >{{.CompanyName}}</ix:nonNumeric
                     >
-                        {{.CompanyName}}
-                    </ix:nonNumeric>
                     <br />
                     Utr:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:TaxReference"
+                        >{{.UTR}}</ix:nonNumeric
                     >
-                        {{.UTR}}
-                    </ix:nonNumeric>
                     | Accounting Period:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:StartOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodStartSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodStartSlash}}
-                    </ix:nonNumeric>
                     -
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:EndOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodEndSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodEndSlash}}
-                    </ix:nonNumeric>
                     <span style="display: none">
                         <ix:nonNumeric
                             contextRef="CY_Comps_Duration"
                             name="ct-comp:CompanyIsAPartnerInAFirm"
+                            >{{if
+                            .IsPartnerInFirm}}true{{else}}false{{end}}</ix:nonNumeric
                         >
-                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
-                        </ix:nonNumeric>
                     </span>
                 </h2>
             </div>
@@ -1445,40 +1391,36 @@
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:CompanyName"
+                        >{{.CompanyName}}</ix:nonNumeric
                     >
-                        {{.CompanyName}}
-                    </ix:nonNumeric>
                     <br />
                     Utr:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:TaxReference"
+                        >{{.UTR}}</ix:nonNumeric
                     >
-                        {{.UTR}}
-                    </ix:nonNumeric>
                     | Accounting Period:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:StartOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodStartSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodStartSlash}}
-                    </ix:nonNumeric>
                     -
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:EndOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodEndSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodEndSlash}}
-                    </ix:nonNumeric>
                     <span style="display: none">
                         <ix:nonNumeric
                             contextRef="CY_Comps_Duration"
                             name="ct-comp:CompanyIsAPartnerInAFirm"
+                            >{{if
+                            .IsPartnerInFirm}}true{{else}}false{{end}}</ix:nonNumeric
                         >
-                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
-                        </ix:nonNumeric>
                     </span>
                 </h2>
             </div>
@@ -1490,40 +1432,36 @@
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:CompanyName"
+                        >{{.CompanyName}}</ix:nonNumeric
                     >
-                        {{.CompanyName}}
-                    </ix:nonNumeric>
                     <br />
                     Utr:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:TaxReference"
+                        >{{.UTR}}</ix:nonNumeric
                     >
-                        {{.UTR}}
-                    </ix:nonNumeric>
                     | Accounting Period:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:StartOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodStartSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodStartSlash}}
-                    </ix:nonNumeric>
                     -
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:EndOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodEndSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodEndSlash}}
-                    </ix:nonNumeric>
                     <span style="display: none">
                         <ix:nonNumeric
                             contextRef="CY_Comps_Duration"
                             name="ct-comp:CompanyIsAPartnerInAFirm"
+                            >{{if
+                            .IsPartnerInFirm}}true{{else}}false{{end}}</ix:nonNumeric
                         >
-                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
-                        </ix:nonNumeric>
                     </span>
                 </h2>
             </div>
@@ -1557,40 +1495,36 @@
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:CompanyName"
+                        >{{.CompanyName}}</ix:nonNumeric
                     >
-                        {{.CompanyName}}
-                    </ix:nonNumeric>
                     <br />
                     Utr:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:TaxReference"
+                        >{{.UTR}}</ix:nonNumeric
                     >
-                        {{.UTR}}
-                    </ix:nonNumeric>
                     | Accounting Period:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:StartOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodStartSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodStartSlash}}
-                    </ix:nonNumeric>
                     -
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:EndOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodEndSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodEndSlash}}
-                    </ix:nonNumeric>
                     <span style="display: none">
                         <ix:nonNumeric
                             contextRef="CY_Comps_Duration"
                             name="ct-comp:CompanyIsAPartnerInAFirm"
+                            >{{if
+                            .IsPartnerInFirm}}true{{else}}false{{end}}</ix:nonNumeric
                         >
-                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
-                        </ix:nonNumeric>
                     </span>
                 </h2>
             </div>
@@ -1611,9 +1545,8 @@
                             format="ixt:numcommadot"
                             name="ct-comp:ProfitLossPerAccounts"
                             unitRef="GBP"
+                            >{{commaNum .Comp.ProfitBeforeTax}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.ProfitBeforeTax}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -1628,9 +1561,9 @@
                             format="ixt:numcommadot"
                             name="ct-comp:AdjustmentsLossOrProfitOnSale"
                             unitRef="GBP"
+                            >{{commaNum
+                            .Comp.LossOnSaleOfFixedAssets}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.LossOnSaleOfFixedAssets}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -1645,9 +1578,9 @@
                             format="ixt:numcommadot"
                             name="ct-comp:AdjustmentsNon-tradingLoanRelationshipCreditsPerAccounts"
                             unitRef="GBP"
+                            >{{commaNum
+                            .Comp.NonTradeInterestReceived}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.NonTradeInterestReceived}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -1659,9 +1592,9 @@
                             format="ixt:numcommadot"
                             name="ct-comp:CapitalAllowancesBalancingCharges"
                             unitRef="GBP"
+                            >{{commaNum
+                            .Comp.NetCapitalAllowances}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.NetCapitalAllowances}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -1678,9 +1611,9 @@
                             format="ixt:numcommadot"
                             name="ct-comp:AdjustedProfitForThePeriod"
                             unitRef="GBP"
+                            >{{commaNum
+                            .Comp.AdjustedTradingProfit}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.AdjustedTradingProfit}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
             </table>
@@ -1691,40 +1624,36 @@
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:CompanyName"
+                        >{{.CompanyName}}</ix:nonNumeric
                     >
-                        {{.CompanyName}}
-                    </ix:nonNumeric>
                     <br />
                     Utr:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:TaxReference"
+                        >{{.UTR}}</ix:nonNumeric
                     >
-                        {{.UTR}}
-                    </ix:nonNumeric>
                     | Accounting Period:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:StartOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodStartSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodStartSlash}}
-                    </ix:nonNumeric>
                     -
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:EndOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodEndSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodEndSlash}}
-                    </ix:nonNumeric>
                     <span style="display: none">
                         <ix:nonNumeric
                             contextRef="CY_Comps_Duration"
                             name="ct-comp:CompanyIsAPartnerInAFirm"
+                            >{{if
+                            .IsPartnerInFirm}}true{{else}}false{{end}}</ix:nonNumeric
                         >
-                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
-                        </ix:nonNumeric>
                     </span>
                 </h2>
             </div>
@@ -1754,40 +1683,36 @@
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:CompanyName"
+                        >{{.CompanyName}}</ix:nonNumeric
                     >
-                        {{.CompanyName}}
-                    </ix:nonNumeric>
                     <br />
                     Utr:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         name="ct-comp:TaxReference"
+                        >{{.UTR}}</ix:nonNumeric
                     >
-                        {{.UTR}}
-                    </ix:nonNumeric>
                     | Accounting Period:
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:StartOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodStartSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodStartSlash}}
-                    </ix:nonNumeric>
                     -
                     <ix:nonNumeric
                         contextRef="CY_Comps_Instant"
                         format="ixt2:datedaymonthyear"
                         name="ct-comp:EndOfPeriodCoveredByReturn"
+                        >{{.Dates.PeriodEndSlash}}</ix:nonNumeric
                     >
-                        {{.Dates.PeriodEndSlash}}
-                    </ix:nonNumeric>
                     <span style="display: none">
                         <ix:nonNumeric
                             contextRef="CY_Comps_Duration"
                             name="ct-comp:CompanyIsAPartnerInAFirm"
+                            >{{if
+                            .IsPartnerInFirm}}true{{else}}false{{end}}</ix:nonNumeric
                         >
-                            {{if .IsPartnerInFirm}}true{{else}}false{{end}}
-                        </ix:nonNumeric>
                     </span>
                 </h2>
             </div>
@@ -1806,9 +1731,9 @@
                             format="ixt:numcommadot"
                             name="ct-comp:AdjustedTradingProfitOfThisPeriod"
                             unitRef="GBP"
+                            >{{commaNum
+                            .Comp.AdjustedTradingProfit}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.AdjustedTradingProfit}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -1820,9 +1745,9 @@
                             format="ixt:numcommadot"
                             name="ct-comp:NetTradingProfits"
                             unitRef="GBP"
+                            >{{commaNum
+                            .Comp.NetTradingProfits}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.NetTradingProfits}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -1836,9 +1761,9 @@
                             format="ixt:numcommadot"
                             name="ct-comp:ProfitsAndGainsFromNon-tradingLoanRelationships"
                             unitRef="GBP"
+                            >{{commaNum
+                            .Comp.ProfitsFromNonTradingLoan}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.ProfitsFromNonTradingLoan}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -1856,9 +1781,9 @@
                             format="ixt:numcommadot"
                             name="ct-comp:ProfitsBeforeOtherDeductionsAndReliefs"
                             unitRef="GBP"
+                            >{{commaNum
+                            .Comp.ProfitsBeforeOtherDeductions}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.ProfitsBeforeOtherDeductions}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
@@ -1886,9 +1811,9 @@
                             format="ixt:numcommadot"
                             name="ct-comp:TotalProfitsChargeableToCorporationTax"
                             unitRef="GBP"
+                            >{{commaNum
+                            .Comp.TotalProfitsChargeable}}</ix:nonFraction
                         >
-                            {{commaNum .Comp.TotalProfitsChargeable}}
-                        </ix:nonFraction>
                     </td>
                 </tr>
                 <tr>
