@@ -644,6 +644,7 @@ func resolveTaxFigures(payload models.CT600Request, ctData *models.CT600Data, pr
 		f.fy2Profit = ptrVal(ctData.TaxCalculation.FY2Profit1)
 		f.fy2Rate = ptrVal(ctData.TaxCalculation.FY2RateOfTax1)
 		f.fy2Tax = ptrVal(ctData.TaxCalculation.FY2Tax1)
+		f.marginalRateRelief = ptrVal(ctData.TaxCalculation.MarginalReliefForRingFenceTrades)
 	}
 	if ctData.ExtraFields != nil {
 		f.corporationTax = ptrVal(ctData.ExtraFields.CorporationTax)
@@ -652,7 +653,6 @@ func resolveTaxFigures(payload models.CT600Request, ctData *models.CT600Data, pr
 		f.selfAssessment = ptrVal(ctData.ExtraFields.SelfAssessmentOfTaxPayable)
 		f.totalReliefsAndDeductions = ptrVal(ctData.ExtraFields.TotalReliefsAndDeductionInTermsOfTax)
 	}
-	f.marginalRateRelief = ptrVal(ctData.TaxCalculation.MarginalReliefForRingFenceTrades)
 	return f
 }
 
