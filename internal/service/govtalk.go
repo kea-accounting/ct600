@@ -495,7 +495,7 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 
 	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTax = HMRCDecimal(figures.corporationTax)
 	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.NetCorporationTaxChargeable = HMRCDecimal(figures.taxChargeable)
-	if figures.marginalRateRelief > 0 {
+	if figures.marginalRateRelief > 0 && payload.CT600.ExtraFields != nil {
 		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.AssociatedCompanies = &AssociatedCompanies{
 			StartingOrSmallCompaniesRate: "yes",
 			ThisPeriod:                   payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInThisPeriod,
