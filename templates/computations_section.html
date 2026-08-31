@@ -6,10 +6,10 @@
                 <ix:references>
                     <link:schemaRef
                         xlink:type="simple"
-                        xlink:href="http://www.hmrc.gov.uk/schemas/ct/comp/2023-01-01/ct-comp-2023.xsd"
+                        xlink:href="http://www.hmrc.gov.uk/schemas/ct/comp/2024-01-01/ct-comp-2024.xsd"
                     />
                     <link:schemaRef
-                        xlink:href="https://xbrl.frc.org.uk/dpl/2024-01-01/dpl-2024-01-01.xsd"
+                        xlink:href="https://xbrl.frc.org.uk/dpl/2026-01-01/dpl-2026-01-01.xsd"
                         xlink:type="simple"
                     />
                 </ix:references>
@@ -683,7 +683,7 @@
                             contextRef="CY_Duration"
                             decimals="0"
                             format="ixt:numcommadot"
-                            name="uk-gaap-core:GrossProfitLoss"
+                            name="core:GrossProfitLoss"
                             unitRef="GBP"
                         >
                             {{commaNum .Comp.GrossProfit}}
@@ -705,7 +705,7 @@
                             contextRef="CY_Duration"
                             decimals="0"
                             format="ixt:numcommadot"
-                            name="uk-gaap-core:CoronavirusJobRetentionSchemeIncome"
+                            name="core:CoronavirusJobRetentionSchemeIncome"
                             unitRef="GBP"
                         >
                             0
@@ -724,7 +724,7 @@
                             contextRef="CY_Duration"
                             decimals="0"
                             format="ixt:numcommadot"
-                            name="uk-gaap-core:OtherCoronavirusGrants"
+                            name="core:OtherCoronavirusGrants"
                             unitRef="GBP"
                         >
                             0
@@ -764,7 +764,7 @@
                             contextRef="CY_Duration"
                             decimals="0"
                             format="ixt:numcommadot"
-                            name="uk-gaap-core:TurnoverRevenue"
+                            name="core:TurnoverRevenue"
                             unitRef="GBP"
                         >
                             {{commaNum .Comp.GrossProfit}}
@@ -783,7 +783,7 @@
                             contextRef="CY_Duration"
                             decimals="0"
                             format="ixt:numcommadot"
-                            name="uk-gaap-core:CostSales"
+                            name="core:CostSales"
                             unitRef="GBP"
                         >
                             0
@@ -802,7 +802,7 @@
                             contextRef="CY_Duration"
                             decimals="0"
                             format="ixt:numcommadot"
-                            name="uk-gaap-core:GrossProfitLoss"
+                            name="core:GrossProfitLoss"
                             unitRef="GBP"
                         >
                             {{commaNum .Comp.GrossProfit}}
@@ -873,7 +873,7 @@
                             contextRef="CY_ExpenseType_AdminExpenses"
                             decimals="0"
                             format="ixt:numcommadot"
-                            name="uk-direp:CompanyContributionsToMoneyPurchasePlansDirectors"
+                            name="direp:CompanyContributionsToMoneyPurchasePlansDirectors"
                             unitRef="GBP"
                         >
                             {{commaNum .Comp.DirectorsPension}}
@@ -887,7 +887,7 @@
                             contextRef="CY_ExpenseType_AdminExpenses"
                             decimals="0"
                             format="ixt:numcommadot"
-                            name="uk-direp:SalariesFeesDirectors"
+                            name="direp:SalariesFeesDirectors"
                             unitRef="GBP"
                         >
                             {{commaNum .Comp.DirectorsRemuneration}}
@@ -927,7 +927,7 @@
                             contextRef="CY_Duration"
                             decimals="0"
                             format="ixt:numcommadot"
-                            name="uk-gaap-core:InsuranceCosts"
+                            name="core:InsuranceCosts"
                             unitRef="GBP"
                         >
                             {{commaNum .Comp.Insurance}}

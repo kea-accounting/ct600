@@ -104,8 +104,8 @@ func TestSandboxSubmission(t *testing.T) {
 		AverageEmployees: ptrInt(2),
 	}
 
-	periodStart := "2024-04-01"
-	periodEnd := "2025-03-31"
+	periodStart := "2025-04-01"
+	periodEnd := "2026-03-31"
 	companyName := "Test Company Ltd"
 
 	ct600Data := &models.CT600Data{
