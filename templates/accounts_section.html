@@ -6,101 +6,90 @@
                 <ix:hidden>
                     <ix:nonNumeric
                         contextRef="CY"
-                        name="uk-bus:NameProductionSoftware"
+                        name="bus:NameProductionSoftware"
                     >
                         Kea Accounting
                     </ix:nonNumeric>
                     <ix:nonNumeric
                         contextRef="CY"
-                        name="uk-bus:UKCompaniesHouseRegisteredNumber"
+                        name="bus:UKCompaniesHouseRegisteredNumber"
                     >
                         {{.CompanyNumber}}
                     </ix:nonNumeric>
                     <ix:nonNumeric
                         contextRef="Countries_CY"
                         format="ixt2:nocontent"
-                        name="uk-bus:CountryFormationOrIncorporation"
+                        name="bus:CountryFormationOrIncorporation"
                     />
                     <ix:nonNumeric
                         contextRef="Currencies_CY"
                         format="ixt2:nocontent"
-                        name="uk-bus:PrincipalCurrencyUsedInBusinessReport"
+                        name="bus:PrincipalCurrencyUsedInBusinessReport"
                     />
-                    <ix:nonNumeric
-                        contextRef="CY"
-                        name="core:DescriptionBodyAuthorisingFinancialStatements"
-                    >
-                        Board of Directors
-                    </ix:nonNumeric>
                     <ix:nonNumeric
                         contextRef="LegalFormEntity_CY"
                         format="ixt2:nocontent"
-                        name="uk-bus:LegalFormEntity"
+                        name="bus:LegalFormEntity"
                     />
                     <ix:nonNumeric
                         contextRef="AccountingStandards_CY"
                         format="ixt2:nocontent"
-                        name="uk-bus:AccountingStandardsApplied"
+                        name="bus:AccountingStandardsApplied"
                     />
                     <ix:nonNumeric
                         contextRef="AccountsStatus_CY"
                         format="ixt2:nocontent"
-                        name="uk-bus:AccountsStatusAuditedOrUnaudited"
+                        name="bus:AccountsStatusAuditedOrUnaudited"
                     />
                     <ix:nonNumeric
                         contextRef="AccountsType_CY"
                         format="ixt2:nocontent"
-                        name="uk-bus:AccountsType"
-                    />
-                    <ix:nonNumeric
-                        contextRef="Director1_CY"
-                        format="ixt2:nocontent"
-                        name="core:DirectorSigningFinancialStatements"
+                        name="bus:AccountsType"
                     />
                     <ix:nonNumeric
                         contextRef="CY_END"
                         format="ixt2:datedaymonthyear"
-                        name="uk-bus:StartDateForPeriodCoveredByReport"
+                        name="bus:StartDateForPeriodCoveredByReport"
                     >
                         {{.Dates.PeriodStartShort}}
                     </ix:nonNumeric>
                     <ix:nonNumeric
                         contextRef="CY_END"
                         format="ixt2:datedaymonthyear"
-                        name="uk-bus:EndDateForPeriodCoveredByReport"
+                        name="bus:EndDateForPeriodCoveredByReport"
                     >
                         {{.Dates.PeriodEndShort}}
                     </ix:nonNumeric>
                     <ix:nonNumeric
                         contextRef="CY_END"
                         format="ixt2:datedaymonthyear"
-                        name="uk-bus:BalanceSheetDate"
+                        name="bus:BalanceSheetDate"
                     >
                         {{.Dates.PeriodEndShort}}
                     </ix:nonNumeric>
                     <ix:nonNumeric
                         contextRef="CY"
-                        name="uk-bus:DescriptionPrincipalActivities"
+                        name="bus:DescriptionPrincipalActivities"
                     >
                         {{.PrincipalActivities}}
                     </ix:nonNumeric>
                     <ix:nonNumeric
                         contextRef="CY"
                         format="{{if .IsDormant}}ixt2:booleantrue{{else}}ixt2:booleanfalse{{end}}"
-                        name="uk-bus:EntityDormantTruefalse"
+                        name="bus:EntityDormantTruefalse"
                     >
                         {{if .IsDormant}}true{{else}}false{{end}}
                     </ix:nonNumeric>
                     <ix:nonNumeric
                         contextRef="CY"
                         format="ixt2:nocontent"
-                        name="uk-bus:EntityTradingStatus"
+                        name="bus:EntityTradingStatus"
                     />
                 </ix:hidden>
                 <ix:references>
                     <link:schemaRef
-                        xlink:href="https://xbrl.frc.org.uk/FRS-102/2024-01-01/FRS-102-2024-01-01.xsd"
                         xlink:type="simple"
+                        xlink:href="https://xbrl.frc.org.uk/FRS-102/2026-01-01/FRS-102-2026-01-01.xsd"
                     />
                 </ix:references>
                 <ix:resources>
@@ -211,9 +200,9 @@
                             </xbrli:identifier>
                             <xbrli:segment>
                                 <xbrldi:explicitMember
-                                    dimension="curr:CurrenciesDimension"
+                                    dimension="currencies:CurrenciesDimension"
                                 >
-                                    curr:PoundSterling
+                                    currencies:PoundSterling
                                 </xbrldi:explicitMember>
                             </xbrli:segment>
                         </xbrli:entity>
@@ -226,6 +215,30 @@
                             </xbrli:endDate>
                         </xbrli:period>
                     </xbrli:context>
+                    <xbrli:context id="Currencies_PY">
+                        <xbrli:entity>
+                            <xbrli:identifier
+                                scheme="http://www.companieshouse.gov.uk/"
+                            >
+                                {{.CompanyNumber}}
+                            </xbrli:identifier>
+                            <xbrli:segment>
+                                <xbrldi:explicitMember
+                                    dimension="currencies:CurrenciesDimension"
+                                >
+                                    currencies:PoundSterling
+                                </xbrldi:explicitMember>
+                            </xbrli:segment>
+                        </xbrli:entity>
+                        <xbrli:period>
+                            <xbrli:startDate>
+                                {{.Dates.PriorYearStart}}
+                            </xbrli:startDate>
+                            <xbrli:endDate>
+                                {{.Dates.PriorYearEnd}}
+                            </xbrli:endDate>
+                        </xbrli:period>
+                    </xbrli:context>
                     <xbrli:context id="LegalFormEntity_CY">
                         <xbrli:entity>
                             <xbrli:identifier
@@ -235,9 +248,9 @@
                             </xbrli:identifier>
                             <xbrli:segment>
                                 <xbrldi:explicitMember
-                                    dimension="uk-bus:LegalFormEntityDimension"
+                                    dimension="bus:LegalFormEntityDimension"
                                 >
-                                    uk-bus:PrivateLimitedCompanyLtd
+                                    bus:PrivateLimitedCompanyLtd
                                 </xbrldi:explicitMember>
                             </xbrli:segment>
                         </xbrli:entity>
@@ -259,9 +272,9 @@
                             </xbrli:identifier>
                             <xbrli:segment>
                                 <xbrldi:explicitMember
-                                    dimension="uk-bus:AccountingStandardsDimension"
+                                    dimension="bus:AccountingStandardsDimension"
                                 >
-                                    uk-bus:Micro-entities
+                                    bus:Micro-entities
                                 </xbrldi:explicitMember>
                             </xbrli:segment>
                         </xbrli:entity>
@@ -283,9 +296,9 @@
                             </xbrli:identifier>
                             <xbrli:segment>
                                 <xbrldi:explicitMember
-                                    dimension="uk-bus:AccountsStatusDimension"
+                                    dimension="bus:AccountsStatusDimension"
                                 >
-                                    uk-bus:AuditExempt-NoAccountantsReport
+                                    bus:AuditExempt-NoAccountantsReport
                                 </xbrldi:explicitMember>
                             </xbrli:segment>
                         </xbrli:entity>
@@ -307,9 +320,9 @@
                             </xbrli:identifier>
                             <xbrli:segment>
                                 <xbrldi:explicitMember
-                                    dimension="uk-bus:AccountsTypeDimension"
+                                    dimension="bus:AccountsTypeDimension"
                                 >
-                                    uk-bus:FullAccounts
+                                    bus:FullAccounts
                                 </xbrldi:explicitMember>
                             </xbrli:segment>
                         </xbrli:entity>
@@ -331,9 +344,9 @@
                             </xbrli:identifier>
                             <xbrli:segment>
                                 <xbrldi:explicitMember
-                                    dimension="uk-bus:EntityContactTypeDimension"
+                                    dimension="bus:EntityContactTypeDimension"
                                 >
-                                    uk-bus:RegisteredOffice
+                                    bus:RegisteredOffice
                                 </xbrldi:explicitMember>
                             </xbrli:segment>
                         </xbrli:entity>
@@ -355,9 +368,9 @@
                             </xbrli:identifier>
                             <xbrli:segment>
                                 <xbrldi:explicitMember
-                                    dimension="uk-bus:EntityOfficersDimension"
+                                    dimension="bus:EntityOfficersDimension"
                                 >
-                                    uk-bus:Director1
+                                    bus:Director1
                                 </xbrldi:explicitMember>
                             </xbrli:segment>
                         </xbrli:entity>
@@ -379,9 +392,9 @@
                             </xbrli:identifier>
                             <xbrli:segment>
                                 <xbrldi:explicitMember
-                                    dimension="uk-bus:EntityOfficersDimension"
+                                    dimension="bus:EntityOfficersDimension"
                                 >
-                                    uk-bus:Director1
+                                    bus:Director1
                                 </xbrldi:explicitMember>
                             </xbrli:segment>
                         </xbrli:entity>
@@ -400,9 +413,9 @@
                             </xbrli:identifier>
                             <xbrli:segment>
                                 <xbrldi:explicitMember
-                                    dimension="uk-bus:EntityOfficersDimension"
+                                    dimension="bus:EntityOfficersDimension"
                                 >
-                                    uk-bus:Director1
+                                    bus:Director1
                                 </xbrldi:explicitMember>
                             </xbrli:segment>
                         </xbrli:entity>
@@ -750,7 +763,7 @@
                 <h1 class="text--center">
                     <ix:nonNumeric
                         contextRef="CY"
-                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                        name="bus:EntityCurrentLegalOrRegisteredName"
                     >
                         {{.CompanyName}}
                     </ix:nonNumeric>
@@ -761,14 +774,14 @@
                 <br />
                 <ix:nonNumeric
                     contextRef="CY"
-                    name="uk-bus:UKCompaniesHouseRegisteredNumber"
+                    name="bus:UKCompaniesHouseRegisteredNumber"
                 >
                     {{.CompanyNumber}}
                 </ix:nonNumeric>
                 (England and Wales)
             </h2>
             <h2 class="text--center margin-large" id="accountsHeaderTitle">
-                <ix:nonNumeric contextRef="CY" name="uk-bus:ReportTitle">
+                <ix:nonNumeric contextRef="CY" name="bus:ReportTitle">
                     Unaudited micro entity accounts for the year ended
                     {{.Dates.PeriodEndEN}}
                 </ix:nonNumeric>
@@ -788,7 +801,7 @@
                 <h1 class="text--center">
                     <ix:nonNumeric
                         contextRef="CY"
-                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                        name="bus:EntityCurrentLegalOrRegisteredName"
                     >
                         {{.CompanyName}}
                     </ix:nonNumeric>
@@ -850,7 +863,7 @@
                 <h1 class="text--center">
                     <ix:nonNumeric
                         contextRef="CY"
-                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                        name="bus:EntityCurrentLegalOrRegisteredName"
                     >
                         {{.CompanyName}}
                     </ix:nonNumeric>
@@ -879,28 +892,28 @@
                         <td>
                             <ix:nonNumeric
                                 contextRef="EntityContactInfo_CY"
-                                name="uk-bus:AddressLine1"
+                                name="bus:AddressLine1"
                             >
                                 {{if .Address}}{{.Address.Line1}}{{end}}
                             </ix:nonNumeric>
                             <br />
                             <ix:nonNumeric
                                 contextRef="EntityContactInfo_CY"
-                                name="uk-bus:AddressLine2"
+                                name="bus:AddressLine2"
                             >
                                 {{if .Address}}{{.Address.Line2}}{{end}}
                             </ix:nonNumeric>
                             <br />
                             <ix:nonNumeric
                                 contextRef="EntityContactInfo_CY"
-                                name="uk-bus:AddressLine3"
+                                name="bus:AddressLine3"
                             >
                                 {{if .Address}}{{.Address.Line3}}{{end}}
                             </ix:nonNumeric>
                             <br />
                             <ix:nonNumeric
                                 contextRef="EntityContactInfo_CY"
-                                name="uk-bus:PrincipalLocation-CityOrTown"
+                                name="bus:PrincipalLocation-CityOrTown"
                             >
                                 {{if .Address}}{{.Address.City}}{{end}}
                             </ix:nonNumeric>
@@ -909,7 +922,7 @@
                             <br />
                             <ix:nonNumeric
                                 contextRef="EntityContactInfo_CY"
-                                name="uk-bus:PostalCodeZip"
+                                name="bus:PostalCodeZip"
                             >
                                 {{if .Address}}{{.Address.PostalCode}}{{end}}
                             </ix:nonNumeric>
@@ -930,7 +943,7 @@
                         <td>
                             <ix:nonNumeric
                                 contextRef="CY"
-                                name="uk-bus:UKCompaniesHouseRegisteredNumber"
+                                name="bus:UKCompaniesHouseRegisteredNumber"
                             >
                                 {{.CompanyNumber}}
                             </ix:nonNumeric>
@@ -953,7 +966,7 @@
                 <h1 class="text--center">
                     <ix:nonNumeric
                         contextRef="CY"
-                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                        name="bus:EntityCurrentLegalOrRegisteredName"
                     >
                         {{.CompanyName}}
                     </ix:nonNumeric>
@@ -1169,7 +1182,7 @@
                 <h1 class="text--center">
                     <ix:nonNumeric
                         contextRef="CY"
-                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                        name="bus:EntityCurrentLegalOrRegisteredName"
                     >
                         {{.CompanyName}}
                     </ix:nonNumeric>
@@ -1182,7 +1195,7 @@
                     <ix:nonNumeric
                         contextRef="CY_END"
                         format="ixt2:datedaymonthyearen"
-                        name="uk-bus:BalanceSheetDate"
+                        name="bus:BalanceSheetDate"
                     >
                         {{.Dates.PeriodEndEN}}
                     </ix:nonNumeric>
@@ -1394,7 +1407,7 @@
                 <h1 class="text--center">
                     <ix:nonNumeric
                         contextRef="CY"
-                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                        name="bus:EntityCurrentLegalOrRegisteredName"
                     >
                         {{.CompanyName}}
                     </ix:nonNumeric>
@@ -1442,7 +1455,14 @@
             </p>
             <div id="accounts-approval-balance-sheet">
                 <p class="strong">
-                    This report was approved by the board of directors on
+                    This report was approved by the
+                    <ix:nonNumeric
+                        contextRef="CY"
+                        name="core:DescriptionBodyAuthorisingFinancialStatements"
+                    >
+                        board of directors
+                    </ix:nonNumeric>
+                    on
                     <ix:nonNumeric
                         contextRef="CY_END"
                         format="ixt2:datedaymonthyearen"
@@ -1457,7 +1477,7 @@
                     Name:
                     <ix:nonNumeric
                         contextRef="Director1_CY"
-                        name="uk-bus:NameEntityOfficer"
+                        name="bus:NameEntityOfficer"
                     >
                         {{.DirectorName}}
                     </ix:nonNumeric>
@@ -1478,7 +1498,7 @@
                 <h1 class="text--center">
                     <ix:nonNumeric
                         contextRef="CY"
-                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                        name="bus:EntityCurrentLegalOrRegisteredName"
                     >
                         {{.CompanyName}}
                     </ix:nonNumeric>
@@ -1501,7 +1521,7 @@
                             decimals="0"
                             format="ixt:numcommadot"
                             name="core:AverageNumberEmployeesDuringPeriod"
-                            unitRef="GBP"
+                            unitRef="pure"
                         >
                             {{.AverageEmployees}}
                         </ix:nonFraction>
@@ -1519,7 +1539,7 @@
                 <h1 class="text--center">
                     <ix:nonNumeric
                         contextRef="CY"
-                        name="uk-bus:EntityCurrentLegalOrRegisteredName"
+                        name="bus:EntityCurrentLegalOrRegisteredName"
                     >
                         {{.CompanyName}}
                     </ix:nonNumeric>
