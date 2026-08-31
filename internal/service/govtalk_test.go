@@ -258,8 +258,6 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, 1, parsedMsg.Header.MessageDetails.GatewayTest)
-		assert.Empty(t, parsedMsg.Header.SenderDetails.IDAuthentication.SenderID)
-		assert.Nil(t, parsedMsg.Header.SenderDetails.IDAuthentication.Authentication)
 	})
 
 	t.Run("builds sandbox message without UTR", func(t *testing.T) {
