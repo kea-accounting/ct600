@@ -677,6 +677,7 @@ func marshalXML(msg GovTalkMessage) ([]byte, error) {
 	var buf bytes.Buffer
 	buf.WriteString(xml.Header)
 	enc := xml.NewEncoder(&buf)
+	enc.Indent("", "\t")
 	if err := enc.Encode(msg); err != nil {
 		return nil, err
 	}
@@ -687,6 +688,7 @@ func marshalBodyXML(msg *GovTalkBody) ([]byte, error) {
 	var buf bytes.Buffer
 	buf.WriteString(xml.Header)
 	enc := xml.NewEncoder(&buf)
+	enc.Indent("", "\t")
 	if err := enc.Encode(msg); err != nil {
 		return nil, err
 	}
