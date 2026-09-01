@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-validate_ixbrl.py – Arelle-based iXBRL round-trip validation + fallback regex extraction.
+validate_ixbrl.py – Arelle-based iXBRL round-trip validation + BeautifulSoup fallback extraction.
 
 Usage:
     python scripts/validate_ixbrl.py <ixbrl_file> <expected_json>
@@ -9,7 +9,9 @@ Usage:
 import argparse
 import json
 import sys
-import re
+
+from bs4 import BeautifulSoup
+
 
 def parse_args():
     parser = argparse.ArgumentParser()
@@ -25,6 +27,7 @@ def validate(ixbrl_file: str, expected: dict) -> bool:
     # Optional Arelle validation - fail if there are errors.
     try:
         from arelle import Cntlr, ModelManager
+
         cntlr = Cntlr.Cntlr(logFileName="logToStdErr")
         model_manager = ModelManager.initialize(cntlr)
         model_xbrl = model_manager.load(ixbrl_file)
@@ -44,24 +47,28 @@ def validate(ixbrl_file: str, expected: dict) -> bool:
                     local = name_attr.split(":", 1)[1]
                 else:
                     local = name_attr
-            elif fact.qname is not None and getattr(fact.qname, "localName", None) is not None:
+            elif (
+                fact.qname is not None
+                and getattr(fact.qname, "localName", None) is not None
+            ):
                 local = fact.qname.localName
-            elif fact.concept is not None and getattr(fact.concept, "name", None) is not None:
+            elif (
+                fact.concept is not None
+                and getattr(fact.concept, "name", None) is not None
+            ):
                 local = fact.concept.name
 
             if not local:
                 continue
 
             val = fact.value
-            # Try to cast numeric, otherwise keep as string
             if local in ["TaxReference", "UKCompaniesHouseRegisteredNumber"]:
                 if isinstance(val, str):
                     val = val.strip()
             else:
                 try:
-                    # To extract numeric facts from formatted numbers e.g. "1,000"
                     if isinstance(val, str):
-                        val_str = val.replace(',', '').strip()
+                        val_str = val.replace(",", "").strip()
                     else:
                         val_str = val
                     val = float(val_str)
@@ -70,25 +77,49 @@ def validate(ixbrl_file: str, expected: dict) -> bool:
                         val = val.strip()
             facts_by_local.setdefault(local, []).append(val)
     except ImportError:
-        pass # Fine, fall back to Regex fully
+        pass  # Fine, fall back to BeautifulSoup fully
 
-    # ALWAYS RUN REGEX FALLBACK TO CATCH ANYTHING ARELLE DROPS!
-    with open(ixbrl_file, "r") as f:
+    # ALWAYS RUN BEAUTIFULSOUP FALLBACK TO CATCH ANYTHING ARELLE DROPS!
+    with open(ixbrl_file, "r", encoding="utf-8") as f:
         html = f.read()
 
-    numeric_pattern = re.compile(r'<ix:nonFraction[^>]*name="[^:]*:([^"]+)"[^>]*>\s*([0-9.,-]+)\s*</ix:nonFraction>')
-    for local, val in numeric_pattern.findall(html):
-        val_clean = val.replace(',', '').strip()
+    soup = BeautifulSoup(html, "html.parser")
+
+    # Extract numeric facts (nonFraction)
+    for tag in soup.find_all(
+        lambda t: t.name and t.name.lower().endswith("nonfraction")
+    ):
+        name_attr = tag.get("name", "")
+        if ":" in name_attr:
+            local = name_attr.split(":", 1)[1]
+        else:
+            local = name_attr
+        if not local:
+            continue
+
+        raw_text = tag.get_text()
+        val_clean = raw_text.replace(",", "").strip()
         try:
             parsed_val = float(val_clean)
-        except:
-            parsed_val = val.strip()
+        except (TypeError, ValueError):
+            parsed_val = raw_text.strip()
+
         if local not in facts_by_local or parsed_val not in facts_by_local[local]:
             facts_by_local.setdefault(local, []).append(parsed_val)
 
-    text_pattern = re.compile(r'<ix:nonNumeric(?:(?!\/>).)*?name="[^:]*:([^"]+)"(?:(?!\/>).)*?>\s*(.*?)\s*</ix:nonNumeric>', re.DOTALL | re.IGNORECASE)
-    for local, val in text_pattern.findall(html):
-        val_clean = val.strip()
+    # Extract text facts (nonNumeric)
+    for tag in soup.find_all(
+        lambda t: t.name and t.name.lower().endswith("nonnumeric")
+    ):
+        name_attr = tag.get("name", "")
+        if ":" in name_attr:
+            local = name_attr.split(":", 1)[1]
+        else:
+            local = name_attr
+        if not local:
+            continue
+
+        val_clean = tag.get_text().strip()
         if local not in facts_by_local or val_clean not in facts_by_local[local]:
             facts_by_local.setdefault(local, []).append(val_clean)
 
@@ -97,7 +128,10 @@ def validate(ixbrl_file: str, expected: dict) -> bool:
     for local_name, exp_vals in expected.items():
         vals = facts_by_local.get(local_name, [])
         if not vals:
-            print(f"FAIL [{local_name}]: fact '{local_name}' not found in XBRL instance", file=sys.stderr)
+            print(
+                f"FAIL [{local_name}]: fact '{local_name}' not found in XBRL instance",
+                file=sys.stderr,
+            )
             ok = False
             continue
 
@@ -107,7 +141,9 @@ def validate(ixbrl_file: str, expected: dict) -> bool:
         for exp_val in exp_vals:
             found = False
             if isinstance(exp_val, (int, float)):
-                if any(isinstance(v, (int, float)) and abs(v - exp_val) < 0.5 for v in vals):
+                if any(
+                    isinstance(v, (int, float)) and abs(v - exp_val) < 0.5 for v in vals
+                ):
                     found = True
             else:
                 exp_str = str(exp_val).strip()
@@ -115,7 +151,10 @@ def validate(ixbrl_file: str, expected: dict) -> bool:
                     found = True
 
             if isinstance(exp_val, bool):
-                if any(isinstance(v, str) and v.strip().lower() == str(exp_val).lower() for v in vals):
+                if any(
+                    isinstance(v, str) and v.strip().lower() == str(exp_val).lower()
+                    for v in vals
+                ):
                     found = True
                 elif any(isinstance(v, bool) and v == exp_val for v in vals):
                     found = True
@@ -123,13 +162,17 @@ def validate(ixbrl_file: str, expected: dict) -> bool:
                     continue
 
             if not found:
-                print(f"FAIL [{local_name}]: expected {exp_val!r}, found {vals!r} for '{local_name}'", file=sys.stderr)
+                print(
+                    f"FAIL [{local_name}]: expected {exp_val!r}, found {vals!r} for '{local_name}'",
+                    file=sys.stderr,
+                )
                 ok = False
-            else:
-                pass
 
     if arelle_errors:
-        print(f"\nArelle XBRL validation FAILED with {len(arelle_errors)} errors.", file=sys.stderr)
+        print(
+            f"\nArelle XBRL validation FAILED with {len(arelle_errors)} errors.",
+            file=sys.stderr,
+        )
         return False
 
     return ok
@@ -137,7 +180,7 @@ def validate(ixbrl_file: str, expected: dict) -> bool:
 
 def main():
     args = parse_args()
-    with open(args.expected_json, "r") as f:
+    with open(args.expected_json, "r", encoding="utf-8") as f:
         expected = json.load(f)
 
     success = validate(args.ixbrl_file, expected)

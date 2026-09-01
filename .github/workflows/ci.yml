@@ -72,7 +72,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install Arelle
-        run: pip install arelle-release
+        run: pip install arelle-release beautifulsoup4
 
       - name: Validate iXBRL with Arelle
         run: python scripts/validate_ixbrl.py /tmp/ixbrl_output.xhtml /tmp/expected_facts.json

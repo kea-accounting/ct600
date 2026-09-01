@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "arelle-release>=2.44.5",
+    "beautifulsoup4>=4.15.0",
 ]
 
 [project.scripts]
