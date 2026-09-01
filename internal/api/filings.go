@@ -494,6 +494,7 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 		}
 		ixbrlBase64 = base64.StdEncoding.EncodeToString([]byte(html))
 
+		view.IncludeComputationMeasurements = true
 		accountHtml, err = api.Renderer.GenerateAccountsHtml(&view)
 		if err != nil {
 			writeJSON(w, http.StatusInternalServerError, models.ApiResponse{

@@ -5,28 +5,29 @@ package models
 // date-format variants are pre-computed by BuildAccountsView so the template
 // itself stays logic-free.
 type AccountsView struct {
-	CompanyName               string             `json:"company_name"`
-	CompanyNumber             string             `json:"company_number"`
-	UTR                       string             `json:"utr"`
-	FiledAt                   string             `json:"filed_at"`
-	Address                   *Address           `json:"address,omitempty"`
-	PrincipalActivities       string             `json:"principal_activities"`
-	IsDormant                 bool               `json:"is_dormant"`
-	IsPartnerInFirm           bool               `json:"is_partner_in_firm"`
-	DirectorName              string             `json:"director_name"`
-	DirectorStatus            string             `json:"director_status"`
-	ApprovalDate              string             `json:"approval_date"`
-	Dates                     AccountsDateFields `json:"dates"`
-	PL                        PLView             `json:"pl"`
-	PLPrior                   PLView             `json:"pl_prior"`
-	BS                        BSView             `json:"bs"`
-	BSPrior                   BSView             `json:"bs_prior"`
-	AverageEmployees          int                `json:"average_employees"`
-	OffBalanceSheetDisclosure string             `json:"off_balance_sheet_disclosure"`
-	Comp                      ComputationsView   `json:"comp"`
-	CT600                     *CT600Data         `json:"ct600,omitempty"`
-	IncludePL                 bool               `json:"include_pl"`
-	ProductID                 string             `json:"product_id"`
+	CompanyName                    string             `json:"company_name"`
+	CompanyNumber                  string             `json:"company_number"`
+	UTR                            string             `json:"utr"`
+	FiledAt                        string             `json:"filed_at"`
+	Address                        *Address           `json:"address,omitempty"`
+	PrincipalActivities            string             `json:"principal_activities"`
+	IsDormant                      bool               `json:"is_dormant"`
+	IsPartnerInFirm                bool               `json:"is_partner_in_firm"`
+	DirectorName                   string             `json:"director_name"`
+	DirectorStatus                 string             `json:"director_status"`
+	ApprovalDate                   string             `json:"approval_date"`
+	Dates                          AccountsDateFields `json:"dates"`
+	PL                             PLView             `json:"pl"`
+	PLPrior                        PLView             `json:"pl_prior"`
+	BS                             BSView             `json:"bs"`
+	BSPrior                        BSView             `json:"bs_prior"`
+	AverageEmployees               int                `json:"average_employees"`
+	OffBalanceSheetDisclosure      string             `json:"off_balance_sheet_disclosure"`
+	Comp                           ComputationsView   `json:"comp"`
+	CT600                          *CT600Data         `json:"ct600,omitempty"`
+	IncludePL                      bool               `json:"include_pl"`
+	ProductID                      string             `json:"product_id"`
+	IncludeComputationMeasurements bool               `json:"include_computation_measurements"`
 }
 
 // AccountsDateFields carries every date-format variant that the template needs.

@@ -19,6 +19,7 @@
                     xmlns:ixt="http://www.xbrl.org/inlineXbrL/transformation/2011-07-31"
                     xmlns:xlink="http://www.w3.org/1999/xlink"
                 >
+                    {{if .IncludeComputationMeasurements}}
                     <xbrli:unit id="GBP">
                         <xbrli:measure
                             xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
@@ -31,6 +32,7 @@
                             >xbrli:pure</xbrli:measure
                         >
                     </xbrli:unit>
+                    {{end}}
                     <context id="PoAStart">
                         <entity>
                             <identifier

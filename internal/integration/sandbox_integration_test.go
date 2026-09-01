@@ -155,6 +155,7 @@ func TestSandboxSubmission(t *testing.T) {
 	}
 
 	renderer := service.NewRenderer("../../templates")
+	view.IncludeComputationMeasurements = true
 	accountsHTML, err := renderer.GenerateAccountsHtml(&view)
 	if err != nil {
 		t.Fatalf("GenerateAllHtml: %v", err)
