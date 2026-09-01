@@ -281,22 +281,6 @@ func TestSandboxSubmission(t *testing.T) {
 		}
 	}
 
-	t.Logf("Polling ended. Querying final response payload (Qualifier='response')...")
-
-	// Query for the final success departmental response explicitly
-	finalCheckPayload, errBuild := buildQueryMessage(xmlPayload, corrID, "response")
-	if errBuild == nil {
-		t.Logf("\n========== FINAL RESULT QUERY REQUEST ==========\n%s\n================================================", string(finalCheckPayload))
-		finalResp, finalErr := client.SubmitTo(sandboxURL, finalCheckPayload)
-		if finalResp != nil {
-			finalRespXML, _ := xml.MarshalIndent(finalResp, "", "  ")
-			t.Logf("\n========== FINAL RESULT QUERY RESPONSE ==========\n%s\n=================================================", string(finalRespXML))
-		}
-		if finalErr != nil {
-			t.Logf("Final result query returned error: %v", finalErr)
-		}
-	}
-
 	t.Log("HMRC sandbox submission complete.")
 }
 
