@@ -2,106 +2,13 @@ package crypto
 
 import (
 	"encoding/base64"
-	"strings"
 	"testing"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
-func Test_IRmark_Generation(t *testing.T) {
-	canonicalXML := []byte(`<GovTalkMessage></GovTalkMessage>`)
-
-	hash, err := GenerateHash(canonicalXML)
-
-	assert.NoError(t, err)
-	assert.NotEmpty(t, hash)
-}
-
-func Test_IRmark_ProcessXMLForIRmark(t *testing.T) {
-	t.Run("successfully processes valid XML with IRmark", func(t *testing.T) {
-		xmlData := `<?xml version="1.0"?><GovTalkMessage><Header></Header><Body><IRenvelope><IRmark Type="generic"></IRmark><Content>test</Content></IRenvelope></Body></GovTalkMessage>`
-
-		result, err := ProcessXMLForIRmark(xmlData)
-
-		assert.NoError(t, err)
-		assert.NotEmpty(t, result)
-	})
-
-	t.Run("returns error when only opening Body tag exists", func(t *testing.T) {
-		xmlData := `<?xml version="1.0"?><GovTalkMessage><Body><Content>test</Content>`
-
-		result, err := ProcessXMLForIRmark(xmlData)
-
-		assert.Error(t, err)
-		assert.Empty(t, result)
-	})
-
-	t.Run("returns error when only closing Body tag exists", func(t *testing.T) {
-		xmlData := `<?xml version="1.0"?><GovTalkMessage></Body></GovTalkMessage>`
-
-		result, err := ProcessXMLForIRmark(xmlData)
-
-		assert.Error(t, err)
-		assert.Empty(t, result)
-	})
-
-	t.Run("handles IRmark with existing value", func(t *testing.T) {
-		xmlData := `<?xml version="1.0"?><GovTalkMessage><Header></Header><Body><IRmark Type="generic">somevalue</IRmark><Content>test</Content></Body></GovTalkMessage>`
-
-		result, err := ProcessXMLForIRmark(xmlData)
-
-		assert.NoError(t, err)
-		assert.NotEmpty(t, result)
-	})
-
-	t.Run("handles CRLF line endings", func(t *testing.T) {
-		xmlData := "<?xml version=\"1.0\"?><GovTalkMessage><Header></Header><Body><IRmark Type=\"generic\"></IRmark><Content>test</Content></Body></GovTalkMessage>"
-
-		result, err := ProcessXMLForIRmark(xmlData)
-
-		assert.NoError(t, err)
-		assert.NotEmpty(t, result)
-	})
-}
-
-func Test_IRmark_GenerateHash(t *testing.T) {
-	t.Run("produces consistent hash for same input", func(t *testing.T) {
-		input := []byte("test data")
-
-		hash1, err := GenerateHash(input)
-		require.NoError(t, err)
-
-		hash2, err := GenerateHash(input)
-		require.NoError(t, err)
-
-		assert.Equal(t, hash1, hash2)
-	})
-
-	t.Run("produces different hash for different input", func(t *testing.T) {
-		hash1, err := GenerateHash([]byte("data1"))
-		require.NoError(t, err)
-
-		hash2, err := GenerateHash([]byte("data2"))
-		require.NoError(t, err)
-
-		assert.NotEqual(t, hash1, hash2)
-	})
-
-	t.Run("returns valid base64 string", func(t *testing.T) {
-		hash, err := GenerateHash([]byte("some xml content"))
-		require.NoError(t, err)
-
-		// SHA-1 produces 20 bytes, base64 encoding of 20 bytes is 28 chars (with padding)
-		assert.Len(t, hash, 28)
-		assert.True(t, strings.HasSuffix(hash, "="))
-	})
-}
-
 func TestBasicIRmarkComputation(t *testing.T) {
-	xmlInput := `<test xmlns="http://www.govtalk.gov.uk/CM/envelope">
+	xmlInput := []byte(`<test xmlns="http://www.govtalk.gov.uk/CM/envelope">
             <data>Hello World</data>
-        </test>`
+        </test>`)
 
 	result, err := ProcessXMLForIRmark(xmlInput)
 	if err != nil {
@@ -111,6 +18,9 @@ func TestBasicIRmarkComputation(t *testing.T) {
 		t.Fatal("expected non-empty IRmark")
 	}
 
+	if result != "9Z6WcLBYrEpx3pBMPvRxpYHt8yM=" {
+		t.Fatalf("incorrect irmark %s", result)
+	}
 	decoded, err := base64.StdEncoding.DecodeString(result)
 	if err != nil {
 		t.Fatalf("failed to decode base64 result: %v", err)
@@ -118,16 +28,21 @@ func TestBasicIRmarkComputation(t *testing.T) {
 	if len(decoded) != 20 {
 		t.Errorf("expected 20 bytes (SHA-1), got %d", len(decoded))
 	}
+
 }
 
 func TestIRmarkDeterministic(t *testing.T) {
-	xmlInput := `<test xmlns="http://www.govtalk.gov.uk/CM/envelope">
+	xmlInput := []byte(`<test xmlns="http://www.govtalk.gov.uk/CM/envelope">
             <data>Test Data</data>
-        </test>`
+        </test>`)
 
 	result1, _ := ProcessXMLForIRmark(xmlInput)
 	result2, _ := ProcessXMLForIRmark(xmlInput)
 	result3, _ := ProcessXMLForIRmark(xmlInput)
+
+	if result1 != "GZzIPfGg5aJ6Epwld0hFWC9TW40=" {
+		t.Fatalf("incorrect irmark %s", result1)
+	}
 
 	if result1 != result2 || result2 != result3 {
 		t.Errorf("IRmark computation is not deterministic. Got %s, %s, %s", result1, result2, result3)
@@ -135,8 +50,8 @@ func TestIRmarkDeterministic(t *testing.T) {
 }
 
 func TestIRmarkWithDifferentInputs(t *testing.T) {
-	xml1 := `<test xmlns="http://www.govtalk.gov.uk/CM/envelope"><data>A</data></test>`
-	xml2 := `<test xmlns="http://www.govtalk.gov.uk/CM/envelope"><data>B</data></test>`
+	xml1 := []byte(`<test xmlns="http://www.govtalk.gov.uk/CM/envelope"><data>A</data></test>`)
+	xml2 := []byte(`<test xmlns="http://www.govtalk.gov.uk/CM/envelope"><data>B</data></test>`)
 
 	irmark1, _ := ProcessXMLForIRmark(xml1)
 	irmark2, _ := ProcessXMLForIRmark(xml2)
@@ -147,9 +62,8 @@ func TestIRmarkWithDifferentInputs(t *testing.T) {
 }
 
 func TestIRmarkWithNamespaces(t *testing.T) {
-	xmlInput := `<GovTalkMessage xmlns="http://www.govtalk.gov.uk/CM/envelope"
-                                    xmlns:ct="http://www.govtalk.gov.uk/taxation/CT/5">
-            <Header>
+	xmlInput := []byte(`<GovTalkMessage xmlns="http://www.govtalk.gov.uk/CM/envelope"
+                                    xmlns:ct="http://www.govtalk.gov.uk/taxation/CT/5"><Header>
                 <MessageDetails>
                     <Class>HMRC-CT-CT600</Class>
                 </MessageDetails>
@@ -161,7 +75,7 @@ func TestIRmarkWithNamespaces(t *testing.T) {
                     </ct:IRheader>
                 </ct:IRenvelope>
             </Body>
-        </GovTalkMessage>`
+        </GovTalkMessage>`)
 
 	result, err := ProcessXMLForIRmark(xmlInput)
 	if err != nil {
@@ -175,10 +89,10 @@ func TestIRmarkWithNamespaces(t *testing.T) {
 }
 
 func TestIRmarkPreservesNamespaceDeclarations(t *testing.T) {
-	xmlInput := `<root xmlns="http://www.govtalk.gov.uk/CM/envelope"
+	xmlInput := []byte(`<root xmlns="http://www.govtalk.gov.uk/CM/envelope"
                              xmlns:ct="http://www.govtalk.gov.uk/taxation/CT/5">
             <ct:data>Test</ct:data>
-        </root>`
+        </root>`)
 
 	result, err := ProcessXMLForIRmark(xmlInput)
 	if err != nil {
@@ -190,13 +104,13 @@ func TestIRmarkPreservesNamespaceDeclarations(t *testing.T) {
 }
 
 func TestIRmarkCanonicalization(t *testing.T) {
-	xml1 := `<test xmlns="http://www.govtalk.gov.uk/CM/envelope">
+	xml1 := []byte(`<test xmlns="http://www.govtalk.gov.uk/CM/envelope">
             <data>Value</data>
-        </test>`
+        </test>`)
 
-	xml2 := `<test   xmlns="http://www.govtalk.gov.uk/CM/envelope"  >
+	xml2 := []byte(`<test   xmlns="http://www.govtalk.gov.uk/CM/envelope"  >
             <data>Value</data>
-        </test>`
+        </test>`)
 
 	irmark1, _ := ProcessXMLForIRmark(xml1)
 	irmark2, _ := ProcessXMLForIRmark(xml2)
@@ -207,9 +121,9 @@ func TestIRmarkCanonicalization(t *testing.T) {
 }
 
 func TestIRmarkWithAttributes(t *testing.T) {
-	xmlInput := `<test xmlns="http://www.govtalk.gov.uk/CM/envelope">
+	xmlInput := []byte(`<test xmlns="http://www.govtalk.gov.uk/CM/envelope">
             <data type="text" id="123">Value</data>
-        </test>`
+        </test>`)
 
 	result, err := ProcessXMLForIRmark(xmlInput)
 	if err != nil || result == "" {
@@ -218,10 +132,10 @@ func TestIRmarkWithAttributes(t *testing.T) {
 }
 
 func TestIRmarkWithEmptyElements(t *testing.T) {
-	xmlInput := `<test xmlns="http://www.govtalk.gov.uk/CM/envelope">
+	xmlInput := []byte(`<test xmlns="http://www.govtalk.gov.uk/CM/envelope">
             <empty/>
             <data></data>
-        </test>`
+        </test>`)
 
 	result, err := ProcessXMLForIRmark(xmlInput)
 	if err != nil || result == "" {
@@ -230,10 +144,10 @@ func TestIRmarkWithEmptyElements(t *testing.T) {
 }
 
 func TestIRmarkEncodingHandling(t *testing.T) {
-	xmlInput := `<?xml version="1.0" encoding="UTF-8"?>
+	xmlInput := []byte(`<?xml version="1.0" encoding="UTF-8"?>
         <test xmlns="http://www.govtalk.gov.uk/CM/envelope">
             <data>Test with special chars: £€</data>
-        </test>`
+        </test>`)
 
 	result, err := ProcessXMLForIRmark(xmlInput)
 	if err != nil || result == "" {
@@ -242,8 +156,8 @@ func TestIRmarkEncodingHandling(t *testing.T) {
 }
 
 func TestIRmarkWhitespaceHandling(t *testing.T) {
-	xml1 := `<test xmlns="http://www.govtalk.gov.uk/CM/envelope"><data>A B</data></test>`
-	xml2 := `<test xmlns="http://www.govtalk.gov.uk/CM/envelope"><data>A  B</data></test>`
+	xml1 := []byte(`<test xmlns="http://www.govtalk.gov.uk/CM/envelope"><data>A B</data></test>`)
+	xml2 := []byte(`<test xmlns="http://www.govtalk.gov.uk/CM/envelope"><data>A  B</data></test>`)
 
 	irmark1, _ := ProcessXMLForIRmark(xml1)
 	irmark2, _ := ProcessXMLForIRmark(xml2)
@@ -254,14 +168,14 @@ func TestIRmarkWhitespaceHandling(t *testing.T) {
 }
 
 func TestIRmarkWithComments(t *testing.T) {
-	xml1 := `<test xmlns="http://www.govtalk.gov.uk/CM/envelope">
+	xml1 := []byte(`<test xmlns="http://www.govtalk.gov.uk/CM/envelope">
             <data>Value</data>
-        </test>`
+        </test>`)
 
-	xml2 := `<test xmlns="http://www.govtalk.gov.uk/CM/envelope">
+	xml2 := []byte(`<test xmlns="http://www.govtalk.gov.uk/CM/envelope">
             <!-- This is a comment -->
             <data>Value</data>
-        </test>`
+        </test>`)
 
 	irmark1, _ := ProcessXMLForIRmark(xml1)
 	irmark2, _ := ProcessXMLForIRmark(xml2)
@@ -273,7 +187,7 @@ func TestIRmarkWithComments(t *testing.T) {
 }
 
 func TestIRmarkErrorHandlingInvalidXML(t *testing.T) {
-	invalidXML := `<test>Unclosed tag`
+	invalidXML := []byte(`<test>Unclosed tag`)
 	_, err := ProcessXMLForIRmark(invalidXML)
 	if err == nil {
 		t.Error("expected error for invalid XML")
@@ -281,33 +195,16 @@ func TestIRmarkErrorHandlingInvalidXML(t *testing.T) {
 }
 
 func TestIRmarkErrorHandlingNonXML(t *testing.T) {
-	nonXML := `This is not XML at all`
+	nonXML := []byte(`This is not XML at all`)
 	_, err := ProcessXMLForIRmark(nonXML)
 	if err == nil {
 		t.Error("expected error for non-XML input")
 	}
 }
 
-func TestGenerateHash(t *testing.T) {
-	canonicalXML := []byte(`<test xmlns="http://www.govtalk.gov.uk/CM/envelope"/>`)
-
-	result, err := GenerateHash(canonicalXML)
-	if err != nil {
-		t.Fatalf("GenerateHash failed: %v", err)
-	}
-
-	decoded, err := base64.StdEncoding.DecodeString(result)
-	if err != nil {
-		t.Fatalf("invalid base64: %v", err)
-	}
-	if len(decoded) != 20 {
-		t.Errorf("expected 20 bytes for SHA-1 hash, got %d", len(decoded))
-	}
-}
-
 func TestIRmarkWithRealGovTalkStructure(t *testing.T) {
-	xmlInput := `<GovTalkMessage xmlns="http://www.govtalk.gov.uk/CM/envelope">
-            <EnvelopeVersion>2.0</EnvelopeVersion>
+	xmlInput := []byte(`<GovTalkMessage xmlns="http://www.govtalk.gov.uk/CM/envelope">
+			<EnvelopeVersion>2.0</EnvelopeVersion>
             <Header>
                 <MessageDetails>
                     <Class>HMRC-CT-CT600</Class>
@@ -339,7 +236,7 @@ func TestIRmarkWithRealGovTalkStructure(t *testing.T) {
                     </CT600>
                 </IRenvelope>
             </Body>
-        </GovTalkMessage>`
+        </GovTalkMessage>`)
 
 	result, err := ProcessXMLForIRmark(xmlInput)
 	if err != nil {
@@ -353,15 +250,15 @@ func TestIRmarkWithRealGovTalkStructure(t *testing.T) {
 }
 
 func TestIRmarkNamespacePrefixConsistency(t *testing.T) {
-	xml1 := `<root xmlns="http://www.govtalk.gov.uk/CM/envelope"
+	xml1 := []byte(`<root xmlns="http://www.govtalk.gov.uk/CM/envelope"
                         xmlns:ct="http://www.govtalk.gov.uk/taxation/CT/5">
             <ct:data>Value</ct:data>
-        </root>`
+        </root>`)
 
-	xml2 := `<root xmlns="http://www.govtalk.gov.uk/CM/envelope"
+	xml2 := []byte(`<root xmlns="http://www.govtalk.gov.uk/CM/envelope"
                         xmlns:tax="http://www.govtalk.gov.uk/taxation/CT/5">
             <tax:data>Value</tax:data>
-        </root>`
+        </root>`)
 
 	irmark1, err1 := ProcessXMLForIRmark(xml1)
 	irmark2, err2 := ProcessXMLForIRmark(xml2)
@@ -377,9 +274,9 @@ func TestIRmarkNamespacePrefixConsistency(t *testing.T) {
 }
 
 func TestIRmarkBackwardsCompatibility(t *testing.T) {
-	xmlInput := `<TestMessage xmlns="http://www.govtalk.gov.uk/CM/envelope">
+	xmlInput := []byte(`<TestMessage xmlns="http://www.govtalk.gov.uk/CM/envelope">
             <TestData>Fixed Test Data</TestData>
-        </TestMessage>`
+        </TestMessage>`)
 
 	result, err := ProcessXMLForIRmark(xmlInput)
 	if err != nil {

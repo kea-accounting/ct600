@@ -113,6 +113,7 @@ type GovTalkError struct {
 }
 
 type GovTalkBody struct {
+	XMLName         xml.Name         `xml:"Body"`
 	IRenvelope      *IREnvelope      `xml:"IRenvelope,omitempty"`
 	SuccessResponse *SuccessResponse `xml:"SuccessResponse,omitempty"`
 	ErrorResponse   *ErrorResponse   `xml:"ErrorResponse,omitempty"`
@@ -692,21 +693,44 @@ func marshalBodyXML(msg *GovTalkBody) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// encodeWithIRmark serialises msg to XML, computes the IRmark over the body, injects it, and returns the encoded bytes.
 func encodeWithIRmark(msg GovTalkMessage) ([]byte, error) {
-	pre, err := marshalBodyXML(msg.Body)
+	// 1. Wrap the Body to temporarily inject ALL root namespaces.
+	// This perfectly mimics W3C C14N inheritance for the standalone hash.
+	hashPayload := struct {
+		XMLName  xml.Name `xml:"Body"`
+		Xmlns    string   `xml:"xmlns,attr"`
+		XmlnsXsi string   `xml:"xmlns:xsi,attr"` // Added xsi namespace
+		GovTalkBody
+	}{
+		Xmlns:       "http://www.govtalk.gov.uk/CM/envelope",
+		XmlnsXsi:    "http://www.w3.org/2001/XMLSchema-instance", // Added xsi URI
+		GovTalkBody: *msg.Body,
+	}
+
+	var rawBuf bytes.Buffer
+	// No xml.Header needed here; C14N strips it out anyway.
+	if err := xml.NewEncoder(&rawBuf).Encode(hashPayload); err != nil {
+		return nil, fmt.Errorf("failed to marshal initial XML: %w", err)
+	}
+
+	// 2. Generate the IRmark over the standalone <Body>
+	irMark, err := crypto.ProcessXMLForIRmark(rawBuf.Bytes())
 	if err != nil {
 		return nil, err
 	}
 
-	irMark, err := crypto.ProcessXMLForIRmark(xml.Header + string(pre))
-	if err != nil {
+	// 3. Inject the calculated hash back into the main struct
+	msg.Body.IRenvelope.IRheader.IRmark = &IRMark{
+		Type:  "generic",
+		Value: irMark,
+	}
+
+	// 4. Marshal the final full XML for HMRC submission
+	var finalBuf bytes.Buffer
+	finalBuf.WriteString(xml.Header) // Required for the final HMRC transmission
+	if err := xml.NewEncoder(&finalBuf).Encode(msg); err != nil {
 		return nil, err
 	}
 
-	msg.Body.IRenvelope.IRheader.IRmark = &IRMark{}
-	msg.Body.IRenvelope.IRheader.IRmark.Type = "generic"
-	msg.Body.IRenvelope.IRheader.IRmark.Value = irMark
-
-	return marshalXML(msg)
+	return finalBuf.Bytes(), nil
 }

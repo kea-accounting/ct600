@@ -1,67 +1,39 @@
 package crypto
 
 import (
-	"bytes"
+	"context"
 	"crypto/sha1"
 	"encoding/base64"
-	"encoding/xml"
 	"fmt"
+	"os"
 
-	"github.com/beevik/etree"
-	"github.com/ucarion/c14n"
+	"github.com/lestrrat-go/helium"
+	"github.com/lestrrat-go/helium/c14n"
 )
 
-// ProcessXMLForIRmark mimics the Python implementation by manipulating the
-// XML tree to enforce strict HMRC namespaces before canonicalizing.
-func ProcessXMLForIRmark(xmlData string) (string, error) {
-	doc := etree.NewDocument()
-	if err := doc.ReadFromString(xmlData); err != nil {
-		return "", fmt.Errorf("error reading xml with etree: %w", err)
-	}
+// ProcessXMLForIRmark takes the raw XML bytes, canonicalizes them to W3C C14N 1.0,
+// and returns the SHA1 base64 hash.
+func ProcessXMLForIRmark(xmlBytes []byte) (string, error) {
+	ctx := context.Background()
 
-	root := doc.Root()
-	if root == nil {
-		return "", fmt.Errorf("XML has no root element")
-	}
-
-	// 1. Modify the root element IN-PLACE
-	// Force the root element to use the default namespace (no prefix)
-	root.Space = ""
-
-	// Clear all existing attributes
-	root.Attr = nil
-
-	// Explicitly apply the GovTalk and CT namespaces
-	root.CreateAttr("xmlns", "http://www.govtalk.gov.uk/CM/envelope")
-	root.CreateAttr("xmlns:ct", "http://www.govtalk.gov.uk/taxation/CT/5")
-
-	// 2. Create a clean document for output
-	// Moving the modified root into a fresh Document automatically strips
-	// any <?xml ...?> declarations (ProcInst) from the original doc payload.
-	cleanDoc := etree.NewDocument()
-	cleanDoc.WriteSettings = etree.WriteSettings{
-		CanonicalEndTags: true,
-		CanonicalText:    true,
-		CanonicalAttrVal: true,
-	}
-	cleanDoc.SetRoot(root)
-
-	var buf bytes.Buffer
-	if _, err := cleanDoc.WriteTo(&buf); err != nil {
-		return "", fmt.Errorf("error writing XML: %w", err)
-	}
-
-	// 3. Run the strict W3C Canonicalizer
-	c14nDec := xml.NewDecoder(bytes.NewReader(buf.Bytes()))
-	canonicalXML, err := c14n.Canonicalize(c14nDec)
+	// Parse the XML with helium
+	doc, err := helium.NewParser().Parse(ctx, xmlBytes)
 	if err != nil {
-		return "", fmt.Errorf("error running c14n: %w", err)
+		return "", fmt.Errorf("error parsing xml with helium: %w", err)
+	}
+	defer doc.Free()
+
+	// Serialize the document using strict W3C Canonical XML 1.0 rules.
+	// Because we fed it <Body xmlns="..."> it will canonicalize it perfectly.
+	canonicalXML, err := c14n.NewCanonicalizer(c14n.C14N10).CanonicalizeTo(doc)
+	if err != nil {
+		return "", fmt.Errorf("error generating C14N: %w", err)
 	}
 
-	return GenerateHash(canonicalXML)
-}
+	// Debug dump to compare against Python
+	os.WriteFile("/tmp/ct600_debug_payload_pre.xml", canonicalXML, 0644)
 
-func GenerateHash(canonicalXML []byte) (string, error) {
+	// Hash the canonicalized output
 	hasher := sha1.New()
 	hasher.Write(canonicalXML)
 	return base64.StdEncoding.EncodeToString(hasher.Sum(nil)), nil
