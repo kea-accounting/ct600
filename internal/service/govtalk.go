@@ -931,8 +931,9 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 	}
 
 	if taxFigs.marginalRateRelief > 0 && payload.CT600 != nil && payload.CT600.ExtraFields != nil {
+		b := true
 		calc.CorporationTaxChargeable.AssociatedCompanies = &AssociatedCompaniesXML{
-			StartingOrSmallCompaniesRate: yesOrNil(ptrBool(true)),
+			StartingOrSmallCompaniesRate: yesOrNil(&b),
 			ThisPeriod:                   payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInThisPeriod,
 			AssociatedCompaniesFinancialYears: &AssociatedCompaniesFinancialYears{
 				FirstYear:  payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheFirstFinancialYear,
