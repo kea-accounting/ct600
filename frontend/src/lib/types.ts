@@ -241,22 +241,49 @@ export interface ChargeableGains {
 export interface DeductionsAndReliefs {
   losses_brought_forward_against_investment_income?: number
   non_trade_deficits_brought_forward?: number
+  losses_on_unquoted_shares?: number
   management_expenses?: number
+  capital_allowances_for_management?: number
   non_trade_deficits_for_this_period?: number
+  carried_forward_non_trade_deficits?: number
+  non_trading_losses_on_intangible_fixed_assets?: number
+  trading_losses_of_this_or_later_period?: number
+  amounts_carried_back_from_later_periods_included?: boolean
+  trading_losses_carried_forward?: number
+  non_trade_capital_allowances?: number
   qualifying_donations?: number
   group_relief?: number
+  group_relief_for_carried_forward_losses?: number
 }
 
 export interface ReliefsAndDeductions {
   community_investment_relief?: number
   double_taxation_relief?: number
+  underlying_rate_relief_claim?: boolean
+  amount_carried_back_from_later_period?: boolean
   advance_corporation_tax?: number
   cjrs_and_job_support_scheme_received?: number
+  cjrs_and_job_support_scheme_entitlement?: number
+  cjrs_overpayment_already_assessed?: number
+  other_coronavirus_overpayments?: number
 }
 
 export interface TaxReconciliation {
+  tax_payable_on_loans_to_participators?: number
+  completed_box_a70?: boolean
+  cfc_tax_payable?: number
+  bank_levy_payable?: number
+  bank_surcharge_payable?: number
+  cfc_tax_and_bank_levy_payable?: number
+  supplementary_charge_payable?: number
   income_tax_deducted_from_gross_income?: number
   income_tax_repayable_to_company?: number
+  self_assessment_before_restitution_and_coronavirus?: number
+  coronavirus_support_schemes_overpayment_now_due?: number
+  restitution_tax?: number
+  research_and_development_credit?: number
+  creative_tax_credit?: number
+  total_of_r_and_d_credit_and_creative_tax_credit?: number
   tax_already_paid?: number
 }
 

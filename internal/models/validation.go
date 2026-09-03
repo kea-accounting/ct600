@@ -185,14 +185,261 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 		}
 	}
 
-	if cg := req.CT600.ChargeableGainsOrNil(); cg != nil &&
-		cg.GrossChargeableGains != nil && cg.AllowableLossesIncludingBroughtForward != nil && cg.NetChargeableGains != nil &&
-		math.Abs(*cg.GrossChargeableGains-*cg.AllowableLossesIncludingBroughtForward-*cg.NetChargeableGains) > 0.005 {
-		addWarn(FieldIssue{
-			Field:   "ct600.chargeable_gains.net_chargeable_gains",
-			Box:     "220",
-			Message: fmt.Sprintf("Net chargeable gains (box 220) should equal gross gains less allowable losses (£%.2f vs £%.2f)", *cg.NetChargeableGains, *cg.GrossChargeableGains-*cg.AllowableLossesIncludingBroughtForward),
-		})
+	// Schematron CT-2014-v1-994 validations
+	now := time.Now()
+	if startErr == nil && start.After(now) {
+		addErr(errIssue("period.start", "3", "Accounting period start date cannot be in the future"))
+	}
+	if endErr == nil && end.After(now) && (req.CT600 == nil || req.CT600.CompanyInfo == nil || req.CT600.CompanyInfo.TypeOfCompany == nil || *req.CT600.CompanyInfo.TypeOfCompany != "3") {
+		addErr(errIssue("period.end", "4", "Accounting period end date cannot be in the future"))
+	}
+
+	if ct := req.CT600; ct != nil {
+		// --- Trading Profits & Losses (Boxes 155, 160, 165) ---
+		var tradingProfit float64
+		if req.Financials != nil && req.Financials.ProfitAndLoss != nil && req.Financials.ProfitAndLoss.Turnover != nil {
+			compView := calculateComputationsView(req.Financials, req.CT600)
+			tradingProfit = compView.NetTradingProfits
+		}
+		var lossesBF float64
+		if req.Financials != nil && req.Financials.Losses != nil {
+			lossesBF = derefFloat(req.Financials.Losses.BroughtForward)
+		}
+		if lossesBF > 0 && tradingProfit <= 0 {
+			addErr(errIssue("financials.profit_and_loss.turnover", "155", "Trading profit (box 155) must be greater than 0 if losses brought forward (box 160: £%.2f) are claimed", lossesBF))
+		}
+		if lossesBF > tradingProfit {
+			addErr(errIssue("financials.losses.brought_forward", "160", "Trading losses brought forward (£%.2f) cannot exceed trading profits (box 155: £%.2f)", lossesBF, tradingProfit))
+		}
+
+		// --- Tonnage Tax (Box 200) ---
+		if inc := ct.Income; inc != nil && inc.TonnageTaxProfits != nil && *inc.TonnageTaxProfits > 0 {
+			if ct.AboutThisReturn == nil || ct.AboutThisReturn.SupplementaryPages == nil || ct.AboutThisReturn.SupplementaryPages.CT600F == nil || !*ct.AboutThisReturn.SupplementaryPages.CT600F {
+				addErr(errIssue("ct600.income.tonnage_tax_profits", "200", "Tonnage tax profits require supplementary page CT600F"))
+			}
+		}
+
+		// --- Chargeable Gains (Boxes 210, 215, 220) ---
+		if cg := ct.ChargeableGains; cg != nil {
+			gross := derefFloat(cg.GrossChargeableGains)
+			losses := derefFloat(cg.AllowableLossesIncludingBroughtForward)
+			expectedNet := gross - losses
+			if expectedNet < 0 {
+				expectedNet = 0
+			}
+
+			if gross < 0 {
+				addErr(errIssue("ct600.chargeable_gains.gross_chargeable_gains", "210", "Gross chargeable gains cannot be negative"))
+			}
+			if losses < 0 {
+				addErr(errIssue("ct600.chargeable_gains.allowable_losses_including_brought_forward", "215", "Allowable losses cannot be negative"))
+			}
+			if losses > 0 && gross <= 0 {
+				addErr(errIssue("ct600.chargeable_gains.gross_chargeable_gains", "210", "Gross chargeable gains must be greater than 0 if allowable losses (box 215) are claimed"))
+			}
+			if losses > gross {
+				addErr(errIssue("ct600.chargeable_gains.allowable_losses_including_brought_forward", "215", "Allowable losses (£%.2f) cannot exceed gross chargeable gains (box 210: £%.2f)", losses, gross))
+			}
+
+			if cg.NetChargeableGains == nil {
+				cg.NetChargeableGains = &expectedNet
+			} else if math.Abs(*cg.NetChargeableGains-expectedNet) > 0.005 {
+				addErr(errIssue("ct600.chargeable_gains.net_chargeable_gains", "220", "Net chargeable gains (box 220: £%.2f) must equal gross gains less allowable losses (£%.2f)", *cg.NetChargeableGains, expectedNet))
+			}
+		}
+
+		// --- Deductions and Reliefs Bounds (Boxes 225-290) ---
+		compView := calculateComputationsView(req.Financials, ct)
+		nonTradingProfit := compView.ProfitsFromNonTradingLoan
+		if inc := ct.Income; inc != nil {
+			nonTradingProfit += derefFloat(inc.AnnualPaymentsNotOtherwiseCharged) +
+				derefFloat(inc.NonExemptDividendsFromNonUKResident) +
+				derefFloat(inc.IncomeTaxDeducted) +
+				derefFloat(inc.NonTradingGainsOnIntangibleFixedAssets) +
+				derefFloat(inc.TonnageTaxProfits) +
+				derefFloat(inc.IncomeNotUnderAnyOtherHeading)
+		}
+		if extra := ct.ExtraFields; extra != nil {
+			nonTradingProfit += derefFloat(extra.IncomeFromAPropertyBusiness)
+		}
+		if cg := ct.ChargeableGains; cg != nil {
+			nonTradingProfit += derefFloat(cg.NetChargeableGains)
+		}
+
+		if dr := ct.DeductionsAndReliefs; dr != nil {
+			lossesInv := derefFloat(dr.LossesBroughtForwardAgainstInvestmentIncome)
+			if lossesInv < 0 {
+				addErr(errIssue("ct600.deductions_and_reliefs.losses_brought_forward_against_investment_income", "225", "Losses brought forward cannot be negative"))
+			} else if lossesInv > nonTradingProfit {
+				addErr(errIssue("ct600.deductions_and_reliefs.losses_brought_forward_against_investment_income", "225", "Losses brought forward against investment income (£%.2f) cannot exceed non-trading profits (£%.2f)", lossesInv, nonTradingProfit))
+			}
+
+			nonTradeDeficitsBF := derefFloat(dr.NonTradeDeficitsBroughtForward)
+			remNonTrading := nonTradingProfit - lossesInv
+			if remNonTrading < 0 {
+				remNonTrading = 0
+			}
+			if nonTradeDeficitsBF < 0 {
+				addErr(errIssue("ct600.deductions_and_reliefs.non_trade_deficits_brought_forward", "230", "Non-trade deficits brought forward cannot be negative"))
+			} else if nonTradeDeficitsBF > remNonTrading {
+				addErr(errIssue("ct600.deductions_and_reliefs.non_trade_deficits_brought_forward", "230", "Non-trade deficits brought forward (£%.2f) cannot exceed remaining non-trading profits (£%.2f)", nonTradeDeficitsBF, remNonTrading))
+			}
+
+			// Profits before other deductions (Box 235)
+			profitsBeforeDeductions := compView.ProfitsBeforeOtherDeductions
+			remProfit := profitsBeforeDeductions
+
+			checkCap := func(field, box, name string, val *float64) {
+				if val == nil {
+					return
+				}
+				v := *val
+				if v < 0 {
+					addErr(errIssue(field, box, "%s cannot be negative", name))
+					return
+				}
+				if v > remProfit {
+					addErr(errIssue(field, box, "%s (£%.2f) cannot exceed remaining profits before deductions (£%.2f)", name, v, remProfit))
+				} else {
+					remProfit -= v
+				}
+			}
+
+			checkCap("ct600.deductions_and_reliefs.losses_on_unquoted_shares", "240", "Losses on unquoted shares", dr.LossesOnUnquotedShares)
+			checkCap("ct600.deductions_and_reliefs.management_expenses", "245", "Management expenses", dr.ManagementExpenses)
+			checkCap("ct600.deductions_and_reliefs.capital_allowances_for_management", "255", "Capital allowances for management", dr.CapitalAllowancesForManagement)
+			checkCap("ct600.deductions_and_reliefs.non_trade_deficits_for_this_period", "260", "Non-trade deficits for this period", dr.NonTradeDeficitsForThisPeriod)
+			checkCap("ct600.deductions_and_reliefs.carried_forward_non_trade_deficits", "263", "Carried-forward non-trade deficits", dr.CarriedForwardNonTradeDeficits)
+			checkCap("ct600.deductions_and_reliefs.non_trading_losses_on_intangible_fixed_assets", "265", "Non-trading losses on intangible fixed assets", dr.NonTradingLossesOnIntangibleFixedAssets)
+
+			if dr.TradingLossesOfThisOrLaterPeriod != nil {
+				tl := *dr.TradingLossesOfThisOrLaterPeriod
+				if tl < 0 {
+					addErr(errIssue("ct600.deductions_and_reliefs.trading_losses_of_this_or_later_period", "275", "Trading losses claimed cannot be negative"))
+				} else if tl > remProfit {
+					addErr(errIssue("ct600.deductions_and_reliefs.trading_losses_of_this_or_later_period", "275", "Trading losses claimed (£%.2f) cannot exceed remaining profits before deductions (£%.2f)", tl, remProfit))
+				} else {
+					remProfit -= tl
+				}
+
+				if dr.AmountsCarriedBackFromLaterPeriodsIncluded != nil && *dr.AmountsCarriedBackFromLaterPeriodsIncluded && tl <= 0 {
+					addErr(errIssue("ct600.deductions_and_reliefs.trading_losses_of_this_or_later_period", "275", "Trading losses (box 275) must be greater than 0 if amounts carried back from later periods (box 280) is checked"))
+				}
+				if (dr.AmountsCarriedBackFromLaterPeriodsIncluded == nil || !*dr.AmountsCarriedBackFromLaterPeriodsIncluded) && ct.LossesDeficitsAndExcessAmounts != nil && ct.LossesDeficitsAndExcessAmounts.LossesOfTradesWhollyOrPartlyInUK != nil {
+					arising := *ct.LossesDeficitsAndExcessAmounts.LossesOfTradesWhollyOrPartlyInUK
+					if tl > arising {
+						addErr(errIssue("ct600.deductions_and_reliefs.trading_losses_of_this_or_later_period", "275", "Trading losses claimed (£%.2f) cannot exceed trading losses arising in this period (box 780: £%.2f)", tl, arising))
+					}
+				}
+			}
+
+			checkCap("ct600.deductions_and_reliefs.trading_losses_carried_forward", "285", "Trading losses carried forward", dr.TradingLossesCarriedForward)
+			checkCap("ct600.deductions_and_reliefs.non_trade_capital_allowances", "290", "Non-trade capital allowances", dr.NonTradeCapitalAllowances)
+
+			// --- Donations & Group Relief (Boxes 300, 305, 310, 312) ---
+			profitsBeforeDonations := compView.TotalProfitsChargeable + derefFloat(dr.QualifyingDonations)
+			if dr.QualifyingDonations != nil {
+				qd := *dr.QualifyingDonations
+				if qd < 0 {
+					addErr(errIssue("ct600.deductions_and_reliefs.qualifying_donations", "305", "Qualifying donations cannot be negative"))
+				} else if qd > profitsBeforeDonations {
+					addErr(errIssue("ct600.deductions_and_reliefs.qualifying_donations", "305", "Qualifying donations (£%.2f) cannot exceed profits before donations (box 300: £%.2f)", qd, profitsBeforeDonations))
+				}
+			}
+
+			if dr.GroupRelief != nil && *dr.GroupRelief > 0 {
+				gr := *dr.GroupRelief
+				remForGroup := profitsBeforeDonations - derefFloat(dr.QualifyingDonations)
+				if remForGroup < 0 {
+					remForGroup = 0
+				}
+				if gr > remForGroup {
+					addErr(errIssue("ct600.deductions_and_reliefs.group_relief", "310", "Group relief (£%.2f) cannot exceed remaining profits (£%.2f)", gr, remForGroup))
+				}
+				if ct.AboutThisReturn == nil || ct.AboutThisReturn.SupplementaryPages == nil || ct.AboutThisReturn.SupplementaryPages.CT600C == nil || !*ct.AboutThisReturn.SupplementaryPages.CT600C {
+					addErr(errIssue("ct600.deductions_and_reliefs.group_relief", "310", "Group relief requires supplementary page CT600C"))
+				}
+			}
+
+			if dr.GroupReliefForCarriedForwardLosses != nil && *dr.GroupReliefForCarriedForwardLosses > 0 {
+				grCF := *dr.GroupReliefForCarriedForwardLosses
+				remForGroupCF := profitsBeforeDonations - derefFloat(dr.QualifyingDonations) - derefFloat(dr.GroupRelief)
+				if remForGroupCF < 0 {
+					remForGroupCF = 0
+				}
+				if grCF > remForGroupCF {
+					addErr(errIssue("ct600.deductions_and_reliefs.group_relief_for_carried_forward_losses", "312", "Group relief for carried-forward losses (£%.2f) cannot exceed remaining profits (£%.2f)", grCF, remForGroupCF))
+				}
+				if ct.AboutThisReturn == nil || ct.AboutThisReturn.SupplementaryPages == nil || ct.AboutThisReturn.SupplementaryPages.CT600C == nil || !*ct.AboutThisReturn.SupplementaryPages.CT600C {
+					addErr(errIssue("ct600.deductions_and_reliefs.group_relief_for_carried_forward_losses", "312", "Group relief for carried-forward losses requires supplementary page CT600C"))
+				}
+			}
+		}
+
+		// --- Special Profits (Boxes 320, 325) ---
+		if tc := ct.TaxCalculation; tc != nil {
+			chargeableProfits := compView.TotalProfitsChargeable
+			if tc.RingFenceProfitsIncluded != nil && *tc.RingFenceProfitsIncluded {
+				if ct.AboutThisReturn == nil || ct.AboutThisReturn.SupplementaryPages == nil || ct.AboutThisReturn.SupplementaryPages.CT600I == nil || !*ct.AboutThisReturn.SupplementaryPages.CT600I {
+					addErr(errIssue("ct600.tax_calculation.ring_fence_profits_included", "320", "Ring fence profits require supplementary page CT600I"))
+				}
+			}
+			if tc.NorthernIrelandProfitsIncluded != nil && *tc.NorthernIrelandProfitsIncluded {
+				if extra := ct.ExtraFields; extra == nil || extra.NiTradingActivity == nil || !*extra.NiTradingActivity {
+					addErr(errIssue("ct600.tax_calculation.northern_ireland_profits_included", "325", "Northern Ireland profits require Northern Ireland trading activity (box 5) to be indicated"))
+				}
+			}
+			_ = chargeableProfits
+		}
+
+		// --- Reliefs and Deductions against Tax Chargeable (Boxes 445-465) ---
+		if rd := ct.ReliefsAndDeductions; rd != nil {
+			if rd.UnderlyingRateReliefClaim != nil && *rd.UnderlyingRateReliefClaim && (rd.DoubleTaxationRelief == nil || *rd.DoubleTaxationRelief <= 0) {
+				addErr(errIssue("ct600.reliefs_and_deductions.double_taxation_relief", "450", "Double taxation relief (box 450) must be greater than 0 if underlying rate claim (box 455) is checked"))
+			}
+			if rd.AmountCarriedBackFromLaterPeriod != nil && *rd.AmountCarriedBackFromLaterPeriod && (rd.DoubleTaxationRelief == nil || *rd.DoubleTaxationRelief <= 0) {
+				addErr(errIssue("ct600.reliefs_and_deductions.double_taxation_relief", "450", "Double taxation relief (box 450) must be greater than 0 if amount carried back (box 460) is checked"))
+			}
+
+			if rd.CJRSAndJobSupportSchemeReceived != nil {
+				rec := *rd.CJRSAndJobSupportSchemeReceived
+				due := derefFloat(rd.CJRSAndJobSupportSchemeEntitlement)
+				assessed := derefFloat(rd.CJRSOverpaymentAlreadyAssessed)
+				if rec < (due + assessed) {
+					addErr(errIssue("ct600.reliefs_and_deductions.cjrs_and_job_support_scheme_received", "471", "Coronavirus scheme support received (£%.2f) must be at least support due plus overpayments already assessed (£%.2f)", rec, due+assessed))
+				}
+			}
+		}
+
+		// --- Tax Reconciliation / Supplementary Pages (Boxes 480, 485, 490, 497, 505) ---
+		if tr := ct.TaxReconciliation; tr != nil {
+			if tr.TaxPayableOnLoansToParticipators != nil && *tr.TaxPayableOnLoansToParticipators > 0 {
+				if ct.AboutThisReturn == nil || ct.AboutThisReturn.SupplementaryPages == nil || ct.AboutThisReturn.SupplementaryPages.CT600A == nil || !*ct.AboutThisReturn.SupplementaryPages.CT600A {
+					addErr(errIssue("ct600.tax_reconciliation.tax_payable_on_loans_to_participators", "480", "Tax payable on loans to participators requires supplementary page CT600A"))
+				}
+			}
+			if tr.CompletedBoxA70 != nil && *tr.CompletedBoxA70 && (tr.TaxPayableOnLoansToParticipators == nil || *tr.TaxPayableOnLoansToParticipators <= 0) {
+				addErr(errIssue("ct600.tax_reconciliation.tax_payable_on_loans_to_participators", "480", "Tax payable on loans to participators (box 480) must be present if CT600A relief due (box 485) is claimed"))
+			}
+			if tr.CFCTaxPayable != nil && *tr.CFCTaxPayable > 0 {
+				if ct.AboutThisReturn == nil || ct.AboutThisReturn.SupplementaryPages == nil || ct.AboutThisReturn.SupplementaryPages.CT600B == nil || !*ct.AboutThisReturn.SupplementaryPages.CT600B {
+					addErr(errIssue("ct600.tax_reconciliation.cfc_tax_payable", "490", "CFC tax payable requires supplementary page CT600B"))
+				}
+			}
+			if tr.SupplementaryChargePayable != nil && *tr.SupplementaryChargePayable > 0 {
+				if ct.AboutThisReturn == nil || ct.AboutThisReturn.SupplementaryPages == nil || ct.AboutThisReturn.SupplementaryPages.CT600I == nil || !*ct.AboutThisReturn.SupplementaryPages.CT600I {
+					addErr(errIssue("ct600.tax_reconciliation.supplementary_charge_payable", "505", "Supplementary charge payable requires supplementary page CT600I"))
+				}
+			}
+		}
+
+		if extra := ct.ExtraFields; extra != nil {
+			if extra.ResidentialPropertyDeveloperTaxRpdtPayable != nil && *extra.ResidentialPropertyDeveloperTaxRpdtPayable > 0 {
+				if ct.AboutThisReturn == nil || ct.AboutThisReturn.SupplementaryPages == nil || ct.AboutThisReturn.SupplementaryPages.CT600N == nil || !*ct.AboutThisReturn.SupplementaryPages.CT600N {
+					addErr(errIssue("ct600.extra_fields.residentialpropertydevelopertaxrpdtpayable", "497", "RPDT payable requires supplementary page CT600N"))
+				}
+			}
+		}
 	}
 
 	return res
