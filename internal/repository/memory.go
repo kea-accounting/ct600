@@ -240,19 +240,30 @@ func (s *MemoryFilingStore) UpsertDraft(_ context.Context, rec *FilingRecord, pa
 	stored.UpdatedAt = time.Now().UTC()
 	stored.Status = "DRAFT"
 	s.filings[rec.FilingID] = &memoryFiling{rec: stored, body: append([]byte(nil), payload...)}
-	return nil
+    return nil
 }
-
-// DeleteDraft removes an org's draft and reports whether one went.
-func (s *MemoryFilingStore) DeleteDraft(_ context.Context, orgID, filingID string) (bool, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	f, ok := s.filings[filingID]
-	if !ok || f.rec.OrgID != orgID || f.rec.Status != "DRAFT" {
-		return false, nil
-	}
-	delete(s.filings, filingID)
-	return true, nil
+func (s *MemoryFilingStore) DeleteDraft(ctx context.Context, orgID, filingID string) (bool, error) {
+    s.mu.Lock()
+    defer s.mu.Unlock()
+    f, ok := s.filings[filingID]
+    if !ok || f.rec.OrgID != orgID {
+        return false, nil
+    }
+    if f.rec.Status != "DRAFT" {
+    return false, nil
+    }
+    delete(s.filings, filingID)
+    return true, nil
+}
+func (s *MemoryFilingStore) SaveResponse(ctx context.Context, filingID string, response json.RawMessage) error {
+    s.mu.Lock()
+    defer s.mu.Unlock()
+    f, ok := s.filings[filingID]
+    if !ok {
+        return fmt.Errorf("filing %s not found", filingID)
+    }
+    f.rec.HMRCResponse = response
+    return nil
 }
 
 // MemoryCompanyStore keeps company profiles in memory, keyed by ID.
