@@ -29,56 +29,35 @@ func NewClient(baseURL string) *Client {
 	}
 }
 
+type GovTalkError struct {
+	RaisedBy string `xml:"RaisedBy" json:"raised_by,omitempty"`
+	Number   string `xml:"Number" json:"number,omitempty"`
+	Type     string `xml:"Type" json:"type,omitempty"`
+	Message  string `xml:"Text" json:"message,omitempty"`
+	Location string `xml:"Location" json:"location,omitempty"`
+}
+
 type GovTalkResponse struct {
 	Header struct {
 		MessageDetails struct {
-			CorrelationID string `xml:"CorrelationID"`
-			// PollInterval is read directly for backward compatibility with
-			// simplified GovTalk fixtures. HMRC's real Transaction Engine
-			// instead nests the interval as an attribute on ResponseEndPoint
-			// (see EffectivePollInterval).
-			PollInterval int `xml:"PollInterval"`
-			// ResponseEndPoint, when present, is the URL subsequent poll
-			// requests must be sent to (which may differ from the original
-			// submission URL), with the recommended poll interval carried as
-			// its PollInterval attribute. See EffectivePollInterval/PollURL.
+			CorrelationID string `xml:"CorrelationID" json:"correlation_id,omitempty"`
+			PollInterval  int    `xml:"PollInterval" json:"poll_interval,omitempty"`
 			ResponseEndPoint struct {
-				PollInterval int    `xml:"PollInterval,attr"`
-				URL          string `xml:",chardata"`
-			} `xml:"ResponseEndPoint"`
-		} `xml:"MessageDetails"`
-	} `xml:"Header"`
+				PollInterval int    `xml:"PollInterval,attr" json:"poll_interval,omitempty"`
+				URL          string `xml:",chardata" json:"url,omitempty"`
+			} `xml:"ResponseEndPoint" json:"response_end_point,omitempty"`
+		} `xml:"MessageDetails" json:"message_details,omitempty"`
+	} `xml:"Header" json:"header,omitempty"`
 	GovTalkDetails struct {
 		GovTalkErrors struct {
-			Error []struct {
-				RaisedBy string `xml:"RaisedBy"`
-				Number   string `xml:"Number"`
-				Type     string `xml:"Type"`
-				Message  string `xml:"Text"`
-				// Location is an XPath into the submitted document pinpointing
-				// the element that triggered a business-rule rejection (Type
-				// "business"). HMRC's generic "business logic in the Body tag"
-				// wrapper (error 3001) is often accompanied by a second, more
-				// specific Error entry whose Location names the actual offending
-				// box/element -- surface it so failures are diagnosable.
-				Location string `xml:"Location"`
-			} `xml:"Error"`
-		} `xml:"GovTalkErrors"`
-	} `xml:"GovTalkDetails"`
-	// Body contains HMRC's detailed ErrorResponse when a business-rule
-	// rejection (typically error 3001) occurs. Each Error entry carries
-	// a per-field XPath Location that pinpoints the offending CT600 box.
+			Error []GovTalkError `xml:"Error" json:"error,omitempty"`
+		} `xml:"GovTalkErrors" json:"gov_talk_errors,omitempty"`
+	} `xml:"GovTalkDetails" json:"gov_talk_details,omitempty"`
 	Body struct {
 		ErrorResponse struct {
-			Errors []struct {
-				RaisedBy string `xml:"RaisedBy"`
-				Number   string `xml:"Number"`
-				Type     string `xml:"Type"`
-				Message  string `xml:"Text"`
-				Location string `xml:"Location"`
-			} `xml:"Error"`
-		} `xml:"ErrorResponse"`
-	} `xml:"Body"`
+			Errors []GovTalkError `xml:"Error" json:"errors,omitempty"`
+		} `xml:"ErrorResponse" json:"error_response,omitempty"`
+	} `xml:"Body" json:"body,omitempty"`
 }
 
 // EffectivePollInterval returns the poll interval (in seconds) HMRC asked
@@ -166,10 +145,6 @@ func (c *Client) SubmitToWithHeaders(url string, xmlPayload []byte, headers http
 			if e.Location != "" {
 				msg += fmt.Sprintf(" (Location: %s)", e.Location)
 			}
-			// Append detailed business errors from the Body's ErrorResponse,
-			// which HMRC populates alongside error 3001 to give per-field
-			// XPath locations. Number them so operators can correlate them
-			// with the submission.
 			for i, be := range govResp.Body.ErrorResponse.Errors {
 				beMsg := fmt.Sprintf(" Business Error %d: [%s] %s", i+1, be.Number, be.Message)
 				if be.Location != "" {
@@ -179,7 +154,7 @@ func (c *Client) SubmitToWithHeaders(url string, xmlPayload []byte, headers http
 			}
 			msgs = append(msgs, msg)
 		}
-		return nil, fmt.Errorf("%s", strings.Join(msgs, "; "))
+		return &govResp, fmt.Errorf("%s", strings.Join(msgs, "; "))
 	}
 
 	return &govResp, nil

@@ -100,6 +100,13 @@ func (s *MemoryFilingStore) seedDummyData(orgID string) {
 			Declaration: &models.Declaration{Name: stringPtr("Jane Doe"), Date: stringPtr("2024-06-01")},
 		},
 	})
+	acceptedResp, _ := json.Marshal(map[string]interface{}{
+		"header": map[string]interface{}{
+			"message_details": map[string]interface{}{
+				"correlation_id": "mock-correlation-00000000",
+			},
+		},
+	})
 	s.filings["fil_test_mock_2"] = &memoryFiling{
 		rec: FilingRecord{
 			FilingID:          "fil_test_mock_2",
@@ -116,6 +123,67 @@ func (s *MemoryFilingStore) seedDummyData(orgID string) {
 			HMRCCorrelationID: "mock-correlation-00000000",
 			CreatedAt:         now.Add(-90 * 24 * time.Hour),
 			UpdatedAt:         now.Add(-89 * 24 * time.Hour),
+			HMRCResponse:      acceptedResp,
+		},
+		body: submittedPayload,
+	}
+
+	rejectedResp, _ := json.Marshal(map[string]interface{}{
+		"header": map[string]interface{}{
+			"message_details": map[string]interface{}{
+				"correlation_id": "mock-correlation-rejected-123",
+			},
+		},
+		"gov_talk_details": map[string]interface{}{
+			"gov_talk_errors": map[string]interface{}{
+				"error": []map[string]interface{}{
+					{
+						"raised_by": "HMRC",
+						"number":    "3001",
+						"type":      "business",
+						"message":   "Business validation error: The submission contains invalid elements or figures.",
+					},
+				},
+			},
+		},
+		"body": map[string]interface{}{
+			"error_response": map[string]interface{}{
+				"errors": []map[string]interface{}{
+					{
+						"raised_by": "HMRC",
+						"number":    "4010",
+						"type":      "business",
+						"message":   "Box 150 (Turnover) must match the total turnover reported in the statutory accounts P&L statement.",
+						"location":  "/CT600/CompanyTaxCalculation/Income/Trading/Profits",
+					},
+					{
+						"raised_by": "HMRC",
+						"number":    "1046",
+						"type":      "fatal",
+						"message":   "Authentication failed: The provided Government Gateway credentials could not be verified against the UTR.",
+						"location":  "/GovTalkMessage/Header/UserDefined/Credentials",
+					},
+				},
+			},
+		},
+	})
+	s.filings["fil_test_mock_rejected"] = &memoryFiling{
+		rec: FilingRecord{
+			FilingID:          "fil_test_mock_rejected",
+			FilingType:        "ct600",
+			OrgID:             orgID,
+			CompanyID:         "cmp_mock_1",
+			CompanyNumber:     "12345678",
+			CompanyName:       "Acme Industries Ltd",
+			UTR:               "1234567890",
+			PeriodEnd:         "2024-03-31",
+			Environment:       models.EnvSandbox,
+			Status:            "REJECTED",
+			HMRCStatus:        "error",
+			HMRCCorrelationID: "mock-correlation-rejected-123",
+			CreatedAt:         now.Add(-2 * 24 * time.Hour),
+			UpdatedAt:         now.Add(-2 * 24 * time.Hour),
+			HMRCResponse:      rejectedResp,
 		},
 		body: submittedPayload,
 	}

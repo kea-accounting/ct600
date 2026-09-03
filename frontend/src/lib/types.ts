@@ -361,6 +361,33 @@ export interface SubmitResult {
   filing_id: string
 }
 
+export interface GovTalkErrorItem {
+  raised_by?: string
+  number?: string
+  type?: string
+  message?: string
+  location?: string
+}
+
+export interface HMRCResponse {
+  header?: {
+    message_details?: {
+      correlation_id?: string
+      poll_interval?: number
+    }
+  }
+  gov_talk_details?: {
+    gov_talk_errors?: {
+      error?: GovTalkErrorItem[]
+    }
+  }
+  body?: {
+    error_response?: {
+      errors?: GovTalkErrorItem[]
+    }
+  }
+}
+
 export interface Filing {
   filing_id: string
   filing_type: 'ct600'
@@ -374,6 +401,8 @@ export interface Filing {
   updated_at: string
   /** Stored wizard snapshot; present only while status is DRAFT. */
   draft_data?: WebCT600Request
+  /** Final raw/parsed GovTalk response received from HMRC. */
+  hmrc_response?: HMRCResponse
 }
 
 export interface ApiKeyInfo {
