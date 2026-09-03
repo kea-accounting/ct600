@@ -1033,7 +1033,7 @@ const docTemplate = `{
             "properties": {
                 "arepaymentisdueforthisreturnperiod": {
                     "description": "40",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "avec_and_vgec_credit": {
                     "description": "541",
@@ -1049,23 +1049,23 @@ const docTemplate = `{
                 },
                 "charitiesandcommunityamateursportsclubscascs": {
                     "description": "115",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "claimorreliefaffectinganearlierperiod": {
                     "description": "45",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "companypartofagroupthatisnotsmall": {
                     "description": "60",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "companyqualifiesforsmeexemption": {
                     "description": "75",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "compensatingadjustmentclaimed": {
                     "description": "70",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "corporationtax": {
                     "description": "430",
@@ -1085,11 +1085,11 @@ const docTemplate = `{
                 },
                 "crossborderroyalties": {
                     "description": "130",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "disclosureoftaxavoidanceschemes": {
                     "description": "140",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "eglpayable": {
                     "description": "502",
@@ -1109,7 +1109,7 @@ const docTemplate = `{
                 },
                 "freeportsandinvestmentzones": {
                     "description": "143",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "fullexpensing": {
                     "description": "733",
@@ -1129,19 +1129,19 @@ const docTemplate = `{
                 },
                 "groupandconsortium": {
                     "description": "106",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "hasmadecrossborderroyaltypayments": {
                     "description": "645",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "haswrittendownorsoldintangibleassets": {
                     "description": "640",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "iattachaccountsandcomputationsforadifferentperiod": {
                     "description": "85",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "incomefromapropertybusiness": {
                     "description": "190",
@@ -1149,19 +1149,19 @@ const docTemplate = `{
                 },
                 "insurance": {
                     "description": "110",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "iswithinagrouppaymentsarrangementfortheperiod": {
                     "description": "635",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "loansandarrangementstoparticipatorsbyclosecompanies": {
                     "description": "95",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "makingmorethanonereturnforthiscompanynow": {
                     "description": "50",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "netcorporationtaxliability": {
                     "description": "475",
@@ -1169,15 +1169,15 @@ const docTemplate = `{
                 },
                 "niemployer": {
                     "description": "7",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "nitradingactivity": {
                     "description": "5",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "northernirelandform": {
                     "description": "125",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "notcurrentlyused": {
                     "description": "535",
@@ -1185,7 +1185,7 @@ const docTemplate = `{
                 },
                 "noticeofdisclosableavoidanceschemes": {
                     "description": "65",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "numberof51groupcompanies": {
                     "description": "625",
@@ -1193,15 +1193,15 @@ const docTemplate = `{
                 },
                 "numberofassociatedcompaniesinthefirstfinancialyear": {
                     "description": "327",
-                    "type": "boolean"
+                    "type": "integer"
                 },
                 "numberofassociatedcompaniesinthesecondfinancialyear": {
                     "description": "328",
-                    "type": "boolean"
+                    "type": "integer"
                 },
                 "numberofassociatedcompaniesinthisperiod": {
                     "description": "326",
-                    "type": "boolean"
+                    "type": "integer"
                 },
                 "payableaudiovisualexpenditurecreditandvideogamesexpenditurecredit": {
                     "description": "886",
@@ -1241,7 +1241,7 @@ const docTemplate = `{
                 },
                 "researchanddevelopment": {
                     "description": "142",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "residentialpropertydevelopertaxrpdtpayable": {
                     "description": "497",
@@ -1249,7 +1249,7 @@ const docTemplate = `{
                 },
                 "restitutiontax": {
                     "description": "141",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "ringfencesupplementarychargeincluded": {
                     "description": "590",
@@ -1261,15 +1261,15 @@ const docTemplate = `{
                 },
                 "sme": {
                     "description": "6",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "specialcircumstances": {
                     "description": "8",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "supplementarychargeinrespectofringfencetrades": {
                     "description": "135",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "taxchargeable": {
                     "description": "510",
@@ -1285,15 +1285,15 @@ const docTemplate = `{
                 },
                 "thejointnoticeisattached": {
                     "description": "905",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "thisreturncontainsestimatedfigures": {
                     "description": "55",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "tonnagetax": {
                     "description": "120",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "totalofdeductionsandreliefs": {
                     "description": "295",
@@ -1317,19 +1317,19 @@ const docTemplate = `{
                 },
                 "willfollow": {
                     "description": "910",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "yesgoods": {
                     "description": "618",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "yesgoods_616": {
                     "description": "616",
-                    "type": "number"
+                    "type": "boolean"
                 },
                 "yesgoods_617": {
                     "description": "617",
-                    "type": "number"
+                    "type": "boolean"
                 }
             }
         },
@@ -1414,6 +1414,10 @@ const docTemplate = `{
                 },
                 "hmrc_correlation_id": {
                     "type": "string"
+                },
+                "hmrc_response": {
+                    "description": "HMRCResponse carries the raw/parsed GovTalk response (including error messages and details).",
+                    "type": "object"
                 },
                 "hmrc_status": {
                     "type": "string"
