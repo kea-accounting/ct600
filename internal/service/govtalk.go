@@ -172,7 +172,7 @@ func (d HMRCDecimal) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
 type HMRCWholePound float64
 
 func (w HMRCWholePound) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
-	val := fmt.Sprintf("%.0f", float64(w))
+	val := fmt.Sprintf("%.2f", float64(w))
 	return e.EncodeElement(val, start)
 }
 
@@ -1200,41 +1200,66 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 	}
 
 	// OverpaymentsAndRepayments
-	if data.OverpaymentsAndRepayments != nil {
+	if data.OverpaymentsAndRepayments != nil || data.ExtraFields != nil {
 		op := data.OverpaymentsAndRepayments
-		ret.Overpayments = &OverpaymentsRepaymentsXML{
-			OwnRepaymentsLowerLimit: wholeOrNil(op.SmallRepayments),
-			RepaymentsForThePeriodCoveredByThisReturn: &RepaymentsPeriodXML{
-				CorporationTax: numOrNil(op.RepaymentOfCorporationTax),
-				IncomeTax:      numOrNil(op.RepaymentOfIncomeTax),
-				RandDTaxCredit: numOrNil(op.PayableResearchAndDevelopmentTaxCredit),
-				RandDExpenditureCredit: numOrNil(op.PayableResearchAndDevelopmentExpenditureCredit),
-				CreativeCredit: numOrNil(op.PayableCreativeTaxCredit),
-				PayableAVECandVGEC: numOrNil(data.ExtraFields.PayableAudioVisualExpenditureCreditAndVideoGamesExpenditureCredit),
-				LandRemediationCredit: numOrNil(op.PayableLandRemediationOrLifeAssuranceTaxCredit),
-				PayableCapitalAllowancesFirstYearCredit: numOrNil(op.PayableCapitalAllowancesFirstYearTaxCredit),
-			},
-			Surrender: &SurrenderXML{
-				Amount: numOrNil(op.AmountSurrendered),
-				JointNotice: &JointNoticeXML{
-					Attached:   yesOrNil(op.JointNoticeAttached),
-					WillFollow: yesOrNil(op.JointNoticeWillFollow),
-				},
+		if op == nil {
+			op = &models.OverpaymentsAndRepayments{}
+		}
+
+		var repaymentsPeriod *RepaymentsPeriodXML
+		corpTax := numOrNil(op.RepaymentOfCorporationTax)
+		incTax := numOrNil(op.RepaymentOfIncomeTax)
+		rdTax := numOrNil(op.PayableResearchAndDevelopmentTaxCredit)
+		rdExp := numOrNil(op.PayableResearchAndDevelopmentExpenditureCredit)
+		creative := numOrNil(op.PayableCreativeTaxCredit)
+		var avec *HMRCDecimal
+		if data.ExtraFields != nil {
+			avec = numOrNil(data.ExtraFields.PayableAudioVisualExpenditureCreditAndVideoGamesExpenditureCredit)
+		}
+		land := numOrNil(op.PayableLandRemediationOrLifeAssuranceTaxCredit)
+		capAllow := numOrNil(op.PayableCapitalAllowancesFirstYearTaxCredit)
+
+		if corpTax != nil || incTax != nil || rdTax != nil || rdExp != nil || creative != nil || avec != nil || land != nil || capAllow != nil {
+			repaymentsPeriod = &RepaymentsPeriodXML{
+				CorporationTax: corpTax,
+				IncomeTax:      incTax,
+				RandDTaxCredit: rdTax,
+				RandDExpenditureCredit: rdExp,
+				CreativeCredit: creative,
+				PayableAVECandVGEC: avec,
+				LandRemediationCredit: land,
+				PayableCapitalAllowancesFirstYearCredit: capAllow,
+			}
+		}
+
+		var surrender *SurrenderXML
+		amt := numOrNil(op.AmountSurrendered)
+		jointAtt := yesOrNil(op.JointNoticeAttached)
+		if jointAtt == nil && data.ExtraFields != nil {
+			jointAtt = yesOrNil(data.ExtraFields.TheJointNoticeIsAttached)
+		}
+		jointFol := yesOrNil(op.JointNoticeWillFollow)
+		if jointFol == nil && data.ExtraFields != nil {
+			jointFol = yesOrNil(data.ExtraFields.WillFollow)
+		}
+
+		if amt != nil || jointAtt != nil || jointFol != nil {
+			surrender = &SurrenderXML{
+				Amount:          amt,
 				StopUntilNotice: numOrNil(op.StopRepaymentUntilNotice),
-			},
-			RAndDCreditWithCondition: yesOrNil(data.ExtraFields.RDPayableCreditConditionApplicable),
+			}
+			if jointAtt != nil || jointFol != nil {
+				surrender.JointNotice = &JointNoticeXML{
+					Attached:   jointAtt,
+					WillFollow: jointFol,
+				}
+			}
 		}
 
-		if op.JointNoticeAttached == nil && data.ExtraFields != nil {
-			ret.Overpayments.Surrender.JointNotice.Attached = yesOrNil(data.ExtraFields.TheJointNoticeIsAttached)
-		}
-		if op.JointNoticeWillFollow == nil && data.ExtraFields != nil {
-			ret.Overpayments.Surrender.JointNotice.WillFollow = yesOrNil(data.ExtraFields.WillFollow)
-		}
-
+		var bankDetails *BankAccountDetailsXML
 		if op.BankDetails != nil && (op.BankDetails.BankName != nil || op.BankDetails.AccountNumber != nil) {
 			bd := op.BankDetails
-			ret.Overpayments.BankAccountDetails = &BankAccountDetailsXML{
+			bankDetails = &BankAccountDetailsXML{
 				BankName:             bd.BankName,
 				SortCode:             bd.BranchSortCode,
 				AccountNumber:        bd.AccountNumber,
@@ -1243,8 +1268,9 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 			}
 		}
 
+		var paymentToPerson *PaymentToPersonXML
 		if op.NominatedPersonName != nil || op.NominatedPersonAddress != nil {
-			ptp := &PaymentToPersonXML{
+			paymentToPerson = &PaymentToPersonXML{
 				Status:           op.NominatedPersonStatus,
 				Recipient:        op.NominatedPersonName,
 				NomineeReference: op.NominatedPersonReference,
@@ -1259,12 +1285,29 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 					}
 				}
 				if len(lines) > 0 {
-					ptp.Address = &AddressXML{
+					paymentToPerson.Address = &AddressXML{
 						Line: lines,
 					}
 				}
 			}
-			ret.Overpayments.PaymentToPerson = ptp
+		}
+
+		var rdCond *string
+		if data.ExtraFields != nil {
+			rdCond = yesOrNil(data.ExtraFields.RDPayableCreditConditionApplicable)
+		}
+
+		ownLimit := wholeOrNil(op.SmallRepayments)
+
+		if ownLimit != nil || repaymentsPeriod != nil || surrender != nil || bankDetails != nil || rdCond != nil || paymentToPerson != nil {
+			ret.Overpayments = &OverpaymentsRepaymentsXML{
+				OwnRepaymentsLowerLimit: ownLimit,
+				RepaymentsForThePeriodCoveredByThisReturn: repaymentsPeriod,
+				Surrender: surrender,
+				BankAccountDetails: bankDetails,
+				RAndDCreditWithCondition: rdCond,
+				PaymentToPerson: paymentToPerson,
+			}
 		}
 	}
 
