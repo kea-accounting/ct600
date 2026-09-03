@@ -45,7 +45,23 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 	// Post the payload to the Gateway
 	resp, err := client.SubmitWithHeaders(payload, headers)
 	if err != nil {
-		ds.UpdateState(ctx, filingID, string(StateRejected), "", "")
+		var respToSave *hmrc.GovTalkResponse
+		if resp != nil {
+			respToSave = resp
+		} else {
+			respToSave = &hmrc.GovTalkResponse{}
+			respToSave.GovTalkDetails.GovTalkErrors.Error = []hmrc.GovTalkError{
+				{
+					Number:  "FATAL",
+					Type:    "fatal",
+					Message: err.Error(),
+				},
+			}
+		}
+		if respJSON, mErr := json.Marshal(respToSave); mErr == nil {
+			_ = ds.SaveResponse(ctx, filingID, respJSON)
+		}
+		ds.UpdateState(ctx, filingID, string(StateRejected), "rejected", "")
 		log.Printf("Filing %s REJECTED on submission: %v", filingID, err)
 		return err
 	}

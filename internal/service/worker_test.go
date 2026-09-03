@@ -33,8 +33,12 @@ func Test_Worker_PollingCycle(t *testing.T) {
 			WithArgs(string(StateTransmitting), "", "", "fil_123").
 			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
 
+		mock.ExpectExec("UPDATE filings SET hmrc_response = \\$1").
+			WithArgs(pgxmock.AnyArg(), "fil_123").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
 		mock.ExpectExec("UPDATE filings").
-			WithArgs(string(StateRejected), "", "", "fil_123").
+			WithArgs(string(StateRejected), "rejected", "", "fil_123").
 			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
 
 		client := hmrc.NewClient(mockServer.URL)
@@ -46,6 +50,43 @@ func Test_Worker_PollingCycle(t *testing.T) {
 		err = RunPollingCycle(ctx, "fil_123", []byte("<xml></xml>"), client, store)
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "HMRC Error 1046")
+
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
+
+	t.Run("transitions to rejected on submit http error", func(t *testing.T) {
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Write([]byte(`Internal Server Error`))
+		}))
+		defer mockServer.Close()
+
+		mock, err := pgxmock.NewPool()
+		require.NoError(t, err)
+		defer mock.Close()
+		repository.Pool = mock
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateTransmitting), "", "", "fil_500").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		mock.ExpectExec("UPDATE filings SET hmrc_response = \\$1").
+			WithArgs(pgxmock.AnyArg(), "fil_500").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateRejected), "rejected", "", "fil_500").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		client := hmrc.NewClient(mockServer.URL)
+		store := repository.NewFilingStore()
+
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+
+		err = RunPollingCycle(ctx, "fil_500", []byte("<xml></xml>"), client, store)
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "HMRC gateway returned HTTP 500")
 
 		assert.NoError(t, mock.ExpectationsWereMet())
 	})
