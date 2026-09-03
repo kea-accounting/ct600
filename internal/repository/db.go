@@ -133,7 +133,7 @@ type FilingRecord struct {
 
 const filingColumns = `filing_id, type, org_id, company_id, company_number, company_name,
 	utr, period_end, environment, status, hmrc_status, hmrc_correlation_id,
-	payload, created_at, updated_at`
+	payload, hmrc_response, created_at, updated_at`
 
 func scanFiling(row interface{ Scan(dest ...any) error }) (*FilingRecord, error) {
     var f FilingRecord

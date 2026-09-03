@@ -382,10 +382,10 @@ func Test_GetFilingStatus(t *testing.T) {
 	rows := pgxmock.NewRows([]string{
 		"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
 		"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
-		"payload", "created_at", "updated_at",
+		"payload", "hmrc_response", "created_at", "updated_at",
 	}).AddRow("fil_123", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd",
 		"1234567890", &periodEnd, "sandbox", "POLLING", &hmrcStatus, &corrID,
-		nil, created, created)
+		nil, nil, created, created)
 	mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
 		WithArgs("fil_123").
 		WillReturnRows(rows)
@@ -608,10 +608,10 @@ func Test_DeleteFiling(t *testing.T) {
 		rows := pgxmock.NewRows([]string{
 			"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
 			"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
-			"payload", "created_at", "updated_at",
+			"payload", "hmrc_response", "created_at", "updated_at",
 		}).AddRow("fil_d1", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd",
 			"1234567890", nil, "sandbox", "DRAFT", nil, nil,
-			nil, created, created)
+			nil, nil, created, created)
 		mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
 			WithArgs("fil_d1").
 			WillReturnRows(rows)
@@ -644,10 +644,10 @@ func Test_DeleteFiling(t *testing.T) {
 		rows := pgxmock.NewRows([]string{
 			"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
 			"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
-			"payload", "created_at", "updated_at",
+			"payload", "hmrc_response", "created_at", "updated_at",
 		}).AddRow("fil_s1", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd",
 			"1234567890", nil, "sandbox", "POLLING", nil, nil,
-			nil, created, created)
+			nil, nil, created, created)
 		mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
 			WithArgs("fil_s1").
 			WillReturnRows(rows)
@@ -711,10 +711,10 @@ func Test_GetFilingStatus_DraftCarriesSnapshot(t *testing.T) {
 	rows := pgxmock.NewRows([]string{
 		"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
 		"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
-		"payload", "created_at", "updated_at",
+		"payload", "hmrc_response", "created_at", "updated_at",
 	}).AddRow("fil_d9", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd",
 		"1234567890", nil, "sandbox", "DRAFT", nil, nil,
-		snapshot, created, created)
+		snapshot, nil, created, created)
 	mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
 		WithArgs("fil_d9").
 		WillReturnRows(rows)
@@ -783,10 +783,10 @@ func Test_GetFilingStatus_SubmittedCarriesSnapshot(t *testing.T) {
 	rows := pgxmock.NewRows([]string{
 		"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
 		"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
-		"payload", "created_at", "updated_at",
+		"payload", "hmrc_response", "created_at", "updated_at",
 	}).AddRow("fil_snap1", "ct600", "org_1", "cmp_1", "12345678", "Acme Ltd",
 		"1234567890", nil, "sandbox", "ACCEPTED", &hmrcStatus, &corrID,
-		snapshot, created, created)
+		snapshot, nil, created, created)
 	mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
 		WithArgs("fil_snap1").
 		WillReturnRows(rows)

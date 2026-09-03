@@ -87,6 +87,12 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 			}
 			pollResp, pollErr := client.SubmitToWithHeaders(pollURL, pollPayload, headers)
 
+			if pollResp != nil {
+				if respJSON, err := json.Marshal(pollResp); err == nil {
+					_ = ds.SaveResponse(ctx, filingID, respJSON)
+				}
+			}
+
 			if pollErr != nil {
 				// Stop polling on terminal error
 				log.Printf("Filing %s REJECTED: poll %d/%d failed: %v", filingID, attempt, maxPollAttempts, pollErr)
@@ -100,10 +106,6 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 			}
             ds.UpdateState(ctx, filingID, string(StateAccepted), "accepted", corrID)
             log.Printf("Filing %s ACCEPTED by HMRC (correlationID=%s) after %d poll(s)", filingID, corrID, attempt)
-            // Store the final GovTalk response for UI display.
-            if respJSON, err := json.Marshal(pollResp); err == nil {
-                _ = ds.SaveResponse(ctx, filingID, respJSON)
-            }
             // Optional: Queue DELETE_REQUEST to clean up transaction engine queue
             return nil
 

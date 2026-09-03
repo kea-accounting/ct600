@@ -168,6 +168,9 @@ func filingRecordToModel(f *repository.FilingRecord) models.FilingStatusResponse
 	} else if len(f.Payload) > 0 {
 		out.SubmittedData = f.Payload
 	}
+	if len(f.HMRCResponse) > 0 {
+		out.HMRCResponse = f.HMRCResponse
+	}
 	return out
 }
 

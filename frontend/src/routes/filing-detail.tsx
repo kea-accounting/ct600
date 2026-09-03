@@ -6,6 +6,7 @@ import {
   CircleXIcon,
   PenLineIcon,
   Trash2Icon,
+  AlertTriangleIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -16,6 +17,7 @@ import { NON_TERMINAL_STATUSES, EnvironmentBadge, StatusBadge } from '@/componen
 import { SandboxBanner } from '@/components/sandbox-banner'
 import { formatDateTime } from '@/lib/format'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -28,6 +30,15 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import type { GovTalkErrorItem, HMRCResponse } from '@/lib/types'
 
 function ResultPanel({ status, environment }: { status: string; environment: string }) {
   const accepted = status === 'ACCEPTED'
@@ -137,62 +148,139 @@ export function FilingDetailPage() {
             </div>
           )}
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="h-fit">
-              <CardHeader>
-                <CardTitle className="text-base">Submission</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 text-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Status</span>
-                  <StatusBadge status={data.status} />
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Environment</span>
-                  <EnvironmentBadge environment={data.environment} />
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Filing type</span>
-                  <span className="uppercase">{data.filing_type}</span>
-                </div>
-                <Separator />
-                <div>
-                  <p className="text-muted-foreground text-xs">Created</p>
-                  <p>{formatDateTime(data.created_at)}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground text-xs">Last updated</p>
-                  <p>{formatDateTime(data.updated_at)}</p>
-                </div>
-              </CardContent>
-            </Card>
+          {(() => {
+            const resp: HMRCResponse | undefined = data.hmrc_response
+            const govTalkErrors: GovTalkErrorItem[] =
+              resp?.gov_talk_details?.gov_talk_errors?.error ?? []
+            const bodyErrors: GovTalkErrorItem[] =
+              resp?.body?.error_response?.errors ?? []
+            const allErrors = [...govTalkErrors, ...bodyErrors]
 
-            <Card className="h-fit">
-              <CardHeader>
-                <CardTitle className="text-base">Company &amp; HMRC</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 text-sm">
-                <div>
-                  <p className="text-muted-foreground text-xs">Company</p>
-                  <p className="font-medium">{data.company_name}</p>
-                  <p className="text-muted-foreground font-mono text-xs">
-                    {data.company_number}
-                  </p>
+            return (
+              <>
+                {allErrors.length > 0 && (
+                  <Card className="border-red-200 bg-red-50/20">
+                    <CardHeader className="flex flex-row items-center gap-2 space-y-0 text-red-900 pb-3">
+                      <AlertTriangleIcon className="size-5 text-red-600" />
+                      <CardTitle className="text-base font-semibold">
+                        Submission Errors ({allErrors.length})
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                      <Table>
+                        <TableHeader className="bg-red-100/50">
+                          <TableRow>
+                            <TableHead className="w-24 font-semibold text-red-900">
+                              Code
+                            </TableHead>
+                            <TableHead className="w-24 font-semibold text-red-900">
+                              Type
+                            </TableHead>
+                            <TableHead className="font-semibold text-red-900">
+                              Message / Description
+                            </TableHead>
+                            <TableHead className="font-semibold text-red-900">
+                              Location / Box
+                            </TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {allErrors.map((err, idx) => (
+                            <TableRow key={idx} className="hover:bg-red-50/50">
+                              <TableCell className="font-mono text-xs font-semibold text-red-800">
+                                {err.number ?? '—'}
+                              </TableCell>
+                              <TableCell>
+                                <Badge
+                                  variant="outline"
+                                  className={
+                                    err.type === 'fatal'
+                                      ? 'border-red-400 bg-red-100 text-red-800 text-[10px] uppercase'
+                                      : 'border-amber-400 bg-amber-50 text-amber-900 text-[10px] uppercase'
+                                  }
+                                >
+                                  {err.type ?? 'error'}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-sm text-red-950 font-medium whitespace-normal break-words">
+                                {err.message ?? '—'}
+                              </TableCell>
+                              <TableCell className="font-mono text-xs text-muted-foreground whitespace-normal break-all">
+                                {err.location ?? '—'}
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </CardContent>
+                  </Card>
+                )}
+
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <Card className="h-fit">
+                    <CardHeader>
+                      <CardTitle className="text-base">Submission</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4 text-sm">
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">Status</span>
+                        <StatusBadge status={data.status} />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">Environment</span>
+                        <EnvironmentBadge environment={data.environment} />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">Filing type</span>
+                        <span className="uppercase">{data.filing_type}</span>
+                      </div>
+                      <Separator />
+                      <div>
+                        <p className="text-muted-foreground text-xs">Created</p>
+                        <p>{formatDateTime(data.created_at)}</p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground text-xs">Last updated</p>
+                        <p>{formatDateTime(data.updated_at)}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="h-fit">
+                    <CardHeader>
+                      <CardTitle className="text-base">Company &amp; HMRC</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4 text-sm">
+                      <div>
+                        <p className="text-muted-foreground text-xs">Company</p>
+                        <p className="font-medium">{data.company_name}</p>
+                        <p className="text-muted-foreground font-mono text-xs">
+                          {data.company_number}
+                        </p>
+                      </div>
+                      <Separator />
+                      <div>
+                        <p className="text-muted-foreground text-xs">HMRC status</p>
+                        <p>{data.hmrc_status ?? '—'}</p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground text-xs">HMRC correlation id</p>
+                        <p className="font-mono text-xs break-all">
+                          {data.hmrc_correlation_id ?? '—'}
+                        </p>
+                      </div>
+                      {resp?.header?.message_details?.poll_interval !== undefined && (
+                        <div>
+                          <p className="text-muted-foreground text-xs">Gateway poll interval</p>
+                          <p>{resp.header.message_details.poll_interval}s</p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
                 </div>
-                <Separator />
-                <div>
-                  <p className="text-muted-foreground text-xs">HMRC status</p>
-                  <p>{data.hmrc_status ?? '—'}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground text-xs">HMRC correlation id</p>
-                  <p className="font-mono text-xs break-all">
-                    {data.hmrc_correlation_id ?? '—'}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+              </>
+            )
+          })()}
         </>
       ) : (
         <div className="rounded-lg border border-dashed p-8 text-center">

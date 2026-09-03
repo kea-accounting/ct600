@@ -253,6 +253,9 @@ type FilingStatusResponse struct {
 	// stripped) for filings that reached HMRC, so the exact return can be
 	// re-rendered for viewing or printing later; omitted for drafts.
 	SubmittedData json.RawMessage `json:"submitted_data,omitempty" swaggertype:"object"`
+
+	// HMRCResponse carries the raw/parsed GovTalk response (including error messages and details).
+	HMRCResponse json.RawMessage `json:"hmrc_response,omitempty" swaggertype:"object"`
 }
 
 type FilingListResponse struct {
