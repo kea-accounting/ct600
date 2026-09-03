@@ -150,7 +150,7 @@ func TestValidateCT600_MicroEntitySizeWarnings(t *testing.T) {
 	assert.Equal(t, 2, topics, "expected turnover and balance-sheet warnings")
 }
 
-func TestValidateCT600_ChargeableGainsArithmeticWarns(t *testing.T) {
+func TestValidateCT600_ChargeableGainsArithmeticErrors(t *testing.T) {
 	req := validRequest()
 	req.CT600.ChargeableGains = &ChargeableGains{
 		GrossChargeableGains:                   f64(1000),
@@ -159,12 +159,12 @@ func TestValidateCT600_ChargeableGainsArithmeticWarns(t *testing.T) {
 	}
 	res := ValidateCT600(req, false)
 	found := false
-	for _, w := range res.Warnings {
-		if w.Box == "220" {
+	for _, e := range res.Errors {
+		if e.Box == "220" {
 			found = true
 		}
 	}
-	assert.True(t, found, "box 220 arithmetic mismatch should warn")
+	assert.True(t, found, "box 220 arithmetic mismatch should be rejected as an error")
 }
 
 func TestValidateCT600_NominatedPersonOnlyRequiredForExternalAccount(t *testing.T) {
@@ -206,4 +206,68 @@ func TestTotalProfitsChargeable_DeductsDonationsAndLosses(t *testing.T) {
 	}
 	// 100000 - 20000 = 80000 profit before deductions; minus donations and losses.
 	assert.Equal(t, 74000.0, TotalProfitsChargeable(fin, ct600))
+}
+
+func TestValidateCT600_SchematronRules(t *testing.T) {
+	t.Run("FuturePeriodStartRejected", func(t *testing.T) {
+		req := validRequest()
+		req.Period.Start = "2099-01-01"
+		res := ValidateCT600(req, false)
+		assert.True(t, anyIssueWithBox(res.Errors, "3"))
+	})
+
+	t.Run("TradingLossesBroughtForwardExceedProfits", func(t *testing.T) {
+		req := validRequest()
+		req.Financials.ProfitAndLoss.Turnover = f64(10000)
+		req.Financials.Losses = &Losses{BroughtForward: f64(20000)}
+		res := ValidateCT600(req, false)
+		assert.True(t, anyIssueWithBox(res.Errors, "160"))
+	})
+
+	t.Run("TonnageTaxRequiresPageF", func(t *testing.T) {
+		req := validRequest()
+		req.CT600.Income = &Income{TonnageTaxProfits: f64(5000)}
+		res := ValidateCT600(req, false)
+		assert.True(t, anyIssueWithBox(res.Errors, "200"))
+	})
+
+	t.Run("GroupReliefRequiresPageC", func(t *testing.T) {
+		req := validRequest()
+		req.CT600.DeductionsAndReliefs = &DeductionsAndReliefs{GroupRelief: f64(1000)}
+		res := ValidateCT600(req, false)
+		assert.True(t, anyIssueWithBox(res.Errors, "310"))
+	})
+
+	t.Run("NegativeGrossChargeableGainsRejected", func(t *testing.T) {
+		req := validRequest()
+		req.CT600.ChargeableGains = &ChargeableGains{GrossChargeableGains: f64(-500)}
+		res := ValidateCT600(req, false)
+		assert.True(t, anyIssueWithBox(res.Errors, "210"))
+	})
+
+	t.Run("CJRSReceivedLessThanDue", func(t *testing.T) {
+		req := validRequest()
+		req.CT600.ReliefsAndDeductions = &ReliefsAndDeductions{
+			CJRSAndJobSupportSchemeReceived:    f64(100),
+			CJRSAndJobSupportSchemeEntitlement: f64(500),
+		}
+		res := ValidateCT600(req, false)
+		assert.True(t, anyIssueWithBox(res.Errors, "471"))
+	})
+
+	t.Run("LoansToParticipatorsRequiresPageA", func(t *testing.T) {
+		req := validRequest()
+		req.CT600.TaxReconciliation = &TaxReconciliation{TaxPayableOnLoansToParticipators: f64(1500)}
+		res := ValidateCT600(req, false)
+		assert.True(t, anyIssueWithBox(res.Errors, "480"))
+	})
+}
+
+func anyIssueWithBox(issues []FieldIssue, box string) bool {
+	for _, issue := range issues {
+		if issue.Box == box {
+			return true
+		}
+	}
+	return false
 }

@@ -12,7 +12,7 @@ import {
   ShieldAlertIcon,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 
 import {
   ApiError,
@@ -40,6 +40,7 @@ import {
   supplementaryPages,
   type CtField,
 } from "@/lib/ct600-form";
+import { validateFilingClient, getIssuesForDomId } from "@/lib/validation";
 import type {
   BalanceSheet,
   Environment,
@@ -108,8 +109,6 @@ const prefillBSKeys = [
   "profit_and_loss_account",
 ] as const;
 
-// Manual prior-year entry (fallback when Companies House prefill is absent).
-// Keys match models.PriorYear under financials.balance_sheet.prior_year.
 const priorBalanceSheetKeys = [
   "fixed_assets",
   "current_assets",
@@ -145,7 +144,6 @@ function toNumber(value: string): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-/** Reads a dot-separated path (e.g. "income.income_tax_deducted") off a nested object. */
 function readPath(obj: unknown, path: string): unknown {
   let node: unknown = obj;
   for (const segment of path.split(".")) {
@@ -179,7 +177,6 @@ function applyPriorYearPrefill(
   return next;
 }
 
-/** DOM id of the input a server issue points at (server field paths mirror these ids). */
 const explicitIssueTargets: Record<string, string> = {
   company_number: "wizard-company",
   utr: "wizard-utr",
@@ -228,36 +225,39 @@ function stepForField(field: string): number {
   return 4;
 }
 
-/** Currency input with a £ prefix so amounts read as money, not plain numbers. */
 function MoneyInput({
   id,
   value,
   onChange,
+  error,
 }: {
   id: string;
   value: string;
   onChange: (value: string) => void;
+  error?: string;
 }) {
   return (
-    <div className="relative">
-      <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm">
-        £
-      </span>
-      <Input
-        id={id}
-        type="number"
-        step="0.01"
-        inputMode="decimal"
-        placeholder="0.00"
-        className="pl-7"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
+    <div className="grid gap-1">
+      <div className="relative">
+        <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm">
+          £
+        </span>
+        <Input
+          id={id}
+          type="number"
+          step="0.01"
+          inputMode="decimal"
+          placeholder="0.00"
+          className={cn("pl-7", error && "border-destructive focus-visible:ring-destructive")}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </div>
+      {error && <p className="text-destructive text-xs font-medium">{error}</p>}
     </div>
   );
 }
 
-/** Read-only derived figure (e.g. box 220 = 210 − 215), recomputed live. */
 function CalcDisplay({
   field,
   values,
@@ -302,12 +302,12 @@ interface FieldGridProps {
   values: Record<string, string>;
   onChange: (key: string, value: string) => void;
   idPrefix: string;
+  issues?: FieldIssue[];
   isReadOnly?: (key: string) => boolean;
   getReadOnlyValue?: (key: string) => string;
   getHint?: (key: string) => string | undefined;
 }
 
-/** Official CT600 box number rendered as a compact dark badge. */
 function BoxTag({ box }: { box: string }) {
   return (
     <span
@@ -324,6 +324,7 @@ function FieldGrid({
   values,
   onChange,
   idPrefix,
+  issues = [],
   isReadOnly,
   getReadOnlyValue,
   getHint,
@@ -340,11 +341,15 @@ function FieldGrid({
           (readOnly && getHint ? getHint(field.key) : undefined) ??
           field.hint ??
           "";
+        const domId = `${idPrefix}-${field.key}`;
+        const fieldIssues = getIssuesForDomId(issues, domId);
+        const errorMsg = fieldIssues[0]?.message;
+
         return (
           <div key={field.key} className="grid content-start gap-1.5">
             <Label
-              htmlFor={`${idPrefix}-${field.key}`}
-              className="min-h-10 text-sm leading-5 font-medium"
+              htmlFor={domId}
+              className={cn("min-h-10 text-sm leading-5 font-medium", errorMsg && "text-destructive")}
             >
               <span>
                 {field.label}
@@ -357,7 +362,7 @@ function FieldGrid({
                   £
                 </span>
                 <Input
-                  id={`${idPrefix}-${field.key}`}
+                  id={domId}
                   readOnly
                   tabIndex={-1}
                   className="bg-muted/40 pl-7"
@@ -367,9 +372,10 @@ function FieldGrid({
               </div>
             ) : (
               <MoneyInput
-                id={`${idPrefix}-${field.key}`}
+                id={domId}
                 value={value}
                 onChange={(v) => onChange(field.key, v)}
+                error={errorMsg}
               />
             )}
             <p className="text-muted-foreground min-h-4 text-xs">{hint}</p>
@@ -384,6 +390,7 @@ interface CtFieldRowProps {
   field: CtField;
   values: Record<string, string>;
   flags: Record<string, boolean>;
+  issues?: FieldIssue[];
   onValue: (path: string, value: string) => void;
   onFlag: (path: string, checked: boolean) => void;
 }
@@ -392,36 +399,45 @@ function CtFieldRow({
   field,
   values,
   flags,
+  issues = [],
   onValue,
   onFlag,
 }: CtFieldRowProps) {
   const id = `ct600-${field.path}`;
   const boxTag = field.box ? <BoxTag box={field.box} /> : null;
+  const fieldIssues = getIssuesForDomId(issues, id);
+  const errorMsg = fieldIssues[0]?.message;
 
   if (field.type === "bool") {
     return (
-      <label
-        htmlFor={id}
-        className="hover:bg-muted/40 flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm"
-      >
-        <input
-          id={id}
-          type="checkbox"
-          className="mt-0.5 size-4 accent-current"
-          checked={Boolean(flags[field.path])}
-          onChange={(e) => onFlag(field.path, e.target.checked)}
-        />
-        <span className="font-medium">
-          {field.label}
-          {boxTag}
-        </span>
-      </label>
+      <div className="grid gap-1">
+        <label
+          htmlFor={id}
+          className={cn(
+            "hover:bg-muted/40 flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm",
+            errorMsg && "border-destructive bg-destructive/5"
+          )}
+        >
+          <input
+            id={id}
+            type="checkbox"
+            className="mt-0.5 size-4 accent-current"
+            checked={Boolean(flags[field.path])}
+            onChange={(e) => onFlag(field.path, e.target.checked)}
+          />
+          <span className="font-medium">
+            {field.label}
+            {boxTag}
+          </span>
+        </label>
+        {errorMsg && <p className="text-destructive text-xs font-medium">{errorMsg}</p>}
+      </div>
     );
   }
 
   return (
     <div className="grid content-start gap-1.5">
-      <Label htmlFor={id} className="min-h-10 text-sm leading-5 font-medium">
+      <Label htmlFor={id} className={cn("min-h-10 text-sm leading-5 font-medium", errorMsg && "text-destructive")}>
         <span>
           {field.label}
           {boxTag}
@@ -434,15 +450,20 @@ function CtFieldRow({
           id={id}
           value={values[field.path] ?? ""}
           onChange={(value) => onValue(field.path, value)}
+          error={errorMsg}
         />
       ) : (
-        <Input
-          id={id}
-          type={field.type === "date" ? "date" : "text"}
-          placeholder={field.type === "date" ? undefined : ""}
-          value={values[field.path] ?? ""}
-          onChange={(e) => onValue(field.path, e.target.value)}
-        />
+        <div className="grid gap-1">
+          <Input
+            id={id}
+            type={field.type === "date" ? "date" : "text"}
+            placeholder={field.type === "date" ? undefined : ""}
+            value={values[field.path] ?? ""}
+            className={cn(errorMsg && "border-destructive focus-visible:ring-destructive")}
+            onChange={(e) => onValue(field.path, e.target.value)}
+          />
+          {errorMsg && <p className="text-destructive text-xs font-medium">{errorMsg}</p>}
+        </div>
       )}
       <p className="text-muted-foreground min-h-4 text-xs">
         {field.hint ?? ""}
@@ -479,22 +500,16 @@ export function NewFilingPage() {
   const [periodStart, setPeriodStart] = useState("");
   const [periodEnd, setPeriodEnd] = useState("");
 
-  // Step 1 — accounts figures (raw strings; empty = omitted)
+  // Step 1 — accounts figures
   const [plValues, setPlValues] = useState<Record<string, string>>({});
-  const [expenseValues, setExpenseValues] = useState<Record<string, string>>(
-    {},
-  );
+  const [expenseValues, setExpenseValues] = useState<Record<string, string>>({});
   const [ibValues, setIbValues] = useState<Record<string, string>>({});
   const [bsValues, setBsValues] = useState<Record<string, string>>({});
-  const [priorBsValues, setPriorBsValues] = useState<Record<string, string>>(
-    {},
-  );
-  const [priorPlValues, setPriorPlValues] = useState<Record<string, string>>(
-    {},
-  );
+  const [priorBsValues, setPriorBsValues] = useState<Record<string, string>>({});
+  const [priorPlValues, setPriorPlValues] = useState<Record<string, string>>({});
   const [averageEmployees, setAverageEmployees] = useState("");
 
-  // Step 2 — CT600 form data (flat stores keyed by field path)
+  // Step 2 — CT600 form data
   const [ctValues, setCtValues] = useState<Record<string, string>>({});
   const [ctFlags, setCtFlags] = useState<Record<string, boolean>>({});
 
@@ -504,13 +519,11 @@ export function NewFilingPage() {
   const todayIso = new Date().toISOString().slice(0, 10);
   const [declarationDate, setDeclarationDate] = useState(todayIso);
 
-  // Server-side draft: set once progress has been saved, reused for updates.
+  // Server-side draft
   const [draftId, setDraftId] = useState<string | null>(draftIdFromUrl);
   const [hydratedDraftId, setHydratedDraftId] = useState<string | null>(null);
 
   // Step 4 — review & submit
-  // Sandbox filing requires the WorkOS "sandbox-submissions" feature flag;
-  // without it the wizard only offers live filing.
   const me = useQuery(authMeOptions);
   const sandboxEnabled =
     me.data?.feature_flags?.includes("sandbox-submissions") ?? false;
@@ -521,8 +534,6 @@ export function NewFilingPage() {
   const [gatewayId, setGatewayId] = useState("");
   const [gatewayPassword, setGatewayPassword] = useState("");
 
-  // No flag: never allow a sandbox environment, including a resumed draft
-  // that was saved as sandbox before access was revoked.
   useEffect(() => {
     if (me.data && !sandboxEnabled && environment === "sandbox") {
       setEnvironment("live");
@@ -531,15 +542,11 @@ export function NewFilingPage() {
     }
   }, [me.data, sandboxEnabled, environment]);
 
-  // Preview / validation state. The filing document is strict XHTML
-  // (self-closing tags) and only lays out correctly when parsed as
-  // application/xhtml+xml, so the preview is served from a typed blob URL;
-  // if the document fails XML parsing we fall back to an HTML srcDoc.
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
-  const [issues, setIssues] = useState<FieldIssue[]>([]);
+  const [serverIssues, setServerIssues] = useState<FieldIssue[]>([]);
   const [warnings, setWarnings] = useState<FieldIssue[]>([]);
   const [validatedSignature, setValidatedSignature] = useState<string | null>(
     null,
@@ -555,21 +562,8 @@ export function NewFilingPage() {
     queryKey: ["company-prefill", selectedCompany?.company_number],
     queryFn: async () => {
       const companyNumber = selectedCompany!.company_number;
-      console.info(
-        `[prefill] fetching Companies House data for ${companyNumber}`,
-      );
       try {
         const data = await prefillCompany(companyNumber);
-        console.info(
-          "[prefill] response",
-          JSON.stringify({
-            company_name: data.company_name,
-            has_address: data.address != null,
-            principal_activities: data.principal_activities ?? null,
-            period: data.period ?? null,
-            prior_year: data.prior_year ?? null,
-          }),
-        );
         return data;
       } catch (error) {
         console.error("[prefill] request failed", error);
@@ -581,14 +575,10 @@ export function NewFilingPage() {
     retry: 1,
   });
 
-  // UTR is prefilled from the company record: if the user hasn't typed
-  // anything, fall back to the company's UTR (covers the ?companyId= deep
-  // link once the companies list loads).
   const displayUtr = utr.trim() !== "" ? utr : (selectedCompany?.utr ?? "");
 
   const handleCompanyChange = (id: string) => {
     setCompanyId(id);
-    // Drop any manual override so the newly selected company's UTR prefill wins.
     setUtr("");
   };
 
@@ -631,7 +621,6 @@ export function NewFilingPage() {
     selectedCompany?.company_number,
   ]);
 
-  // Resume a draft: load its snapshot once and pour it into the wizard state.
   const draftQuery = useQuery({
     queryKey: ["filings", draftIdFromUrl],
     queryFn: () => getFiling(draftIdFromUrl!),
@@ -709,7 +698,6 @@ export function NewFilingPage() {
       setAverageEmployees(String(financials.average_employees));
     }
 
-    // CT600: flatten nested values back into the flat wizard stores.
     const ct = d.ct600 ?? {};
     const nextCtValues: Record<string, string> = {};
     const nextCtFlags: Record<string, boolean> = {};
@@ -730,8 +718,6 @@ export function NewFilingPage() {
       );
       if (ticked === true) nextCtFlags[`supplementary.${page.key}`] = true;
     }
-    // Box 975 lives outside ctSections (buildCt600 handles it specially),
-    // so restore it explicitly or it vanishes from the form on resume.
     const savedDeclarationName = readPath(ct, "declaration.name");
     if (typeof savedDeclarationName === "string" && savedDeclarationName.trim() !== "") {
       nextCtValues["declaration.name"] = savedDeclarationName.trim();
@@ -844,16 +830,53 @@ export function NewFilingPage() {
     };
   };
 
-  // Signature of the current draft; submission stays locked until it matches
-  // the last successfully validated preview.
+  // Instant client-side validation
+  const clientValidation = useMemo(() => {
+    try {
+      if (!selectedCompany) return { errors: [], warnings: [] };
+      const req = buildRequest();
+      return validateFilingClient(req);
+    } catch {
+      return { errors: [], warnings: [] };
+    }
+  }, [
+    companyId,
+    displayUtr,
+    periodStart,
+    periodEnd,
+    plValues,
+    expenseValues,
+    ibValues,
+    bsValues,
+    priorBsValues,
+    priorPlValues,
+    averageEmployees,
+    ctValues,
+    ctFlags,
+    declarantName,
+    declarantStatus,
+    declarationDate,
+    selectedCompany,
+  ]);
+
+  // Combine client & server issues
+  const allIssues = useMemo(() => {
+    const combined = [...clientValidation.errors];
+    for (const s of serverIssues) {
+      if (!combined.some((c) => c.field === s.field && c.message === s.message)) {
+        combined.push(s);
+      }
+    }
+    return combined;
+  }, [clientValidation.errors, serverIssues]);
+
   let requestSignature = "";
   try {
     requestSignature = JSON.stringify(buildRequest());
   } catch {
-    // No company selected yet — nothing to sign.
+    // No company selected yet
   }
 
-  // Micro-entity size warnings (warn-only, mirrored server-side).
   const eligibilityWarnings: string[] = [];
   const turnoverValue = toNumber(plValues["turnover"] ?? "");
   if (
@@ -895,8 +918,6 @@ export function NewFilingPage() {
     mutationFn: previewFiling,
     onSuccess: (data) => {
       const doc = decodeBase64(data.ixbrl);
-      // Only serve the document as XHTML when it actually parses as XML;
-      // otherwise keep the lenient HTML rendering as a fallback.
       let validXml = false;
       try {
         const parsed = new DOMParser().parseFromString(doc, "application/xml");
@@ -914,16 +935,14 @@ export function NewFilingPage() {
       });
       setPreviewHtml(validXml ? null : doc);
       setPreviewOpen(true);
-      setIssues([]);
+      setServerIssues([]);
       setWarnings(data.warnings ?? []);
-      // The signature captured when Preview was clicked marks this exact
-      // draft as validated.
       if (pendingSignature.current !== null)
         setValidatedSignature(pendingSignature.current);
     },
     onError: (error: Error) => {
       if (error instanceof ApiError && error.code === "validation_error") {
-        setIssues(error.issues ?? []);
+        setServerIssues(error.issues ?? []);
         setValidatedSignature(null);
         toast.error("Filing is not valid yet", {
           description: `${error.issues?.length ?? 0} field(s) need attention before submission.`,
@@ -945,7 +964,6 @@ export function NewFilingPage() {
         fraudHeaders: vars.fraudHeaders,
       }),
     onSuccess: (data) => {
-      // The submitted return supersedes any saved draft; drop it best-effort.
       if (draftId !== null) void deleteFiling(draftId).catch(() => {});
       toast.success("Filing submitted");
       navigate({
@@ -956,7 +974,7 @@ export function NewFilingPage() {
 
     onError: (error: Error) => {
       if (error instanceof ApiError && error.code === "validation_error") {
-        setIssues(error.issues ?? []);
+        setServerIssues(error.issues ?? []);
         setValidatedSignature(null);
       }
       toast.error("Submission failed", { description: error.message });
@@ -1017,7 +1035,6 @@ export function NewFilingPage() {
       return;
     }
 
-    // Fresh Idempotency-Key per attempt; fraud headers captured at submit time.
     const fraudHeaders = await buildFraudHeaders();
     submitMutation.mutate({
       request,
@@ -1056,8 +1073,6 @@ export function NewFilingPage() {
     declarationDate.trim() !== "" &&
     (ctValues["declaration.name"] ?? "").trim() !== "";
 
-  // Live totals for the accounts step. "Other income" is always the income
-  // breakdown sum; "Other charges" is always the expense breakdown sum.
   const otherIncomeSum = Object.values(ibValues).reduce<number>(
     (acc, v) => acc + (Number.parseFloat(v) || 0),
     0,
@@ -1101,9 +1116,16 @@ export function NewFilingPage() {
   };
 
   const credentialsReady = gatewayId.trim() !== "" && gatewayPassword !== "";
-  // Submission unlocks only after the exact current draft passed validation.
   const draftValidated =
     validatedSignature !== null && validatedSignature === requestSignature;
+
+  // Field issues per input
+  const utrError = getIssuesForDomId(allIssues, "wizard-utr")[0]?.message;
+  const startError = getIssuesForDomId(allIssues, "period-start")[0]?.message;
+  const endError = getIssuesForDomId(allIssues, "period-end")[0]?.message;
+  const declarantStatusError = getIssuesForDomId(allIssues, "declarant-status")[0]?.message;
+  const declarantNameError = getIssuesForDomId(allIssues, "declaration-name")[0]?.message;
+  const declarationDateError = getIssuesForDomId(allIssues, "ct600-declaration.date")[0]?.message;
 
   const stepContent =
     step === 0 ? (
@@ -1138,41 +1160,47 @@ export function NewFilingPage() {
               </SelectContent>
             </Select>
           </div>
-          {/* Equal columns with a reserved hint row so every input box aligns. */}
           <div className="grid gap-4 sm:grid-cols-3 sm:col-span-2">
             <div className="grid content-start gap-1.5">
-              <Label htmlFor="wizard-utr">UTR</Label>
+              <Label htmlFor="wizard-utr" className={cn(utrError && "text-destructive")}>UTR</Label>
               <Input
                 id="wizard-utr"
                 inputMode="numeric"
                 maxLength={10}
                 placeholder="10-digit UTR"
+                className={cn(utrError && "border-destructive focus-visible:ring-destructive")}
                 value={displayUtr}
                 onChange={(e) => setUtr(e.target.value.replace(/\D/g, ""))}
               />
-              <p className="text-muted-foreground min-h-4 text-xs">
-                Prefilled from the company record — confirm it is correct.
-              </p>
+              {utrError ? (
+                <p className="text-destructive text-xs font-medium">{utrError}</p>
+              ) : (
+                <p className="text-muted-foreground min-h-4 text-xs">
+                  Prefilled from the company record — confirm it is correct.
+                </p>
+              )}
             </div>
             <div className="grid content-start gap-1.5">
-              <Label htmlFor="period-start">Period start</Label>
+              <Label htmlFor="period-start" className={cn(startError && "text-destructive")}>Period start</Label>
               <Input
                 id="period-start"
                 type="date"
+                className={cn(startError && "border-destructive focus-visible:ring-destructive")}
                 value={periodStart}
                 onChange={(e) => setPeriodStart(e.target.value)}
               />
-              <p className="text-muted-foreground min-h-4 text-xs" />
+              {startError && <p className="text-destructive text-xs font-medium">{startError}</p>}
             </div>
             <div className="grid content-start gap-1.5">
-              <Label htmlFor="period-end">Period end</Label>
+              <Label htmlFor="period-end" className={cn(endError && "text-destructive")}>Period end</Label>
               <Input
                 id="period-end"
                 type="date"
+                className={cn(endError && "border-destructive focus-visible:ring-destructive")}
                 value={periodEnd}
                 onChange={(e) => setPeriodEnd(e.target.value)}
               />
-              <p className="text-muted-foreground min-h-4 text-xs" />
+              {endError && <p className="text-destructive text-xs font-medium">{endError}</p>}
             </div>
           </div>
           {selectedCompany?.company_number && (
@@ -1202,6 +1230,7 @@ export function NewFilingPage() {
               fields={profitAndLossFields}
               values={plValues}
               idPrefix="pl"
+              issues={allIssues}
               onChange={(key, value) =>
                 setPlValues((prev) => ({ ...prev, [key]: value }))
               }
@@ -1221,6 +1250,7 @@ export function NewFilingPage() {
               fields={expenseBreakdownFields}
               values={expenseValues}
               idPrefix="exp"
+              issues={allIssues}
               onChange={(key, value) =>
                 setExpenseValues((prev) => ({ ...prev, [key]: value }))
               }
@@ -1262,6 +1292,7 @@ export function NewFilingPage() {
               fields={incomeBreakdownFields}
               values={ibValues}
               idPrefix="ib"
+              issues={allIssues}
               onChange={(key, value) =>
                 setIbValues((prev) => ({ ...prev, [key]: value }))
               }
@@ -1291,13 +1322,12 @@ export function NewFilingPage() {
               fields={balanceSheetFields}
               values={bsValues}
               idPrefix="bs"
+              issues={allIssues}
               onChange={(key, value) =>
                 setBsValues((prev) => ({ ...prev, [key]: value }))
               }
             />
             <Separator className="my-4" />
-            {/* Manual prior-year comparatives: fallback when Companies House
-              prefill could not supply them. */}
             <details className="rounded-md border p-3">
               <summary className="cursor-pointer text-sm font-medium">
                 Prior-year comparatives
@@ -1314,6 +1344,7 @@ export function NewFilingPage() {
                     fields={balanceSheetFields}
                     values={priorBsValues}
                     idPrefix="py-bs"
+                    issues={allIssues}
                     onChange={(key, value) =>
                       setPriorBsValues((prev) => ({ ...prev, [key]: value }))
                     }
@@ -1327,6 +1358,7 @@ export function NewFilingPage() {
                     fields={priorProfitAndLossFields}
                     values={priorPlValues}
                     idPrefix="py-pl"
+                    issues={allIssues}
                     onChange={(key, value) =>
                       setPriorPlValues((prev) => ({ ...prev, [key]: value }))
                     }
@@ -1400,6 +1432,7 @@ export function NewFilingPage() {
                             field={field}
                             values={ctValues}
                             flags={ctFlags}
+                            issues={allIssues}
                             onValue={(path, value) =>
                               setCtValues((prev) => ({
                                 ...prev,
@@ -1445,6 +1478,7 @@ export function NewFilingPage() {
                             field={field}
                             values={ctValues}
                             flags={ctFlags}
+                            issues={allIssues}
                             onValue={(path, value) =>
                               setCtValues((prev) => ({
                                 ...prev,
@@ -1466,7 +1500,6 @@ export function NewFilingPage() {
               );
             })}
 
-            {/* Supplementary pages: cannot be filed by this service. */}
             <details className="group rounded-lg border border-destructive/40">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium hover:bg-muted/40 [&::-webkit-details-marker]:hidden">
                 <span>
@@ -1549,13 +1582,14 @@ export function NewFilingPage() {
           <div className="grid content-start gap-1.5">
             <Label
               htmlFor="declaration-name"
-              className="min-h-10 text-sm leading-5 font-medium"
+              className={cn("min-h-10 text-sm leading-5 font-medium", declarantNameError && "text-destructive")}
             >
               Declaration name
               <BoxTag box="975" />
             </Label>
             <Input
               id="declaration-name"
+              className={cn(declarantNameError && "border-destructive focus-visible:ring-destructive")}
               value={ctValues["declaration.name"] ?? ""}
               onChange={(e) =>
                 setCtValues((prev) => ({
@@ -1564,12 +1598,12 @@ export function NewFilingPage() {
                 }))
               }
             />
-            <p className="text-muted-foreground min-h-4 text-xs" />
+            {declarantNameError && <p className="text-destructive text-xs font-medium">{declarantNameError}</p>}
           </div>
           <div className="grid content-start gap-1.5">
             <Label
               htmlFor="declarant-status"
-              className="min-h-10 text-sm leading-5 font-medium"
+              className={cn("min-h-10 text-sm leading-5 font-medium", declarantStatusError && "text-destructive")}
             >
               Declarant status
               <BoxTag box="985" />
@@ -1582,7 +1616,7 @@ export function NewFilingPage() {
                 label: status,
               }))}
             >
-              <SelectTrigger id="declarant-status" className="w-full">
+              <SelectTrigger id="declarant-status" className={cn("w-full", declarantStatusError && "border-destructive")}>
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
               <SelectContent>
@@ -1593,12 +1627,12 @@ export function NewFilingPage() {
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-muted-foreground min-h-4 text-xs" />
+            {declarantStatusError && <p className="text-destructive text-xs font-medium">{declarantStatusError}</p>}
           </div>
           <div className="grid content-start gap-1.5">
             <Label
               htmlFor="ct600-declaration.date"
-              className="min-h-10 text-sm leading-5 font-medium"
+              className={cn("min-h-10 text-sm leading-5 font-medium", declarationDateError && "text-destructive")}
             >
               Declaration date
               <BoxTag box="980" />
@@ -1606,25 +1640,25 @@ export function NewFilingPage() {
             <Input
               id="ct600-declaration.date"
               type="date"
+              className={cn(declarationDateError && "border-destructive focus-visible:ring-destructive")}
               value={declarationDate}
               onChange={(e) => setDeclarationDate(e.target.value)}
             />
-            <p className="text-muted-foreground min-h-4 text-xs" />
+            {declarationDateError && <p className="text-destructive text-xs font-medium">{declarationDateError}</p>}
           </div>
         </CardContent>
       </Card>
     ) : (
       <div className="space-y-6">
-        {/* Validation findings from the last dry run / submit attempt. */}
-        {issues.length > 0 && (
+        {allIssues.length > 0 && (
           <Alert variant="destructive">
             <ShieldAlertIcon className="size-4" />
             <AlertTitle>
-              {issues.length} field(s) need attention before submission
+              {allIssues.length} field(s) need attention before submission
             </AlertTitle>
             <AlertDescription>
               <ul className="space-y-1">
-                {issues.map((issue) => (
+                {allIssues.map((issue) => (
                   <li key={issue.field + issue.message}>
                     <button
                       type="button"
@@ -1874,7 +1908,7 @@ export function NewFilingPage() {
         {step < steps.length - 1 ? (
           <Button
             onClick={() => {
-              setIssues([]);
+              setServerIssues([]);
               setStep((s) => Math.min(steps.length - 1, s + 1));
             }}
             disabled={!stepValid}
@@ -1917,7 +1951,6 @@ export function NewFilingPage() {
         )}
       </div>
 
-      {/* Live confirmation dialog */}
       <AlertDialog open={liveDialogOpen} onOpenChange={setLiveDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -1957,7 +1990,6 @@ export function NewFilingPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {/* Preview dialog */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent className="flex h-[95vh] w-[96vw] max-w-[1600px] flex-col sm:max-w-[1600px]">
           <DialogHeader>
@@ -1972,8 +2004,6 @@ export function NewFilingPage() {
               size="sm"
               className="absolute top-4 right-12"
               onClick={() => {
-                // The embedded document's @page rules (A4, page-break-before)
-                // drive the printed layout, so print the frame directly.
                 previewFrameRef.current?.contentWindow?.print();
               }}
             >
