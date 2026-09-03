@@ -43,7 +43,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		assert.Equal(t, "HMRC", parsedMsg.GovTalkDetails.TargetDetails.Organisation)
 
 		assert.Equal(t, "http://www.govtalk.gov.uk/taxation/CT/5", parsedMsg.Body.IRenvelope.Xmlns)
-		assert.Equal(t, HMRCDecimal(50000.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
+		assert.Equal(t, HMRCWholePound(50000.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
 		assert.Equal(t, "2025-03-31", parsedMsg.Body.IRenvelope.IRheader.PeriodEnd)
 		assert.Equal(t, "GBP", parsedMsg.Body.IRenvelope.IRheader.DefaultCurrency)
 		assert.Equal(t, "Company", parsedMsg.Body.IRenvelope.IRheader.Sender)
@@ -52,11 +52,11 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		assert.NotEmpty(t, parsedMsg.Body.IRenvelope.IRheader.IRmark.Value)
 
 		assert.Equal(t, "new", parsedMsg.Body.IRenvelope.TaxReturn.ReturnType)
-		assert.Equal(t, "12345678", parsedMsg.Body.IRenvelope.TaxReturn.CompanyInformation.RegistrationNumber)
-		assert.Equal(t, "1234567890", parsedMsg.Body.IRenvelope.TaxReturn.CompanyInformation.Reference)
+		assert.Equal(t, "12345678", parsedMsg.Body.IRenvelope.TaxReturn.CompanyInfo.RegistrationNumber)
+		assert.Equal(t, "1234567890", parsedMsg.Body.IRenvelope.TaxReturn.CompanyInfo.Reference)
 
-		assert.Equal(t, "yes", parsedMsg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Accounts.ThisPeriodAccounts)
-		assert.Equal(t, "yes", parsedMsg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Computations.ThisPeriodComputations)
+		assert.Equal(t, "yes", parsedMsg.Body.IRenvelope.TaxReturn.ReturnInfo.Accounts.ThisPeriodAccounts)
+		assert.Equal(t, "yes", parsedMsg.Body.IRenvelope.TaxReturn.ReturnInfo.Computations.ThisPeriodComputations)
 
 		assert.NotNil(t, parsedMsg.Body.IRenvelope.TaxReturn.AttachedFiles)
 	})
@@ -80,11 +80,11 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		err = xml.Unmarshal(result, &parsedMsg)
 		require.NoError(t, err)
 
-		assert.Equal(t, HMRCDecimal(0.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
+		assert.Equal(t, HMRCWholePound(0.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
 		assert.NotEmpty(t, parsedMsg.Body.IRenvelope.IRheader.IRmark.Value)
 
-		assert.Equal(t, "Not within charge to CT", parsedMsg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Accounts.NoAccountsReason)
-		assert.Equal(t, "Not within charge to CT", parsedMsg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Computations.NoComputationsReason)
+		assert.Equal(t, "Not within charge to CT", parsedMsg.Body.IRenvelope.TaxReturn.ReturnInfo.Accounts.NoAccountsReason)
+		assert.Equal(t, "Not within charge to CT", parsedMsg.Body.IRenvelope.TaxReturn.ReturnInfo.Computations.NoComputationsReason)
 		assert.Nil(t, parsedMsg.Body.IRenvelope.TaxReturn.AttachedFiles)
 	})
 
@@ -104,7 +104,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		err = xml.Unmarshal(result, &parsedMsg)
 		require.NoError(t, err)
 
-		assert.Equal(t, HMRCDecimal(0.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
+		assert.Equal(t, HMRCWholePound(0.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
 	})
 
 	t.Run("sets UTR in both GovTalkDetails and IRheader Keys", func(t *testing.T) {
@@ -163,8 +163,8 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		err = xml.Unmarshal(result, &parsedMsg)
 		require.NoError(t, err)
 
-		assert.Equal(t, "2024-04-01", parsedMsg.Body.IRenvelope.TaxReturn.CompanyInformation.PeriodCovered.From)
-		assert.Equal(t, "2025-03-31", parsedMsg.Body.IRenvelope.TaxReturn.CompanyInformation.PeriodCovered.To)
+		assert.Equal(t, "2024-04-01", parsedMsg.Body.IRenvelope.TaxReturn.CompanyInfo.PeriodCovered.From)
+		assert.Equal(t, "2025-03-31", parsedMsg.Body.IRenvelope.TaxReturn.CompanyInfo.PeriodCovered.To)
 	})
 
 	t.Run("apportions tax using financial-year rates", func(t *testing.T) {
@@ -190,9 +190,9 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		// FY2025: £100k sits between the apportioned small-profits (£50k)
 		// and upper (£250k) limits, so marginal relief applies:
 		// 100000*25% − (250000−100000)*3/200 = 22750.
-		assert.Equal(t, HMRCDecimal(25000.0), parsedMsg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTax) // box 430
-		assert.Equal(t, HMRCDecimal(22750.0), parsedMsg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.NetCorporationTaxChargeable)
-		assert.Equal(t, HMRCDecimal(22750.0), parsedMsg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxPayable)
+		assert.Equal(t, HMRCDecimal(25000.0), *parsedMsg.Body.IRenvelope.TaxReturn.TaxCalc.CorporationTax) // box 430
+		assert.Equal(t, HMRCDecimal(22750.0), parsedMsg.Body.IRenvelope.TaxReturn.TaxCalc.NetCorporationTaxChargeable)
+		assert.Equal(t, HMRCDecimal(22750.0), parsedMsg.Body.IRenvelope.TaxReturn.TaxOutstanding.TaxPayable)
 	})
 }
 
@@ -232,7 +232,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		assert.Equal(t, "clear", parsedMsg.Header.SenderDetails.IDAuthentication.Authentication.Method)
 		assert.Equal(t, "Principal", parsedMsg.Header.SenderDetails.IDAuthentication.Authentication.Role)
 		assert.Equal(t, "test_password", parsedMsg.Header.SenderDetails.IDAuthentication.Authentication.Value)
-		assert.Equal(t, HMRCDecimal(75000.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
+		assert.Equal(t, HMRCWholePound(75000.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
 		assert.Equal(t, "c2FuZGJveF9peGJybA==", parsedMsg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts.Instance.InlineXBRLDocument.Content)
 		assert.NotEmpty(t, parsedMsg.Body.IRenvelope.IRheader.IRmark.Value)
 
@@ -298,7 +298,7 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		err = xml.Unmarshal(result, &parsedMsg)
 		require.NoError(t, err)
 
-		assert.Equal(t, HMRCDecimal(0.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
+		assert.Equal(t, HMRCWholePound(0.0), parsedMsg.Body.IRenvelope.TaxReturn.Turnover.Total)
 	})
 
 	t.Run("sets correct GovTalk envelope headers", func(t *testing.T) {
@@ -389,9 +389,9 @@ func TestBuildSandboxGovTalkMessage(t *testing.T) {
 		err = xml.Unmarshal(result, &parsedMsg)
 		require.NoError(t, err)
 
-		assert.Equal(t, "Test Company Ltd", parsedMsg.Body.IRenvelope.TaxReturn.CompanyInformation.CompanyName)
-		assert.Equal(t, "12345678", parsedMsg.Body.IRenvelope.TaxReturn.CompanyInformation.RegistrationNumber)
-		assert.Equal(t, "6", parsedMsg.Body.IRenvelope.TaxReturn.CompanyInformation.CompanyType)
+		assert.Equal(t, "Test Company Ltd", parsedMsg.Body.IRenvelope.TaxReturn.CompanyInfo.CompanyName)
+		assert.Equal(t, "12345678", parsedMsg.Body.IRenvelope.TaxReturn.CompanyInfo.RegistrationNumber)
+		assert.Equal(t, 6, parsedMsg.Body.IRenvelope.TaxReturn.CompanyInfo.CompanyType)
 	})
 }
 

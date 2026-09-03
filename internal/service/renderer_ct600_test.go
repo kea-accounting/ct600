@@ -78,12 +78,12 @@ func TestCT600RenderingValidation(t *testing.T) {
 			ExtraFields: &models.ExtraFields{},
 		},
 	}
-	view.CT600.ExtraFields.NiTradingActivity = ptrFloat64Renderer(1.0)
-	view.CT600.ExtraFields.Sme = ptrFloat64Renderer(1.0)
-	view.CT600.ExtraFields.NiEmployer = ptrFloat64Renderer(1.0)
-	view.CT600.ExtraFields.SpecialCircumstances = ptrFloat64Renderer(1.0)
+	view.CT600.ExtraFields.NiTradingActivity = ptrBool(true)
+	view.CT600.ExtraFields.Sme = ptrBool(true)
+	view.CT600.ExtraFields.NiEmployer = ptrBool(true)
+	view.CT600.ExtraFields.SpecialCircumstances = ptrBool(true)
 	view.CT600.AboutThisReturn.RepaymentsThisPeriod = ptrBool(true)
-	view.CT600.ExtraFields.ClaimOrReliefAffectingAnEarlierPeriod = ptrFloat64Renderer(1.0)
+	view.CT600.ExtraFields.ClaimOrReliefAffectingAnEarlierPeriod = ptrBool(true)
 	view.CT600.AboutThisReturn.MakingMoreThanOneReturnNow = ptrBool(true)
 	view.CT600.AboutThisReturn.EstimatedFigures = ptrBool(true)
 	view.CT600.AboutThisReturn.CompanyPartOfGroupNotSmall = ptrBool(true)

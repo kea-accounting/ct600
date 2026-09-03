@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"kea-api/internal/crypto"
@@ -130,10 +131,10 @@ type ErrorResponse struct {
 }
 
 type IREnvelope struct {
-	XMLName   xml.Name  `xml:"IRenvelope"`
-	Xmlns     string    `xml:"xmlns,attr"`
-	IRheader  IRheader  `xml:"IRheader"`
-	TaxReturn TaxReturn `xml:"CompanyTaxReturn"`
+	XMLName   xml.Name            `xml:"IRenvelope"`
+	Xmlns     string              `xml:"xmlns,attr"`
+	IRheader  IRheader            `xml:"IRheader"`
+	TaxReturn CompanyTaxReturnXML `xml:"CompanyTaxReturn"`
 }
 
 type IRMark struct {
@@ -160,21 +161,209 @@ type IRheader struct {
 	Sender string  `xml:"Sender"`
 }
 
-type FinancialYear struct {
-	Year    string               `xml:"Year"`
-	Details FinancialYearDetails `xml:"Details"`
+// Custom XML formatting types
+type HMRCDecimal float64
+
+func (d HMRCDecimal) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
+	val := fmt.Sprintf("%.2f", float64(d))
+	return e.EncodeElement(val, start)
 }
 
-type FinancialYearDetails struct {
-	Profit  HMRCDecimal `xml:"Profit"`
-	TaxRate HMRCDecimal `xml:"TaxRate"`
-	Tax     HMRCDecimal `xml:"Tax"`
+type HMRCWholePound float64
+
+func (w HMRCWholePound) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
+	val := fmt.Sprintf("%.2f", float64(w))
+	return e.EncodeElement(val, start)
 }
 
-type AssociatedCompanies struct {
+func yesOrNil(b *bool) *string {
+	if b != nil && *b {
+		s := "yes"
+		return &s
+	}
+	return nil
+}
+
+func numOrNil(f *float64) *HMRCDecimal {
+	if f != nil && *f != 0 {
+		d := HMRCDecimal(*f)
+		return &d
+	}
+	return nil
+}
+
+func wholeOrNil(f *float64) *HMRCWholePound {
+	if f != nil && *f != 0 {
+		w := HMRCWholePound(*f)
+		return &w
+	}
+	return nil
+}
+
+// XSD Schema structures matching CT-2014-v1-994.xsd sequence inside <CompanyTaxReturn>
+
+type CompanyTaxReturnXML struct {
+	XMLName        xml.Name                    `xml:"CompanyTaxReturn"`
+	ReturnType     string                      `xml:"ReturnType,attr"`
+	CompanyInfo    *CompanyInformationXML      `xml:"CompanyInformation"`
+	ReturnInfo     *ReturnInfoSummaryXML       `xml:"ReturnInfoSummary"`
+	Turnover       *TurnoverXML                `xml:"Turnover,omitempty"`
+	TaxCalc        *CompanyTaxCalculationXML   `xml:"CompanyTaxCalculation"`
+	EnergyLevy     *EnergyProfitsLevyXML       `xml:"EnergyProfitsLevy,omitempty"`
+	TaxOutstanding *TaxOutstandingOrOverpaidXML `xml:"CalculationOfTaxOutstandingOrOverpaid"`
+	TaxRecon       *TaxReconciliationXML       `xml:"TaxReconciliation,omitempty"`
+	Indicators     *IndicatorsAndInfoXML       `xml:"IndicatorsAndInformation,omitempty"`
+	EnhancedExp    *EnhancedExpenditureXML     `xml:"EnhancedExpenditure,omitempty"`
+	LandRemediationExp *HMRCWholePound         `xml:"LandRemediationEnhancedExpenditure,omitempty"`
+	Allowances     *AllowancesAndChargesXML    `xml:"AllowancesAndCharges,omitempty"`
+	NotIncluded    *NotIncludedXML             `xml:"NotIncluded,omitempty"`
+	QualifyingExp  *QualifyingExpenditureXML   `xml:"QualifyingExpenditure,omitempty"`
+	Losses         *LossesDeficitsXML          `xml:"LossesDeficitsAndExcess,omitempty"`
+	NIInfo         *NorthernIrelandInfoXML     `xml:"NorthernIrelandInformation,omitempty"`
+	Overpayments   *OverpaymentsRepaymentsXML  `xml:"OverpaymentsAndRepayments,omitempty"`
+	Declaration    DeclarationXML              `xml:"Declaration"`
+	AttachedFiles  *AttachedFiles              `xml:"AttachedFiles,omitempty"`
+}
+
+type PeriodCoveredXML struct {
+	From string `xml:"From,omitempty"`
+	To   string `xml:"To,omitempty"`
+}
+
+type NorthernIrelandInfoXML struct {
+	NItradingActivity    *string         `xml:"NItradingActivity,omitempty"`
+	SME                  *string         `xml:"SME,omitempty"`
+	NIemployer           *string         `xml:"NIemployer,omitempty"`
+	SpecialCircumstances *string         `xml:"SpecialCircumstances,omitempty"`
+	NIagainstUK          *HMRCWholePound `xml:"NIagainstUK,omitempty"`
+	NIagainstNI          *HMRCWholePound `xml:"NIagainstNI,omitempty"`
+	UKagainstNI          *HMRCWholePound `xml:"UKagainstNI,omitempty"`
+}
+
+type CompanyInformationXML struct {
+	CompanyName        string                  `xml:"CompanyName"`
+	RegistrationNumber string                  `xml:"RegistrationNumber"`
+	Reference          string                  `xml:"Reference"`
+	CompanyType        int                     `xml:"CompanyType"`
+	NorthernIreland    *NorthernIrelandInfoXML `xml:"NorthernIreland,omitempty"`
+	PeriodCovered      PeriodCoveredXML        `xml:"PeriodCovered"`
+}
+
+type TransferPricingXML struct {
+	Adjustment *string `xml:"Adjustment,omitempty"`
+	SME        *string `xml:"SME,omitempty"`
+}
+
+type SupplementaryPagesXML struct {
+	CT600A *string `xml:"CT600A,omitempty"`
+	CT600B *string `xml:"CT600B,omitempty"`
+	CT600C *string `xml:"CT600C,omitempty"`
+	CT600D *string `xml:"CT600D,omitempty"`
+	CT600E *string `xml:"CT600E,omitempty"`
+	CT600F *string `xml:"CT600F,omitempty"`
+	CT600G *string `xml:"CT600G,omitempty"`
+	CT600H *string `xml:"CT600H,omitempty"`
+	CT600I *string `xml:"CT600I,omitempty"`
+	CT600J *string `xml:"CT600J,omitempty"`
+	CT600K *string `xml:"CT600K,omitempty"`
+	CT600L *string `xml:"CT600L,omitempty"`
+	CT600M *string `xml:"CT600M,omitempty"`
+	CT600N *string `xml:"CT600N,omitempty"`
+	CT600P *string `xml:"CT600P,omitempty"`
+}
+
+type AccountsInfoXML struct {
+	ThisPeriodAccounts string  `xml:"ThisPeriodAccounts,omitempty"`
+	DifferentPeriod    *string `xml:"DifferentPeriod,omitempty"`
+	NoAccountsReason   string  `xml:"NoAccountsReason,omitempty"`
+}
+
+type ComputationsInfoXML struct {
+	ThisPeriodComputations string  `xml:"ThisPeriodComputations,omitempty"`
+	DifferentPeriod        *string `xml:"DifferentPeriod,omitempty"`
+	NoComputationsReason   string  `xml:"NoComputationsReason,omitempty"`
+}
+
+type ReturnInfoSummaryXML struct {
+	ThisPeriod                *string                `xml:"ThisPeriod,omitempty"`
+	EarlierPeriod             *string                `xml:"EarlierPeriod,omitempty"`
+	MultipleReturns           *string                `xml:"MultipleReturns,omitempty"`
+	ProvisionalFigures        *string                `xml:"ProvisionalFigures,omitempty"`
+	PartOfNonSmallGroup       *string                `xml:"PartOfNonSmallGroup,omitempty"`
+	RegisteredAvoidanceScheme *string                `xml:"RegisteredAvoidanceScheme,omitempty"`
+	TransferPricing           *TransferPricingXML    `xml:"TransferPricing,omitempty"`
+	Accounts                  AccountsInfoXML        `xml:"Accounts"`
+	Computations              ComputationsInfoXML    `xml:"Computations"`
+	SupplementaryPages        *SupplementaryPagesXML `xml:"SupplementaryPages,omitempty"`
+}
+
+type TurnoverXML struct {
+	Total                 HMRCWholePound `xml:"Total"`
+	OtherFinancialConcerns *string        `xml:"OtherFinancialConcerns,omitempty"`
+}
+
+type TradingIncomeXML struct {
+	Profits              HMRCWholePound  `xml:"Profits"`
+	LossesBroughtForward *HMRCWholePound `xml:"LossesBroughtForward,omitempty"`
+	NetProfits           HMRCWholePound  `xml:"NetProfits"`
+}
+
+type IncomeXML struct {
+	Trading                                TradingIncomeXML `xml:"Trading"`
+	NonTradingLoanProfitsAndGains          *HMRCWholePound  `xml:"NonTradingLoanProfitsAndGains,omitempty"`
+	IncomeStatedNet                        *string          `xml:"IncomeStatedNet,omitempty"`
+	NonLoanAnnuitiesAnnualPaymentsDiscounts *HMRCWholePound `xml:"NonLoanAnnuitiesAnnualPaymentsDiscounts,omitempty"`
+	NonUKdividends                         *HMRCWholePound  `xml:"NonUKdividends,omitempty"`
+	DeductedIncome                         *HMRCWholePound  `xml:"DeductedIncome,omitempty"`
+	PropertyBusinessIncome                 *HMRCWholePound  `xml:"PropertyBusinessIncome,omitempty"`
+	NonTradingGainsIntangibles             *HMRCWholePound  `xml:"NonTradingGainsIntangibles,omitempty"`
+	TonnageTaxProfits                      *HMRCWholePound  `xml:"TonnageTaxProfits,omitempty"`
+	OtherIncome                            *HMRCWholePound  `xml:"OtherIncome,omitempty"`
+}
+
+type ChargeableGainsXML struct {
+	GrossGains          *HMRCWholePound `xml:"GrossGains,omitempty"`
+	AllowableLosses     *HMRCWholePound `xml:"AllowableLosses,omitempty"`
+	NetChargeableGains  *HMRCWholePound `xml:"NetChargeableGains,omitempty"`
+}
+
+type DeductionsAndReliefsXML struct {
+	UnquotedShares          *HMRCWholePound `xml:"UnquotedShares,omitempty"`
+	ManagementExpenses      *HMRCWholePound `xml:"ManagementExpenses,omitempty"`
+	UKpropertyBusinessLosses *HMRCWholePound `xml:"UKpropertyBusinessLosses,omitempty"`
+	CapitalAllowances       *HMRCWholePound `xml:"CapitalAllowances,omitempty"`
+	NonTradeDeficits        *HMRCWholePound `xml:"NonTradeDeficits,omitempty"`
+	CarriedForwardNonTradeDeficits *HMRCWholePound `xml:"CarriedForwardNonTradeDeficits,omitempty"`
+	NonTradingLossIntangibles *HMRCWholePound `xml:"NonTradingLossIntangibles,omitempty"`
+	TradingLosses           *HMRCWholePound `xml:"TradingLosses,omitempty"`
+	TradingLossesCarriedBack *string         `xml:"TradingLossesCarriedBack,omitempty"`
+	TradingLossesCarriedForward *HMRCWholePound `xml:"TradingLossesCarriedForward,omitempty"`
+	NonTradeCapitalAllowances *HMRCWholePound `xml:"NonTradeCapitalAllowances,omitempty"`
+	Total                   *HMRCWholePound `xml:"Total,omitempty"`
+}
+
+type ChargesAndReliefsXML struct {
+	ProfitsBeforeDonationsAndGroupRelief HMRCWholePound  `xml:"ProfitsBeforeDonationsAndGroupRelief"`
+	QualifyingDonations                  *HMRCWholePound `xml:"QualifyingDonations,omitempty"`
+	GroupRelief                          *HMRCWholePound `xml:"GroupRelief,omitempty"`
+	GroupReliefForCarriedForwardLosses   *HMRCWholePound `xml:"GroupReliefForCarriedForwardLosses,omitempty"`
+}
+
+type FinancialYearDetailsXML struct {
+	Profit  HMRCWholePound `xml:"Profit"`
+	TaxRate HMRCDecimal    `xml:"TaxRate"`
+	Tax     HMRCDecimal    `xml:"Tax"`
+}
+
+type FinancialYearXML struct {
+	Year    string                  `xml:"Year"`
+	Details FinancialYearDetailsXML `xml:"Details"`
+}
+
+type AssociatedCompaniesXML struct {
 	ThisPeriod                        *int                               `xml:"ThisPeriod,omitempty"`
 	AssociatedCompaniesFinancialYears *AssociatedCompaniesFinancialYears `xml:"AssociatedCompaniesFinancialYears,omitempty"`
-	StartingOrSmallCompaniesRate      string                             `xml:"StartingOrSmallCompaniesRate,omitempty"`
+	StartingOrSmallCompaniesRate      *string                            `xml:"StartingOrSmallCompaniesRate,omitempty"`
 }
 
 type AssociatedCompaniesFinancialYears struct {
@@ -182,74 +371,265 @@ type AssociatedCompaniesFinancialYears struct {
 	SecondYear int `xml:"SecondYear"`
 }
 
-type TaxReturn struct {
-	ReturnType string `xml:"ReturnType,attr"`
+type CorporationTaxChargeableXML struct {
+	AssociatedCompanies *AssociatedCompaniesXML `xml:"AssociatedCompanies,omitempty"`
+	FinancialYearOne    FinancialYearXML        `xml:"FinancialYearOne"`
+	FinancialYearTwo    *FinancialYearXML       `xml:"FinancialYearTwo,omitempty"`
+}
 
-	CompanyInformation struct {
-		CompanyName        string `xml:"CompanyName"`
-		RegistrationNumber string `xml:"RegistrationNumber"`
-		Reference          string `xml:"Reference"`
-		CompanyType        string `xml:"CompanyType"`
-		PeriodCovered      struct {
-			From string `xml:"From"`
-			To   string `xml:"To"`
-		} `xml:"PeriodCovered"`
-	} `xml:"CompanyInformation"`
+type DoubleTaxationXML struct {
+	DoubleTaxationRelief *HMRCDecimal `xml:"DoubleTaxationRelief,omitempty"`
+	UnderlyingRate       *string      `xml:"UnderlyingRate,omitempty"`
+	AmountCarriedBack    *string      `xml:"AmountCarriedBack,omitempty"`
+}
 
-	ReturnInfoSummary struct {
-		Accounts struct {
-			ThisPeriodAccounts string `xml:"ThisPeriodAccounts,omitempty"`
-			NoAccountsReason   string `xml:"NoAccountsReason,omitempty"`
-		} `xml:"Accounts"`
-		Computations struct {
-			ThisPeriodComputations string `xml:"ThisPeriodComputations,omitempty"`
-			NoComputationsReason   string `xml:"NoComputationsReason,omitempty"`
-		} `xml:"Computations"`
-	} `xml:"ReturnInfoSummary"`
+type TaxReliefsAndDeductionsXML struct {
+	CommunityInvestmentRelief *HMRCDecimal       `xml:"CommunityInvestmentRelief,omitempty"`
+	DoubleTaxation            *DoubleTaxationXML `xml:"DoubleTaxation,omitempty"`
+	AdvancedCorporationTax    *HMRCDecimal       `xml:"AdvancedCorporationTax,omitempty"`
+	TotalReliefsAndDeductions *HMRCDecimal       `xml:"TotalReliefsAndDeductions,omitempty"`
+}
 
-	Turnover struct {
-		Total HMRCDecimal `xml:"Total"`
-	} `xml:"Turnover"`
+type CJRSXML struct {
+	CJRSreceived                   *HMRCDecimal `xml:"CJRSreceived,omitempty"`
+	CJRSdue                        *HMRCDecimal `xml:"CJRSdue,omitempty"`
+	CJRSoverpaymentAlreadyAssessed *HMRCDecimal `xml:"CJRSoverpaymentAlreadyAssessed,omitempty"`
+	JobRetentionBonusOverpayment   *HMRCDecimal `xml:"JobRetentionBonusOverpayment,omitempty"`
+}
 
-	CompanyTaxCalculation struct {
-		Income struct {
-			Trading struct {
-				Profits              HMRCDecimal `xml:"Profits"`
-				LossesBroughtForward HMRCDecimal `xml:"LossesBroughtForward"`
-				NetProfits           HMRCDecimal `xml:"NetProfits"`
-			} `xml:"Trading"`
-		} `xml:"Income"`
-		ProfitsBeforeOtherDeductions HMRCDecimal `xml:"ProfitsBeforeOtherDeductions"`
-		ChargesAndReliefs            struct {
-			ProfitsBeforeDonationsAndGroupRelief HMRCDecimal `xml:"ProfitsBeforeDonationsAndGroupRelief"`
-		} `xml:"ChargesAndReliefs"`
-		ChargeableProfits        HMRCDecimal `xml:"ChargeableProfits"`
-		CorporationTaxChargeable struct {
-			AssociatedCompanies *AssociatedCompanies `xml:"AssociatedCompanies,omitempty"`
-			FinancialYearOne    FinancialYear        `xml:"FinancialYearOne"`
-			FinancialYearTwo    *FinancialYear       `xml:"FinancialYearTwo,omitempty"`
-		} `xml:"CorporationTaxChargeable"`
-		CorporationTax                   HMRCDecimal `xml:"CorporationTax"`
-		MarginalReliefForRingFenceTrades HMRCDecimal `xml:"MarginalReliefForRingFenceTrades"`
-		NetCorporationTaxChargeable      HMRCDecimal `xml:"NetCorporationTaxChargeable"`
-		TaxReliefsAndDeductions          struct {
-			TotalReliefsAndDeductions HMRCDecimal `xml:"TotalReliefsAndDeductions"`
-		} `xml:"TaxReliefsAndDeductions"`
-	} `xml:"CompanyTaxCalculation"`
+type CompanyTaxCalculationXML struct {
+	Income                          IncomeXML                    `xml:"Income"`
+	ChargeableGains                 *ChargeableGainsXML          `xml:"ChargeableGains,omitempty"`
+	LossesBroughtForward            *HMRCWholePound              `xml:"LossesBroughtForward,omitempty"`
+	NonTradeDeficitsOnLoans         *HMRCWholePound              `xml:"NonTradeDeficitsOnLoans,omitempty"`
+	ProfitsBeforeOtherDeductions    HMRCWholePound               `xml:"ProfitsBeforeOtherDeductions"`
+	DeductionsAndReliefs            *DeductionsAndReliefsXML     `xml:"DeductionsAndReliefs,omitempty"`
+	ChargesAndReliefs               ChargesAndReliefsXML         `xml:"ChargesAndReliefs"`
+	ChargeableProfits               HMRCWholePound               `xml:"ChargeableProfits"`
+	RingFenceProfitsIncluded        *HMRCWholePound              `xml:"RingFenceProfitsIncluded,omitempty"`
+	NorthernIrelandProfitsIncluded  *HMRCWholePound              `xml:"NorthernIrelandProfitsIncluded,omitempty"`
+	CorporationTaxChargeable        CorporationTaxChargeableXML  `xml:"CorporationTaxChargeable"`
+	CorporationTax                  *HMRCDecimal                 `xml:"CorporationTax,omitempty"`
+	MarginalReliefForRingFenceTrades *HMRCDecimal                `xml:"MarginalReliefForRingFenceTrades,omitempty"`
+	NetCorporationTaxChargeable     HMRCDecimal                  `xml:"NetCorporationTaxChargeable"`
+	TaxReliefsAndDeductions         *TaxReliefsAndDeductionsXML  `xml:"TaxReliefsAndDeductions,omitempty"`
+	CJRS                            *CJRSXML                     `xml:"CJRS,omitempty"`
+}
 
-	CalculationOfTaxOutstandingOrOverpaid struct {
-		NetCorporationTaxLiability HMRCDecimal `xml:"NetCorporationTaxLiability"`
-		TaxChargeable              HMRCDecimal `xml:"TaxChargeable"`
-		TaxPayable                 HMRCDecimal `xml:"TaxPayable"`
-	} `xml:"CalculationOfTaxOutstandingOrOverpaid"`
+type EnergyProfitsLevyXML struct {
+	EOGPLamounts *HMRCWholePound `xml:"EOGPLamounts,omitempty"`
+	EGLamounts   *HMRCWholePound `xml:"EGLamounts,omitempty"`
+}
 
-	Declaration struct {
-		AcceptDeclaration string `xml:"AcceptDeclaration"`
-		Name              string `xml:"Name"`
-		Status            string `xml:"Status"`
-	} `xml:"Declaration"`
+type IncomeTaxXML struct {
+	DeductedIncomeTax *HMRCDecimal `xml:"DeductedIncomeTax,omitempty"`
+	TaxRepayable      *HMRCDecimal `xml:"TaxRepayable,omitempty"`
+}
 
-	AttachedFiles *AttachedFiles `xml:"AttachedFiles,omitempty"`
+type TaxOutstandingOrOverpaidXML struct {
+	NetCorporationTaxLiability           HMRCDecimal   `xml:"NetCorporationTaxLiability"`
+	LoansToParticipators                 *HMRCDecimal  `xml:"LoansToParticipators,omitempty"`
+	CT600AreliefDue                      *string       `xml:"CT600AreliefDue,omitempty"`
+	CFCtaxPayable                        *HMRCDecimal  `xml:"CFCtaxPayable,omitempty"`
+	BankLevyPayable                      *HMRCDecimal  `xml:"BankLevyPayable,omitempty"`
+	BankSurchargePayable                 *HMRCDecimal  `xml:"BankSurchargePayable,omitempty"`
+	RPDTpayable                          *HMRCDecimal  `xml:"RPDTpayable,omitempty"`
+	CFCandBankLevyTotal                  *HMRCDecimal  `xml:"CFCandBankLevyTotal,omitempty"`
+	EOGPLpayable                         *HMRCDecimal  `xml:"EOGPLpayable,omitempty"`
+	EGLpayable                           *HMRCDecimal  `xml:"EGLpayable,omitempty"`
+	SupplementaryCharge                  *HMRCDecimal  `xml:"SupplementaryCharge,omitempty"`
+	TaxChargeable                        HMRCDecimal   `xml:"TaxChargeable"`
+	IncomeTax                            *IncomeTaxXML `xml:"IncomeTax,omitempty"`
+	TaxPayable                           HMRCDecimal   `xml:"TaxPayable"`
+	CJRSoverpaymentsNowDue               *HMRCDecimal  `xml:"CJRSoverpaymentsNowDue,omitempty"`
+	RestitutionTax                       *HMRCDecimal  `xml:"RestitutionTax,omitempty"`
+	TaxPayableIncludingRestitutionTax    *HMRCDecimal  `xml:"TaxPayableIncludingRestitutionTax,omitempty"`
+}
+
+type TaxOutstandingOrOverpaidSubXML struct {
+	TaxOutstanding *HMRCDecimal `xml:"TaxOutstanding,omitempty"`
+	TaxOverpaid    *HMRCDecimal `xml:"TaxOverpaid,omitempty"`
+}
+
+type TaxReconciliationXML struct {
+	ResearchAndDevelopmentCredit                         *HMRCDecimal                    `xml:"ResearchAndDevelopmentCredit,omitempty"`
+	CreativeCredit                                       *HMRCDecimal                    `xml:"CreativeCredit,omitempty"`
+	AVECandVGEC                                          *HMRCDecimal                    `xml:"AVECandVGEC,omitempty"`
+	ResearchAndDevelopmentVaccineOrCreativeTaxCredit     *HMRCDecimal                    `xml:"ResearchAndDevelopmentVaccineOrCreativeTaxCredit,omitempty"`
+	LandRemediationCredit                                *HMRCDecimal                    `xml:"LandRemediationCredit,omitempty"`
+	LifeAssuranceCompanyCredit                           *HMRCDecimal                    `xml:"LifeAssuranceCompanyCredit,omitempty"`
+	LandOrLifeCredit                                     *HMRCDecimal                    `xml:"LandOrLifeCredit,omitempty"`
+	CapitalAllowancesFirstYearCredit                     *HMRCDecimal                    `xml:"CapitalAllowancesFirstYearCredit,omitempty"`
+	SurplusResearchAndDevelopmentCreditsOrCreativeCreditPayable *HMRCDecimal              `xml:"SurplusResearchAndDevelopmentCreditsOrCreativeCreditPayable,omitempty"`
+	LandOrLifeCreditPayable                              *HMRCDecimal                    `xml:"LandOrLifeCreditPayable,omitempty"`
+	CapitalAllowancesFirstYearCreditPayable              *HMRCDecimal                    `xml:"CapitalAllowancesFirstYearCreditPayable,omitempty"`
+	ExporterInformation                                  *ExporterInformationXML         `xml:"ExporterInformation,omitempty"`
+	RingFenceCorpTaxIncluded                             *HMRCDecimal                    `xml:"RingFenceCorpTaxIncluded,omitempty"`
+	NIcorporationTaxIncluded                             *HMRCDecimal                    `xml:"NIcorporationTaxIncluded,omitempty"`
+	RingFenceSupplementaryChargeIncluded                 *HMRCDecimal                    `xml:"RingFenceSupplementaryChargeIncluded,omitempty"`
+	TaxAlreadyPaid                                       *HMRCDecimal                    `xml:"TaxAlreadyPaid,omitempty"`
+	TaxOutstandingOrOverpaid                             *TaxOutstandingOrOverpaidSubXML `xml:"TaxOutstandingOrOverpaid,omitempty"`
+	RefundsSurrendered                                   *HMRCDecimal                    `xml:"RefundsSurrendered,omitempty"`
+	AVECVGECsurrenderedToThisCompany                     *HMRCDecimal                    `xml:"AVECVGECsurrenderedToThisCompany,omitempty"`
+	RandDExpenditureCreditsSurrendered                   *HMRCDecimal                    `xml:"RandDExpenditureCreditsSurrendered,omitempty"`
+}
+
+type ExporterInformationXML struct {
+	GoodsExported                     *string `xml:"GoodsExported,omitempty"`
+	ServicesExported                  *string `xml:"ServicesExported,omitempty"`
+	NeitherGoodsNorServicesExported   *string `xml:"NeitherGoodsNorServicesExported,omitempty"`
+}
+
+type IndicatorsAndInfoXML struct {
+	FrankedInvestmentIncome *HMRCWholePound `xml:"FrankedInvestmentIncome,omitempty"`
+	NumberOf51groupCompanies *int            `xml:"NumberOf51groupCompanies,omitempty"`
+	InstalmentPayments       *string         `xml:"InstalmentPayments,omitempty"`
+	VeryLargeQIPs            *string         `xml:"VeryLargeQIPs,omitempty"`
+	GroupPayment             *string         `xml:"GroupPayment,omitempty"`
+	IntangibleAssets         *string         `xml:"IntangibleAssets,omitempty"`
+	CrossBorderRoyalty       *string         `xml:"CrossBorderRoyalty,omitempty"`
+	EatOutToHelpOutScheme    *HMRCWholePound `xml:"EatOutToHelpOutScheme,omitempty"`
+}
+
+type EnhancedExpenditureXML struct {
+	SMEclaim                          *string         `xml:"SMEclaim,omitempty"`
+	RAndDIntensiveSMEclaim            *string         `xml:"RAndDIntensiveSMEclaim,omitempty"`
+	LargeCompanyClaim                 *string         `xml:"LargeCompanyClaim,omitempty"`
+	RAndDClaimNotificationForm        *string         `xml:"RAndDClaimNotificationForm,omitempty"`
+	AdditionalRAndDForm               *string         `xml:"AdditionalRAndDForm,omitempty"`
+	AdditionalCreativesForm           *string         `xml:"AdditionalCreativesForm,omitempty"`
+	RAndDExpenditureSME               *HMRCWholePound `xml:"RAndDExpenditureSME,omitempty"`
+	RandDEnhancedExpenditure          *HMRCWholePound `xml:"RandDEnhancedExpenditure,omitempty"`
+	CreativesCoreExpenditure          *HMRCWholePound `xml:"CreativesCoreExpenditure,omitempty"`
+	CreativeEnhancedExpenditure       *HMRCWholePound `xml:"CreativeEnhancedExpenditure,omitempty"`
+	RandDAndCreativeEnhancedExpenditure *HMRCWholePound `xml:"RandDAndCreativeEnhancedExpenditure,omitempty"`
+	SMEclaimAsLargeCompany            *HMRCWholePound `xml:"SMEclaimAsLargeCompany,omitempty"`
+	VaccineResearch                   *HMRCWholePound `xml:"VaccineResearch,omitempty"`
+}
+
+type ChargeAndAllowanceXML struct {
+	BalancingCharges *HMRCWholePound `xml:"BalancingCharges,omitempty"`
+	CapitalAllowances *HMRCWholePound `xml:"CapitalAllowances,omitempty"`
+}
+
+type AllowancesAndChargesXML struct {
+	FullExpensing                         *ChargeAndAllowanceXML `xml:"FullExpensing,omitempty"`
+	AIACapitalAllowancesInc               *HMRCWholePound        `xml:"AIACapitalAllowancesInc,omitempty"`
+	MachineryAndPlantSuperDeduction       *ChargeAndAllowanceXML `xml:"MachineryAndPlantSuperDeduction,omitempty"`
+	MachineryAndPlantSpecialRateAllowance *ChargeAndAllowanceXML `xml:"MachineryAndPlantSpecialRateAllowance,omitempty"`
+	MachineryAndPlantSpecialRatePool      *ChargeAndAllowanceXML `xml:"MachineryAndPlantSpecialRatePool,omitempty"`
+	MachineryAndPlantMainPool             *ChargeAndAllowanceXML `xml:"MachineryAndPlantMainPool,omitempty"`
+	StructuresAndBuildingsCapitalAllowances *HMRCWholePound      `xml:"StructuresAndBuildingsCapitalAllowances,omitempty"`
+	ElectricChargePoints                  *ChargeAndAllowanceXML `xml:"ElectricChargePoints,omitempty"`
+	BusinessPremisesRenovationIncluded    *ChargeAndAllowanceXML `xml:"BusinessPremisesRenovationIncluded,omitempty"`
+	EnterpriseZones                       *ChargeAndAllowanceXML `xml:"EnterpriseZones,omitempty"`
+	ZeroEmissionsGoodsVehicles            *ChargeAndAllowanceXML `xml:"ZeroEmissionsGoodsVehicles,omitempty"`
+	ZeroEmissionsCars                     *ChargeAndAllowanceXML `xml:"ZeroEmissionsCars,omitempty"`
+	Others                                *ChargeAndAllowanceXML `xml:"Others,omitempty"`
+}
+
+type NotIncludedXML struct {
+	FullExpensing                         *ChargeAndAllowanceXML `xml:"FullExpensing,omitempty"`
+	AIACapitalAllowancesNotInc            *HMRCWholePound        `xml:"AIACapitalAllowancesNotInc,omitempty"`
+	StructuresAndBuildingsCapitalAllowances *HMRCWholePound      `xml:"StructuresAndBuildingsCapitalAllowances,omitempty"`
+	ElectricChargePoints                  *ChargeAndAllowanceXML `xml:"ElectricChargePoints,omitempty"`
+	BusinessPremisesRenovationNotIncluded *ChargeAndAllowanceXML `xml:"BusinessPremisesRenovationNotIncluded,omitempty"`
+	MachineryAndPlantSuperDeduction       *ChargeAndAllowanceXML `xml:"MachineryAndPlantSuperDeduction,omitempty"`
+	MachineryAndPlantSpecialRateAllowance *ChargeAndAllowanceXML `xml:"MachineryAndPlantSpecialRateAllowance,omitempty"`
+	EnterpriseZones                       *ChargeAndAllowanceXML `xml:"EnterpriseZones,omitempty"`
+	ZeroEmissionsGoodsVehicles            *ChargeAndAllowanceXML `xml:"ZeroEmissionsGoodsVehicles,omitempty"`
+	ZeroEmissionsCars                     *ChargeAndAllowanceXML `xml:"ZeroEmissionsCars,omitempty"`
+	OtherAllowancesAndCharges             *ChargeAndAllowanceXML `xml:"OtherAllowancesAndCharges,omitempty"`
+}
+
+type QualifyingExpenditureXML struct {
+	MachineryAndPlantExpenditure                      *HMRCWholePound `xml:"MachineryAndPlantExpenditure,omitempty"`
+	DesignatedEnvironmentallyFriendlyMachineryAndPlant *HMRCWholePound `xml:"DesignatedEnvironmentallyFriendlyMachineryAndPlant,omitempty"`
+	MachineryAndPlantLongLife                         *HMRCWholePound `xml:"MachineryAndPlantLongLife,omitempty"`
+	StructuresAndBuildings                            *HMRCWholePound `xml:"StructuresAndBuildings,omitempty"`
+	MachineryAndPlantSuperDeduction                   *HMRCWholePound `xml:"MachineryAndPlantSuperDeduction,omitempty"`
+	MachineryAndPlantSpecialRateAllowance             *HMRCWholePound `xml:"MachineryAndPlantSpecialRateAllowance,omitempty"`
+	OtherMachineryAndPlant                            *HMRCWholePound `xml:"OtherMachineryAndPlant,omitempty"`
+}
+
+type ArisingAndMaximumXML struct {
+	Arising          *HMRCWholePound `xml:"Arising,omitempty"`
+	SurrenderMaximum *HMRCWholePound `xml:"SurrenderMaximum,omitempty"`
+}
+
+type LossesDeficitsXML struct {
+	AmountArising struct {
+		LossesOfTradesUK                *ArisingAndMaximumXML `xml:"LossesOfTradesUK,omitempty"`
+		LossesOfTradesOutsideUK         *HMRCWholePound       `xml:"LossesOfTradesOutsideUK,omitempty"`
+		Loans                           *ArisingAndMaximumXML `xml:"Loans,omitempty"`
+		UKpropertyBusinessLosses        *ArisingAndMaximumXML `xml:"UKpropertyBusinessLosses,omitempty"`
+		OverseasPropertyBusinessLosses  *HMRCWholePound       `xml:"OverseasPropertyBusinessLosses,omitempty"`
+		MiscLosses                      *HMRCWholePound       `xml:"MiscLosses,omitempty"`
+		CapitalLosses                   *HMRCWholePound       `xml:"CapitalLosses,omitempty"`
+		NonTradingLossesIntangibles     *ArisingAndMaximumXML `xml:"NonTradingLossesIntangibles,omitempty"`
+	} `xml:"AmountArising"`
+	ExcessAmounts struct {
+		NonTradeCapital    *HMRCWholePound       `xml:"NonTradeCapital,omitempty"`
+		QualifyingDonations *HMRCWholePound      `xml:"QualifyingDonations,omitempty"`
+		ManagementExpenses  *ArisingAndMaximumXML `xml:"ManagementExpenses,omitempty"`
+	} `xml:"ExcessAmounts"`
+}
+
+type RepaymentsPeriodXML struct {
+	CorporationTax                           *HMRCDecimal `xml:"CorporationTax,omitempty"`
+	IncomeTax                                *HMRCDecimal `xml:"IncomeTax,omitempty"`
+	RandDTaxCredit                           *HMRCDecimal `xml:"RandDTaxCredit,omitempty"`
+	RandDExpenditureCredit                   *HMRCDecimal `xml:"RandDExpenditureCredit,omitempty"`
+	CreativeCredit                           *HMRCDecimal `xml:"CreativeCredit,omitempty"`
+	PayableAVECandVGEC                       *HMRCDecimal `xml:"PayableAVECandVGEC,omitempty"`
+	LandRemediationCredit                    *HMRCDecimal `xml:"LandRemediationCredit,omitempty"`
+	PayableCapitalAllowancesFirstYearCredit  *HMRCDecimal `xml:"PayableCapitalAllowancesFirstYearCredit,omitempty"`
+}
+
+type JointNoticeXML struct {
+	Attached   *string `xml:"Attached,omitempty"`
+	WillFollow *string `xml:"WillFollow,omitempty"`
+}
+
+type SurrenderXML struct {
+	Amount          *HMRCDecimal    `xml:"Amount,omitempty"`
+	JointNotice     *JointNoticeXML `xml:"JointNotice,omitempty"`
+	StopUntilNotice *HMRCDecimal    `xml:"StopUntilNotice,omitempty"`
+}
+
+type BankAccountDetailsXML struct {
+	BankName             *string `xml:"BankName,omitempty"`
+	SortCode             *string `xml:"SortCode,omitempty"`
+	AccountNumber        *string `xml:"AccountNumber,omitempty"`
+	AccountName          *string `xml:"AccountName,omitempty"`
+	BuildingSocReference *string `xml:"BuildingSocReference,omitempty"`
+}
+
+type AddressXML struct {
+	Line     []string `xml:"Line"`
+	PostCode string   `xml:"PostCode,omitempty"`
+}
+
+type PaymentToPersonXML struct {
+	Status           *string     `xml:"status,attr,omitempty"`
+	Recipient        *string     `xml:"Recipient,omitempty"`
+	Address          *AddressXML `xml:"Address,omitempty"`
+	NomineeReference *string     `xml:"NomineeReference,omitempty"`
+}
+
+type OverpaymentsRepaymentsXML struct {
+	OwnRepaymentsLowerLimit                  *HMRCWholePound      `xml:"OwnRepaymentsLowerLimit,omitempty"`
+	RepaymentsForThePeriodCoveredByThisReturn *RepaymentsPeriodXML `xml:"RepaymentsForThePeriodCoveredByThisReturn,omitempty"`
+	Surrender                                *SurrenderXML        `xml:"Surrender,omitempty"`
+	BankAccountDetails                       *BankAccountDetailsXML `xml:"BankAccountDetails,omitempty"`
+	RAndDCreditWithCondition                 *string              `xml:"RAndDCreditWithCondition,omitempty"`
+	PaymentToPerson                          *PaymentToPersonXML  `xml:"PaymentToPerson,omitempty"`
+}
+
+type DeclarationXML struct {
+	AcceptDeclaration string `xml:"AcceptDeclaration"`
+	Name              string `xml:"Name"`
+	Status            string `xml:"Status"`
 }
 
 type AttachedFiles struct {
@@ -267,15 +647,6 @@ type XBRLInstance struct {
 			Content string `xml:",innerxml"`
 		} `xml:"InlineXBRLDocument"`
 	} `xml:"Instance"`
-}
-
-// HMRCDecimal wraps float64 to ensure XML marshaling always outputs
-// two decimal places (e.g., 10825.00) required by HMRC's CT600 schema.
-type HMRCDecimal float64
-
-func (d HMRCDecimal) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
-	val := fmt.Sprintf("%.2f", float64(d))
-	return e.EncodeElement(val, start)
 }
 
 // ParseGovTalkMessage unmarshals any incoming GovTalk envelope (request, response, error, ack)
@@ -358,6 +729,621 @@ func BuildRoutedGovTalkMessage(payload models.CT600Request, ctData *models.CT600
 	return encodeWithIRmark(msg)
 }
 
+// BuildCompanyTaxReturnXML constructs the complete XML structure for CompanyTaxReturn matching HMRC schema.
+func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Data) (*CompanyTaxReturnXML, error) {
+	if data == nil {
+		data = &models.CT600Data{}
+	}
+	data.Normalize()
+
+	ret := &CompanyTaxReturnXML{
+		ReturnType: "new",
+		Declaration: DeclarationXML{
+			AcceptDeclaration: "yes",
+			Name:              "Company Director",
+			Status:            "Director",
+		},
+	}
+
+	if payload.Declarant != nil && payload.Declarant.Name != "" {
+		ret.Declaration.Name = payload.Declarant.Name
+	}
+	if payload.Declarant != nil && payload.Declarant.Status != "" {
+		ret.Declaration.Status = payload.Declarant.Status
+	}
+
+	// 1. CompanyInformation
+	compType := 0
+	if data.CompanyInfo != nil && data.CompanyInfo.TypeOfCompany != nil {
+		if t, err := strconv.Atoi(*data.CompanyInfo.TypeOfCompany); err == nil {
+			compType = t
+		}
+	}
+
+	ciName := payload.CompanyNumber
+	if data.CompanyInfo != nil && data.CompanyInfo.CompanyName != nil && *data.CompanyInfo.CompanyName != "" {
+		ciName = *data.CompanyInfo.CompanyName
+	}
+
+	ci := &CompanyInformationXML{
+		CompanyName:        ciName,
+		RegistrationNumber: payload.CompanyNumber,
+		Reference:          payload.UTR,
+		CompanyType:        compType,
+		PeriodCovered: PeriodCoveredXML{
+			From: payload.Period.Start,
+			To:   payload.Period.End,
+		},
+	}
+
+	if data.ExtraFields != nil && (data.ExtraFields.NiTradingActivity != nil || data.ExtraFields.Sme != nil || data.ExtraFields.NiEmployer != nil || data.ExtraFields.SpecialCircumstances != nil) {
+		ci.NorthernIreland = &NorthernIrelandInfoXML{
+			NItradingActivity:    yesOrNil(data.ExtraFields.NiTradingActivity),
+			SME:                  yesOrNil(data.ExtraFields.Sme),
+			NIemployer:           yesOrNil(data.ExtraFields.NiEmployer),
+			SpecialCircumstances: yesOrNil(data.ExtraFields.SpecialCircumstances),
+		}
+	}
+	ret.CompanyInfo = ci
+
+	// 2. ReturnInfoSummary
+	ris := &ReturnInfoSummaryXML{
+		ThisPeriod:               yesOrNil(data.AboutThisReturn.RepaymentsThisPeriod),
+		MultipleReturns:          yesOrNil(data.AboutThisReturn.MakingMoreThanOneReturnNow),
+		ProvisionalFigures:       yesOrNil(data.AboutThisReturn.EstimatedFigures),
+		PartOfNonSmallGroup:      yesOrNil(data.AboutThisReturn.CompanyPartOfGroupNotSmall),
+		RegisteredAvoidanceScheme: yesOrNil(data.AboutThisReturn.NoticeOfDisclosableAvoidanceSchemes),
+	}
+
+	if data.ExtraFields != nil {
+		ris.EarlierPeriod = yesOrNil(data.ExtraFields.ClaimOrReliefAffectingAnEarlierPeriod)
+	}
+
+	if data.AboutThisReturn.CompensatingAdjustmentClaimed != nil || data.AboutThisReturn.CompanyQualifiesForSMEExemption != nil {
+		ris.TransferPricing = &TransferPricingXML{
+			Adjustment: yesOrNil(data.AboutThisReturn.CompensatingAdjustmentClaimed),
+			SME:        yesOrNil(data.AboutThisReturn.CompanyQualifiesForSMEExemption),
+		}
+	}
+
+	if data.AboutThisReturn.SupplementaryPages != nil {
+		sp := data.AboutThisReturn.SupplementaryPages
+		ris.SupplementaryPages = &SupplementaryPagesXML{
+			CT600A: yesOrNil(sp.CT600A),
+			CT600B: yesOrNil(sp.CT600B),
+			CT600C: yesOrNil(sp.CT600C),
+			CT600D: yesOrNil(sp.CT600D),
+			CT600E: yesOrNil(sp.CT600E),
+			CT600F: yesOrNil(sp.CT600F),
+			CT600G: yesOrNil(sp.CT600G),
+			CT600H: yesOrNil(sp.CT600H),
+			CT600I: yesOrNil(sp.CT600I),
+			CT600J: yesOrNil(sp.CT600J),
+			CT600K: yesOrNil(sp.CT600K),
+			CT600L: yesOrNil(sp.CT600L),
+			CT600M: yesOrNil(sp.CT600M),
+			CT600N: yesOrNil(sp.CT600N),
+			CT600P: yesOrNil(sp.CT600P),
+		}
+	}
+
+	ret.ReturnInfo = ris
+
+	// 3. Turnover
+	turnoverVal := extractTurnover(payload)
+	if turnoverVal == 0 && data.ExtraFields != nil && data.ExtraFields.TotalTurnoverFromTrade != nil {
+		turnoverVal = *data.ExtraFields.TotalTurnoverFromTrade
+	}
+	ret.Turnover = &TurnoverXML{
+		Total: HMRCWholePound(turnoverVal),
+	}
+	if data.Income != nil && data.Income.BanksAndOtherFinancialConcerns != nil {
+		ret.Turnover.OtherFinancialConcerns = yesOrNil(data.Income.BanksAndOtherFinancialConcerns)
+	}
+
+	// 4. Calculations
+	profits := models.TotalProfitsChargeable(payload.Financials, data)
+	taxFigs := resolveTaxFigures(payload, data, profits)
+
+	calc := &CompanyTaxCalculationXML{
+		Income: IncomeXML{
+			Trading: TradingIncomeXML{
+				Profits:              HMRCWholePound(profits),
+				LossesBroughtForward: wholeOrNil(data.ExtraFields.TradingLossesBroughtForwardSetAgainstTradingProfits),
+				NetProfits:           HMRCWholePound(profits),
+			},
+			NonTradingLoanProfitsAndGains:          wholeOrNil(nil),
+			IncomeStatedNet:                        yesOrNil(data.Income.NetOfCarryingBackDeficit),
+			NonLoanAnnuitiesAnnualPaymentsDiscounts: wholeOrNil(data.Income.AnnualPaymentsNotOtherwiseCharged),
+			NonUKdividends:                         wholeOrNil(data.Income.NonExemptDividendsFromNonUKResident),
+			DeductedIncome:                         wholeOrNil(data.Income.IncomeTaxDeducted),
+			PropertyBusinessIncome:                 wholeOrNil(data.ExtraFields.IncomeFromAPropertyBusiness),
+			NonTradingGainsIntangibles:             wholeOrNil(data.Income.NonTradingGainsOnIntangibleFixedAssets),
+			TonnageTaxProfits:                      wholeOrNil(data.Income.TonnageTaxProfits),
+			OtherIncome:                            wholeOrNil(data.Income.IncomeNotUnderAnyOtherHeading),
+		},
+		ProfitsBeforeOtherDeductions: HMRCWholePound(profits),
+		ChargesAndReliefs: ChargesAndReliefsXML{
+			ProfitsBeforeDonationsAndGroupRelief: HMRCWholePound(profits),
+			QualifyingDonations:                  wholeOrNil(data.DeductionsAndReliefs.QualifyingDonations),
+			GroupRelief:                          wholeOrNil(data.DeductionsAndReliefs.GroupRelief),
+			GroupReliefForCarriedForwardLosses:   wholeOrNil(data.DeductionsAndReliefs.GroupReliefForCarriedForwardLosses),
+		},
+		ChargeableProfits:           HMRCWholePound(profits),
+		CorporationTax:              numOrNil(&taxFigs.corporationTax),
+		NetCorporationTaxChargeable: HMRCDecimal(taxFigs.taxChargeable),
+	}
+
+	if data.ChargeableGains != nil && (data.ChargeableGains.GrossChargeableGains != nil || data.ChargeableGains.AllowableLossesIncludingBroughtForward != nil || data.ChargeableGains.NetChargeableGains != nil) {
+		calc.ChargeableGains = &ChargeableGainsXML{
+			GrossGains:      wholeOrNil(data.ChargeableGains.GrossChargeableGains),
+			AllowableLosses: wholeOrNil(data.ChargeableGains.AllowableLossesIncludingBroughtForward),
+			NetChargeableGains: wholeOrNil(data.ChargeableGains.NetChargeableGains),
+		}
+	}
+
+	if data.DeductionsAndReliefs != nil {
+		calc.LossesBroughtForward = wholeOrNil(data.DeductionsAndReliefs.LossesBroughtForwardAgainstInvestmentIncome)
+		calc.NonTradeDeficitsOnLoans = wholeOrNil(data.DeductionsAndReliefs.NonTradeDeficitsBroughtForward)
+
+		d := data.DeductionsAndReliefs
+		calc.DeductionsAndReliefs = &DeductionsAndReliefsXML{
+			UnquotedShares:                 wholeOrNil(d.LossesOnUnquotedShares),
+			ManagementExpenses:             wholeOrNil(d.ManagementExpenses),
+			UKpropertyBusinessLosses:        wholeOrNil(data.ExtraFields.UkPropertyBusinessLossesForThisOrPreviousAccountingPeriod),
+			CapitalAllowances:              wholeOrNil(d.CapitalAllowancesForManagement),
+			NonTradeDeficits:               wholeOrNil(d.NonTradeDeficitsForThisPeriod),
+			CarriedForwardNonTradeDeficits: wholeOrNil(d.CarriedForwardNonTradeDeficits),
+			NonTradingLossIntangibles:      wholeOrNil(d.NonTradingLossesOnIntangibleFixedAssets),
+			TradingLosses:                  wholeOrNil(d.TradingLossesOfThisOrLaterPeriod),
+			TradingLossesCarriedBack:        yesOrNil(d.AmountsCarriedBackFromLaterPeriodsIncluded),
+			TradingLossesCarriedForward:    wholeOrNil(d.TradingLossesCarriedForward),
+			NonTradeCapitalAllowances:      wholeOrNil(d.NonTradeCapitalAllowances),
+			Total:                          wholeOrNil(data.ExtraFields.TotalOfDeductionsAndReliefs),
+		}
+	}
+
+	if data.TaxCalculation != nil {
+		calc.RingFenceProfitsIncluded = wholeOrNil(nil)
+		calc.NorthernIrelandProfitsIncluded = wholeOrNil(nil)
+	}
+
+	if taxFigs.fy1Year != "" {
+		calc.CorporationTaxChargeable.FinancialYearOne = FinancialYearXML{
+			Year: taxFigs.fy1Year,
+			Details: FinancialYearDetailsXML{
+				Profit:  HMRCWholePound(taxFigs.fy1Profit),
+				TaxRate: HMRCDecimal(taxFigs.fy1Rate * 100),
+				Tax:     HMRCDecimal(taxFigs.fy1Tax),
+			},
+		}
+	}
+
+	if taxFigs.fy2Year != "" {
+		calc.CorporationTaxChargeable.FinancialYearTwo = &FinancialYearXML{
+			Year: taxFigs.fy2Year,
+			Details: FinancialYearDetailsXML{
+				Profit:  HMRCWholePound(taxFigs.fy2Profit),
+				TaxRate: HMRCDecimal(taxFigs.fy2Rate * 100),
+				Tax:     HMRCDecimal(taxFigs.fy2Tax),
+			},
+		}
+	}
+
+	if taxFigs.marginalRateRelief > 0 && payload.CT600 != nil && payload.CT600.ExtraFields != nil {
+		b := true
+		calc.CorporationTaxChargeable.AssociatedCompanies = &AssociatedCompaniesXML{
+			StartingOrSmallCompaniesRate: yesOrNil(&b),
+			ThisPeriod:                   payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInThisPeriod,
+			AssociatedCompaniesFinancialYears: &AssociatedCompaniesFinancialYears{
+				FirstYear:  payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheFirstFinancialYear,
+				SecondYear: payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheSecondFinancialYear,
+			},
+		}
+		calc.MarginalReliefForRingFenceTrades = numOrNil(&taxFigs.marginalRateRelief)
+	}
+
+	if taxFigs.totalReliefsAndDeductions > 0 || data.ReliefsAndDeductions != nil {
+		r := data.ReliefsAndDeductions
+		calc.TaxReliefsAndDeductions = &TaxReliefsAndDeductionsXML{
+			CommunityInvestmentRelief: numOrNil(r.CommunityInvestmentRelief),
+			DoubleTaxation: &DoubleTaxationXML{
+				DoubleTaxationRelief: numOrNil(r.DoubleTaxationRelief),
+				UnderlyingRate:       yesOrNil(r.UnderlyingRateReliefClaim),
+				AmountCarriedBack:    yesOrNil(r.AmountCarriedBackFromLaterPeriod),
+			},
+			AdvancedCorporationTax:    numOrNil(r.AdvanceCorporationTax),
+			TotalReliefsAndDeductions: numOrNil(&taxFigs.totalReliefsAndDeductions),
+		}
+	}
+
+	if data.ReliefsAndDeductions != nil && (data.ReliefsAndDeductions.CJRSAndJobSupportSchemeReceived != nil || data.ReliefsAndDeductions.CJRSAndJobSupportSchemeEntitlement != nil) {
+		r := data.ReliefsAndDeductions
+		calc.CJRS = &CJRSXML{
+			CJRSreceived:                   numOrNil(r.CJRSAndJobSupportSchemeReceived),
+			CJRSdue:                        numOrNil(r.CJRSAndJobSupportSchemeEntitlement),
+			CJRSoverpaymentAlreadyAssessed: numOrNil(r.CJRSOverpaymentAlreadyAssessed),
+			JobRetentionBonusOverpayment:   numOrNil(r.OtherCoronavirusOverpayments),
+		}
+	}
+
+	ret.TaxCalc = calc
+
+	// EnergyProfitsLevy
+	if data.ExtraFields != nil && (data.ExtraFields.EnergyOilAndGasProfitsLevyEogplAmountsLiable != nil || data.ExtraFields.ElectricityGeneratorLevyEglExceptionalGenerationReceipts != nil) {
+		ret.EnergyLevy = &EnergyProfitsLevyXML{
+			EOGPLamounts: wholeOrNil(data.ExtraFields.EnergyOilAndGasProfitsLevyEogplAmountsLiable),
+			EGLamounts:   wholeOrNil(data.ExtraFields.ElectricityGeneratorLevyEglExceptionalGenerationReceipts),
+		}
+	}
+
+	// 5. TaxOutstanding / Overpaid
+	out := &TaxOutstandingOrOverpaidXML{
+		NetCorporationTaxLiability: HMRCDecimal(taxFigs.netLiability),
+		TaxChargeable:              HMRCDecimal(taxFigs.taxChargeable),
+		TaxPayable:                 HMRCDecimal(taxFigs.selfAssessment),
+	}
+
+	if data.TaxReconciliation != nil {
+		out.LoansToParticipators = numOrNil(data.TaxReconciliation.TaxPayableOnLoansToParticipators)
+		out.CT600AreliefDue = yesOrNil(data.TaxReconciliation.CompletedBoxA70)
+		out.CFCtaxPayable = numOrNil(data.TaxReconciliation.CFCTaxPayable)
+		out.BankLevyPayable = numOrNil(data.TaxReconciliation.BankLevyPayable)
+		out.BankSurchargePayable = numOrNil(data.TaxReconciliation.BankSurchargePayable)
+		if data.ExtraFields != nil {
+			out.RPDTpayable = numOrNil(data.ExtraFields.ResidentialPropertyDeveloperTaxRpdtPayable)
+			out.EOGPLpayable = numOrNil(data.ExtraFields.EogplPayable)
+			out.EGLpayable = numOrNil(data.ExtraFields.EglPayable)
+			out.TaxPayableIncludingRestitutionTax = numOrNil(data.ExtraFields.SelfAssessmentOfTaxPayable)
+		}
+		out.CFCandBankLevyTotal = numOrNil(data.TaxReconciliation.CFCTaxAndBankLevyPayable)
+		out.SupplementaryCharge = numOrNil(data.TaxReconciliation.SupplementaryChargePayable)
+
+		if data.TaxReconciliation.IncomeTaxDeductedFromGrossIncome != nil || data.TaxReconciliation.IncomeTaxRepayableToCompany != nil {
+			out.IncomeTax = &IncomeTaxXML{
+				DeductedIncomeTax: numOrNil(data.TaxReconciliation.IncomeTaxDeductedFromGrossIncome),
+				TaxRepayable:      numOrNil(data.TaxReconciliation.IncomeTaxRepayableToCompany),
+			}
+		}
+
+		out.CJRSoverpaymentsNowDue = numOrNil(data.TaxReconciliation.CoronavirusSupportSchemesOverpaymentNowDue)
+		out.RestitutionTax = numOrNil(data.TaxReconciliation.RestitutionTax)
+	} else if data.ExtraFields != nil {
+		out.RPDTpayable = numOrNil(data.ExtraFields.ResidentialPropertyDeveloperTaxRpdtPayable)
+		out.EOGPLpayable = numOrNil(data.ExtraFields.EogplPayable)
+		out.EGLpayable = numOrNil(data.ExtraFields.EglPayable)
+		out.TaxPayableIncludingRestitutionTax = numOrNil(data.ExtraFields.SelfAssessmentOfTaxPayable)
+	}
+	ret.TaxOutstanding = out
+
+	// TaxReconciliation
+	if data.TaxReconciliation != nil {
+		tr := &TaxReconciliationXML{
+			ResearchAndDevelopmentCredit:                         numOrNil(data.TaxReconciliation.ResearchAndDevelopmentCredit),
+			CreativeCredit:                                       numOrNil(data.TaxReconciliation.CreativeTaxCredit),
+			AVECandVGEC:                                          numOrNil(data.ExtraFields.AVECAndVGECCredit),
+			ResearchAndDevelopmentVaccineOrCreativeTaxCredit:     numOrNil(data.TaxReconciliation.TotalOfRAndDCreditAndCreativeTaxCredit),
+			LandRemediationCredit:                                numOrNil(data.TaxReconciliation.LandRemediationTaxCredit),
+			LifeAssuranceCompanyCredit:                           numOrNil(data.TaxReconciliation.LifeAssuranceCompanyTaxCredit),
+			LandOrLifeCredit:                                     numOrNil(data.TaxReconciliation.TotalLandRemediationAndLifeAssurance),
+			CapitalAllowancesFirstYearCredit:                     numOrNil(data.TaxReconciliation.CapitalAllowancesFirstYearTaxCredit),
+			SurplusResearchAndDevelopmentCreditsOrCreativeCreditPayable: numOrNil(data.TaxReconciliation.SurplusRAndDOrCreativeTaxCreditPayable),
+			LandOrLifeCreditPayable:                              numOrNil(data.TaxReconciliation.LandRemediationOrLifeAssurancePayable),
+			CapitalAllowancesFirstYearCreditPayable:              numOrNil(data.TaxReconciliation.CapitalAllowancesFirstYearTaxCreditPayable),
+			RingFenceCorpTaxIncluded:                             numOrNil(nil),
+			NIcorporationTaxIncluded:                             numOrNil(nil),
+			RingFenceSupplementaryChargeIncluded:                 numOrNil(data.ExtraFields.RingFenceSupplementaryChargeIncluded),
+			TaxAlreadyPaid:                                       numOrNil(data.TaxReconciliation.TaxAlreadyPaid),
+			RefundsSurrendered:                                   numOrNil(data.TaxReconciliation.GroupTaxRefundsSurrenderedToThisCompany),
+			AVECVGECsurrenderedToThisCompany:                     numOrNil(data.ExtraFields.AVECAndVGECSurrenderedToThisCompany),
+			RandDExpenditureCreditsSurrendered:                   numOrNil(data.TaxReconciliation.RAndDExpenditureCreditsSurrendered),
+		}
+
+		hasExportInfo := false
+		if data.Indicators != nil && (data.Indicators.ExportYesGoods != nil || data.Indicators.ExportYesServices != nil || data.Indicators.ExportNoNeither != nil) {
+			hasExportInfo = true
+		}
+		if data.ExtraFields != nil && (data.ExtraFields.YesGoods_616 != nil || data.ExtraFields.YesGoods_617 != nil || data.ExtraFields.YesGoods != nil) {
+			hasExportInfo = true
+		}
+
+		if hasExportInfo {
+			tr.ExporterInformation = &ExporterInformationXML{}
+			if data.Indicators != nil {
+				tr.ExporterInformation.GoodsExported = yesOrNil(data.Indicators.ExportYesGoods)
+				tr.ExporterInformation.ServicesExported = yesOrNil(data.Indicators.ExportYesServices)
+				tr.ExporterInformation.NeitherGoodsNorServicesExported = yesOrNil(data.Indicators.ExportNoNeither)
+			}
+			if tr.ExporterInformation.GoodsExported == nil && data.ExtraFields != nil {
+				tr.ExporterInformation.GoodsExported = yesOrNil(data.ExtraFields.YesGoods_616)
+			}
+			if tr.ExporterInformation.ServicesExported == nil && data.ExtraFields != nil {
+				tr.ExporterInformation.ServicesExported = yesOrNil(data.ExtraFields.YesGoods_617)
+			}
+			if tr.ExporterInformation.NeitherGoodsNorServicesExported == nil && data.ExtraFields != nil {
+				tr.ExporterInformation.NeitherGoodsNorServicesExported = yesOrNil(data.ExtraFields.YesGoods)
+			}
+		}
+
+		if data.ExtraFields != nil && (data.ExtraFields.TaxOutstanding != nil || data.ExtraFields.TaxOverpaidIncludingSurplusOrPayableCredits != nil) {
+			tr.TaxOutstandingOrOverpaid = &TaxOutstandingOrOverpaidSubXML{
+				TaxOutstanding: numOrNil(data.ExtraFields.TaxOutstanding),
+				TaxOverpaid:    numOrNil(data.ExtraFields.TaxOverpaidIncludingSurplusOrPayableCredits),
+			}
+		}
+
+		ret.TaxRecon = tr
+	}
+
+	// IndicatorsAndInformation
+	if data.Indicators != nil {
+		ind := &IndicatorsAndInfoXML{
+			FrankedInvestmentIncome: wholeOrNil(data.Indicators.FrankedInvestmentIncome),
+			NumberOf51groupCompanies: data.Indicators.NumberOf51PercentGroupCompanies,
+			InstalmentPayments:       yesOrNil(data.Indicators.ShouldHaveMadeInstalmentPaymentsLarge),
+			VeryLargeQIPs:            yesOrNil(data.Indicators.ShouldHaveMadeInstalmentPaymentsVeryLarge),
+			GroupPayment:             yesOrNil(data.Indicators.WithinAGroupPaymentsArrangement),
+			IntangibleAssets:         yesOrNil(data.Indicators.WrittenDownOrSoldIntangibleAssets),
+			CrossBorderRoyalty:       yesOrNil(data.Indicators.MadeCrossBorderRoyaltyPayments),
+			EatOutToHelpOutScheme:    wholeOrNil(data.Indicators.EatOutToHelpOutScheme),
+		}
+		ret.Indicators = ind
+	}
+
+	// EnhancedExpenditure
+	if data.InformationAboutEnhancedExpenditure != nil || data.Indicators != nil || data.ExtraFields != nil {
+		ee := &EnhancedExpenditureXML{
+			SMEclaim:               yesOrNil(data.Indicators.ClaimMadeBySME),
+			RAndDIntensiveSMEclaim: yesOrNil(data.ExtraFields.PutAnXInBox653IfTheClaimIsMadeByAnRdIntensiveSme),
+			LargeCompanyClaim:      yesOrNil(data.Indicators.ClaimMadeByLargeCompany),
+			RAndDClaimNotificationForm: yesOrNil(data.ExtraFields.RDClaimNotificationFormSubmitted),
+			AdditionalRAndDForm:        yesOrNil(data.ExtraFields.RDAdditionalInformationFormSubmitted),
+			AdditionalCreativesForm:   yesOrNil(data.ExtraFields.CreativesAdditionalInformationFormSubmitted),
+			RAndDExpenditureSME:        wholeOrNil(data.ExtraFields.RdExpenditureQualifyingForSmeRdIntensiveSmeRelief),
+			RandDEnhancedExpenditure:   wholeOrNil(data.InformationAboutEnhancedExpenditure.RAndDEnhancedExpenditure),
+			CreativesCoreExpenditure:   wholeOrNil(data.ExtraFields.CreativesCoreExpenditure),
+			CreativeEnhancedExpenditure: wholeOrNil(data.InformationAboutEnhancedExpenditure.CreativeEnhancedExpenditure),
+			RandDAndCreativeEnhancedExpenditure: wholeOrNil(data.InformationAboutEnhancedExpenditure.RAndDAndCreativeEnhancedExpenditure),
+			SMEclaimAsLargeCompany:     wholeOrNil(data.InformationAboutEnhancedExpenditure.RAndDEnhancedExpenditureSMEOnWorkSubcontracted),
+			VaccineResearch:            wholeOrNil(data.InformationAboutEnhancedExpenditure.VaccinesResearchExpenditure),
+		}
+		if ee.LargeCompanyClaim == nil && data.ExtraFields != nil {
+			ee.LargeCompanyClaim = yesOrNil(data.ExtraFields.PutAnXInBox655IfTheClaimIsMadeByALargeCompany)
+		}
+		ret.EnhancedExp = ee
+	}
+
+	// Box 685: LandRemediationEnhancedExpenditure
+	if data.InformationAboutEnhancedExpenditure != nil && data.InformationAboutEnhancedExpenditure.TotalEnhancedExpenditure != nil {
+		ret.LandRemediationExp = wholeOrNil(data.InformationAboutEnhancedExpenditure.TotalEnhancedExpenditure)
+	}
+
+	// AllowancesAndCharges
+	if data.CapitalAllowances != nil {
+		ca := data.CapitalAllowances
+		var fullExp688, fullExp689, fullExp733, fullExp734 *float64
+		if data.ExtraFields != nil {
+			fullExp688 = data.ExtraFields.FullExpensing_688
+			fullExp689 = data.ExtraFields.FullExpensing_689
+			fullExp733 = data.ExtraFields.FullExpensing
+			fullExp734 = data.ExtraFields.FullExpensing_734
+		}
+
+		ret.Allowances = &AllowancesAndChargesXML{
+			FullExpensing: makeChargeAndAllowance(fullExp688, fullExp689),
+			AIACapitalAllowancesInc: wholeOrNil(ca.AnnualInvestmentAllowance),
+			MachineryAndPlantSuperDeduction: makeChargeAndAllowance(ca.MachineryAndPlantSuperDeductionBalancing, ca.MachineryAndPlantSuperDeduction),
+			MachineryAndPlantSpecialRateAllowance: makeChargeAndAllowance(ca.MachineryAndPlantSpecialRateAllowanceBalancing, ca.MachineryAndPlantSpecialRateAllowance),
+			MachineryAndPlantSpecialRatePool: makeChargeAndAllowance(ca.MachineryAndPlantSpecialRatePoolBalancing, ca.MachineryAndPlantSpecialRatePool),
+			MachineryAndPlantMainPool: makeChargeAndAllowance(ca.MachineryAndPlantMainPoolBalancing, ca.MachineryAndPlantMainPool),
+			StructuresAndBuildingsCapitalAllowances: wholeOrNil(ca.StructuresAndBuildings),
+			ElectricChargePoints: makeChargeAndAllowance(ca.ElectricChargePointsBalancing, ca.ElectricChargePoints),
+			BusinessPremisesRenovationIncluded: makeChargeAndAllowance(ca.BusinessPremisesRenovationBalancing, ca.BusinessPremisesRenovation),
+			EnterpriseZones: makeChargeAndAllowance(ca.EnterpriseZonesBalancing, ca.EnterpriseZones),
+			ZeroEmissionsGoodsVehicles: makeChargeAndAllowance(ca.ZeroEmissionsGoodsVehiclesBalancing, ca.ZeroEmissionsGoodsVehicles),
+			ZeroEmissionsCars: makeChargeAndAllowance(ca.ZeroEmissionsCarsBalancing, ca.ZeroEmissionsCars),
+			Others: makeChargeAndAllowance(ca.OtherAllowancesAndChargesBalancing, ca.OtherAllowancesAndCharges),
+		}
+
+		ret.NotIncluded = &NotIncludedXML{
+			FullExpensing: makeChargeAndAllowance(fullExp733, fullExp734),
+			AIACapitalAllowancesNotInc: wholeOrNil(ca.QualifyingAnnualInvestmentAllowance),
+			StructuresAndBuildingsCapitalAllowances: wholeOrNil(ca.QualifyingStructuresAndBuildings),
+			ElectricChargePoints: makeChargeAndAllowance(ca.QualifyingElectricChargePointsBalancing, ca.QualifyingElectricChargePoints),
+			BusinessPremisesRenovationNotIncluded: makeChargeAndAllowance(ca.QualifyingBusinessPremisesRenovationBalancing, ca.QualifyingBusinessPremisesRenovation),
+			MachineryAndPlantSuperDeduction: makeChargeAndAllowance(ca.QualifyingMachineryAndPlantSuperDeductionBalancing, ca.QualifyingMachineryAndPlantSuperDeduction),
+			MachineryAndPlantSpecialRateAllowance: makeChargeAndAllowance(ca.QualifyingMachineryAndPlantSpecialRateAllowanceBalancing, ca.QualifyingMachineryAndPlantSpecialRateAllowance),
+			EnterpriseZones: makeChargeAndAllowance(ca.QualifyingEnterpriseZonesBalancing, ca.QualifyingEnterpriseZones),
+			ZeroEmissionsGoodsVehicles: makeChargeAndAllowance(ca.QualifyingZeroEmissionsGoodsVehiclesBalancing, ca.QualifyingZeroEmissionsGoodsVehicles),
+			ZeroEmissionsCars: makeChargeAndAllowance(ca.QualifyingZeroEmissionsCarsBalancing, ca.QualifyingZeroEmissionsCars),
+			OtherAllowancesAndCharges: makeChargeAndAllowance(ca.QualifyingOtherAllowancesAndChargesBalancing, ca.QualifyingOtherAllowancesAndCharges),
+		}
+
+		ret.QualifyingExp = &QualifyingExpenditureXML{
+			MachineryAndPlantExpenditure: wholeOrNil(ca.MachineryAndPlantFirstYearAllowanceClaimed),
+			DesignatedEnvironmentallyFriendlyMachineryAndPlant: wholeOrNil(ca.DesignatedEnvironmentallyFriendlyMachinery),
+			MachineryAndPlantLongLife: wholeOrNil(ca.MachineryAndPlantOnLongLifeAssets),
+			StructuresAndBuildings: wholeOrNil(ca.QualifyingExpenditureStructuresAndBuildings),
+			MachineryAndPlantSuperDeduction: wholeOrNil(ca.QualifyingExpenditureMachineryAndPlantSuperDeduction),
+			MachineryAndPlantSpecialRateAllowance: wholeOrNil(ca.QualifyingExpenditureMachineryAndPlantSpecialRate),
+			OtherMachineryAndPlant: wholeOrNil(ca.OtherMachineryAndPlant),
+		}
+	}
+
+	// LossesDeficitsAndExcess
+	if data.LossesDeficitsAndExcessAmounts != nil {
+		l := data.LossesDeficitsAndExcessAmounts
+		ret.Losses = &LossesDeficitsXML{}
+		ret.Losses.AmountArising.LossesOfTradesUK = makeArisingAndMax(l.LossesOfTradesWhollyOrPartlyInUK, l.LossesOfTradesWhollyOrPartlyInUKMaxForGroupRelief)
+		ret.Losses.AmountArising.LossesOfTradesOutsideUK = wholeOrNil(l.LossesOfTradesWhollyOutsideUK)
+		ret.Losses.AmountArising.Loans = makeArisingAndMax(l.NonTradeDeficitsOnLoanRelationships, l.NonTradeDeficitsOnLoanRelationshipsMaxForGroupRelief)
+		ret.Losses.AmountArising.UKpropertyBusinessLosses = makeArisingAndMax(l.UKPropertyBusinessLosses, l.UKPropertyBusinessLossesMaxForGroupRelief)
+		ret.Losses.AmountArising.OverseasPropertyBusinessLosses = wholeOrNil(l.OverseasPropertyBusinessLosses)
+		ret.Losses.AmountArising.MiscLosses = wholeOrNil(l.LossesFromMiscellaneousTransactions)
+		ret.Losses.AmountArising.CapitalLosses = wholeOrNil(l.CapitalLosses)
+		ret.Losses.AmountArising.NonTradingLossesIntangibles = makeArisingAndMax(l.NonTradingLossesOnIntangibleFixedAssets, l.NonTradingLossesOnIntangibleFixedAssetsMaxForGroupRelief)
+
+		ret.Losses.ExcessAmounts.NonTradeCapital = wholeOrNil(l.NonTradeCapitalAllowancesMaxForGroupRelief)
+		ret.Losses.ExcessAmounts.QualifyingDonations = wholeOrNil(l.QualifyingDonationsMaxForGroupRelief)
+		ret.Losses.ExcessAmounts.ManagementExpenses = makeArisingAndMax(l.ManagementExpensesAmount, l.ManagementExpensesMaxForGroupRelief)
+	}
+
+	// NorthernIrelandInformation
+	if data.LossesDeficitsAndExcessAmounts != nil && (data.LossesDeficitsAndExcessAmounts.GroupReliefNITradingLossesAgainstUKProfits != nil || data.LossesDeficitsAndExcessAmounts.GroupReliefNITradingLossesAgainstNIProfits != nil || data.LossesDeficitsAndExcessAmounts.GroupReliefUKLossesAgainstNIProfits != nil) {
+		l := data.LossesDeficitsAndExcessAmounts
+		if ci.NorthernIreland == nil {
+			ci.NorthernIreland = &NorthernIrelandInfoXML{}
+		}
+		ci.NorthernIreland.NIagainstUK = wholeOrNil(l.GroupReliefNITradingLossesAgainstUKProfits)
+		ci.NorthernIreland.NIagainstNI = wholeOrNil(l.GroupReliefNITradingLossesAgainstNIProfits)
+		ci.NorthernIreland.UKagainstNI = wholeOrNil(l.GroupReliefUKLossesAgainstNIProfits)
+	}
+
+	// OverpaymentsAndRepayments
+	if data.OverpaymentsAndRepayments != nil || data.ExtraFields != nil {
+		op := data.OverpaymentsAndRepayments
+		if op == nil {
+			op = &models.OverpaymentsAndRepayments{}
+		}
+
+		var repaymentsPeriod *RepaymentsPeriodXML
+		corpTax := numOrNil(op.RepaymentOfCorporationTax)
+		incTax := numOrNil(op.RepaymentOfIncomeTax)
+		rdTax := numOrNil(op.PayableResearchAndDevelopmentTaxCredit)
+		rdExp := numOrNil(op.PayableResearchAndDevelopmentExpenditureCredit)
+		creative := numOrNil(op.PayableCreativeTaxCredit)
+		var avec *HMRCDecimal
+		if data.ExtraFields != nil {
+			avec = numOrNil(data.ExtraFields.PayableAudioVisualExpenditureCreditAndVideoGamesExpenditureCredit)
+		}
+		land := numOrNil(op.PayableLandRemediationOrLifeAssuranceTaxCredit)
+		capAllow := numOrNil(op.PayableCapitalAllowancesFirstYearTaxCredit)
+
+		if corpTax != nil || incTax != nil || rdTax != nil || rdExp != nil || creative != nil || avec != nil || land != nil || capAllow != nil {
+			repaymentsPeriod = &RepaymentsPeriodXML{
+				CorporationTax: corpTax,
+				IncomeTax:      incTax,
+				RandDTaxCredit: rdTax,
+				RandDExpenditureCredit: rdExp,
+				CreativeCredit: creative,
+				PayableAVECandVGEC: avec,
+				LandRemediationCredit: land,
+				PayableCapitalAllowancesFirstYearCredit: capAllow,
+			}
+		}
+
+		var surrender *SurrenderXML
+		amt := numOrNil(op.AmountSurrendered)
+		jointAtt := yesOrNil(op.JointNoticeAttached)
+		if jointAtt == nil && data.ExtraFields != nil {
+			jointAtt = yesOrNil(data.ExtraFields.TheJointNoticeIsAttached)
+		}
+		jointFol := yesOrNil(op.JointNoticeWillFollow)
+		if jointFol == nil && data.ExtraFields != nil {
+			jointFol = yesOrNil(data.ExtraFields.WillFollow)
+		}
+
+		if amt != nil || jointAtt != nil || jointFol != nil {
+			surrender = &SurrenderXML{
+				Amount:          amt,
+				StopUntilNotice: numOrNil(op.StopRepaymentUntilNotice),
+			}
+			if jointAtt != nil || jointFol != nil {
+				surrender.JointNotice = &JointNoticeXML{
+					Attached:   jointAtt,
+					WillFollow: jointFol,
+				}
+			}
+		}
+
+		var bankDetails *BankAccountDetailsXML
+		if op.BankDetails != nil && (op.BankDetails.BankName != nil || op.BankDetails.AccountNumber != nil) {
+			bd := op.BankDetails
+			bankDetails = &BankAccountDetailsXML{
+				BankName:             bd.BankName,
+				SortCode:             bd.BranchSortCode,
+				AccountNumber:        bd.AccountNumber,
+				AccountName:          bd.NameOfAccount,
+				BuildingSocReference: bd.BuildingSocietyReference,
+			}
+		}
+
+		var paymentToPerson *PaymentToPersonXML
+		if op.NominatedPersonName != nil || op.NominatedPersonAddress != nil {
+			paymentToPerson = &PaymentToPersonXML{
+				Status:           op.NominatedPersonStatus,
+				Recipient:        op.NominatedPersonName,
+				NomineeReference: op.NominatedPersonReference,
+			}
+			if op.NominatedPersonAddress != nil && *op.NominatedPersonAddress != "" {
+				addrLines := strings.Split(*op.NominatedPersonAddress, "\n")
+				lines := make([]string, 0, len(addrLines))
+				for _, line := range addrLines {
+					trimmed := strings.TrimSpace(line)
+					if trimmed != "" {
+						lines = append(lines, trimmed)
+					}
+				}
+				if len(lines) > 0 {
+					paymentToPerson.Address = &AddressXML{
+						Line: lines,
+					}
+				}
+			}
+		}
+
+		var rdCond *string
+		if data.ExtraFields != nil {
+			rdCond = yesOrNil(data.ExtraFields.RDPayableCreditConditionApplicable)
+		}
+
+		ownLimit := wholeOrNil(op.SmallRepayments)
+
+		if ownLimit != nil || repaymentsPeriod != nil || surrender != nil || bankDetails != nil || rdCond != nil || paymentToPerson != nil {
+			ret.Overpayments = &OverpaymentsRepaymentsXML{
+				OwnRepaymentsLowerLimit: ownLimit,
+				RepaymentsForThePeriodCoveredByThisReturn: repaymentsPeriod,
+				Surrender: surrender,
+				BankAccountDetails: bankDetails,
+				RAndDCreditWithCondition: rdCond,
+				PaymentToPerson: paymentToPerson,
+			}
+		}
+	}
+
+	return ret, nil
+}
+
+func makeChargeAndAllowance(bal, cap *float64) *ChargeAndAllowanceXML {
+	if bal == nil && cap == nil {
+		return nil
+	}
+	if (bal == nil || *bal == 0) && (cap == nil || *cap == 0) {
+		return nil
+	}
+	return &ChargeAndAllowanceXML{
+		BalancingCharges: wholeOrNil(bal),
+		CapitalAllowances: wholeOrNil(cap),
+	}
+}
+
+func makeArisingAndMax(arising, max *float64) *ArisingAndMaximumXML {
+	if arising == nil && max == nil {
+		return nil
+	}
+	if (arising == nil || *arising == 0) && (max == nil || *max == 0) {
+		return nil
+	}
+	return &ArisingAndMaximumXML{
+		Arising:          wholeOrNil(arising),
+		SurrenderMaximum: wholeOrNil(max),
+	}
+}
+
+func ptrBoolGovTalk(b bool) *bool {
+	return &b
+}
+
 func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Data, computation string, accounts string) GovTalkMessage {
 	msg := GovTalkMessage{
 		Xmlns:           "http://www.govtalk.gov.uk/CM/envelope",
@@ -425,124 +1411,45 @@ func buildBaseGovTalkMessage(payload models.CT600Request, ctData *models.CT600Da
 	msg.Body.IRenvelope.IRheader.Manifest.Contains.Reference.TopElementName = "CompanyTaxReturn"
 	msg.Body.IRenvelope.IRheader.Sender = "Company"
 
-	// CompanyTaxReturn
-	msg.Body.IRenvelope.TaxReturn.ReturnType = "new"
-
-	// CompanyInformation
-	if ctData != nil && ctData.CompanyInfo != nil {
-		if ctData.CompanyInfo.CompanyName != nil {
-			msg.Body.IRenvelope.TaxReturn.CompanyInformation.CompanyName = *ctData.CompanyInfo.CompanyName
-		}
-		if ctData.CompanyInfo.TypeOfCompany != nil {
-			msg.Body.IRenvelope.TaxReturn.CompanyInformation.CompanyType = *ctData.CompanyInfo.TypeOfCompany
-		}
-	}
-	msg.Body.IRenvelope.TaxReturn.CompanyInformation.RegistrationNumber = payload.CompanyNumber
-	msg.Body.IRenvelope.TaxReturn.CompanyInformation.Reference = payload.UTR
-
-	// PeriodCovered
-	if payload.Period.Start != "" {
-		msg.Body.IRenvelope.TaxReturn.CompanyInformation.PeriodCovered.From = payload.Period.Start
-	}
-	if payload.Period.End != "" {
-		msg.Body.IRenvelope.TaxReturn.CompanyInformation.PeriodCovered.To = payload.Period.End
+	// Build full schema-compliant CompanyTaxReturn
+	ctr, _ := BuildCompanyTaxReturnXML(payload, ctData)
+	if ctr == nil {
+		ctr = &CompanyTaxReturnXML{ReturnType: "new"}
 	}
 
-	// ReturnInfoSummary
+	// Accounts / Computations attachment info in ReturnInfoSummary
 	if computation != "" {
-		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Computations.ThisPeriodComputations = "yes"
+		ctr.ReturnInfo.Computations.ThisPeriodComputations = "yes"
+		ctr.ReturnInfo.Computations.NoComputationsReason = ""
 	} else {
-		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Computations.NoComputationsReason = "Not within charge to CT"
+		ctr.ReturnInfo.Computations.ThisPeriodComputations = ""
+		ctr.ReturnInfo.Computations.NoComputationsReason = "Not within charge to CT"
 	}
 
 	if accounts != "" {
-		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Accounts.ThisPeriodAccounts = "yes"
+		ctr.ReturnInfo.Accounts.ThisPeriodAccounts = "yes"
+		ctr.ReturnInfo.Accounts.NoAccountsReason = ""
 	} else {
-		msg.Body.IRenvelope.TaxReturn.ReturnInfoSummary.Accounts.NoAccountsReason = "Not within charge to CT"
-	}
-
-	// Financials & Calculations
-	turnover := extractTurnover(payload)
-	msg.Body.IRenvelope.TaxReturn.Turnover.Total = HMRCDecimal(turnover)
-
-	profits := models.TotalProfitsChargeable(payload.Financials, ctData)
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.Income.Trading.Profits = HMRCDecimal(profits)
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.Income.Trading.LossesBroughtForward = 0
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.Income.Trading.NetProfits = HMRCDecimal(profits)
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.ProfitsBeforeOtherDeductions = HMRCDecimal(profits)
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.ChargesAndReliefs.ProfitsBeforeDonationsAndGroupRelief = HMRCDecimal(profits)
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.ChargeableProfits = HMRCDecimal(profits)
-
-	figures := resolveTaxFigures(payload, ctData, profits)
-
-	if figures.fy1Year != "" {
-		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearOne = FinancialYear{
-			Year: figures.fy1Year,
-			Details: FinancialYearDetails{
-				Profit:  HMRCDecimal(figures.fy1Profit),
-				TaxRate: HMRCDecimal(figures.fy1Rate * 100),
-				Tax:     HMRCDecimal(figures.fy1Tax),
-			},
-		}
-	}
-	if figures.fy2Year != "" {
-		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.FinancialYearTwo = &FinancialYear{
-			Year: figures.fy2Year,
-			Details: FinancialYearDetails{
-				Profit:  HMRCDecimal(figures.fy2Profit),
-				TaxRate: HMRCDecimal(figures.fy2Rate * 100),
-				Tax:     HMRCDecimal(figures.fy2Tax),
-			},
-		}
-	}
-
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTax = HMRCDecimal(figures.corporationTax)
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.NetCorporationTaxChargeable = HMRCDecimal(figures.taxChargeable)
-	if figures.marginalRateRelief > 0 && payload.CT600 != nil && payload.CT600.ExtraFields != nil {
-		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.CorporationTaxChargeable.AssociatedCompanies = &AssociatedCompanies{
-			StartingOrSmallCompaniesRate: "yes",
-			ThisPeriod:                   payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInThisPeriod,
-			AssociatedCompaniesFinancialYears: &AssociatedCompaniesFinancialYears{
-				FirstYear:  payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheFirstFinancialYear,
-				SecondYear: payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheSecondFinancialYear,
-			},
-		}
-
-		msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.MarginalReliefForRingFenceTrades = HMRCDecimal(figures.marginalRateRelief)
-	}
-	msg.Body.IRenvelope.TaxReturn.CompanyTaxCalculation.TaxReliefsAndDeductions.TotalReliefsAndDeductions = HMRCDecimal(figures.totalReliefsAndDeductions)
-
-	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.NetCorporationTaxLiability = HMRCDecimal(figures.netLiability)
-	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxChargeable = HMRCDecimal(figures.taxChargeable)
-	msg.Body.IRenvelope.TaxReturn.CalculationOfTaxOutstandingOrOverpaid.TaxPayable = HMRCDecimal(figures.selfAssessment)
-
-	// Declaration
-	msg.Body.IRenvelope.TaxReturn.Declaration.AcceptDeclaration = "yes"
-	if payload.Declarant != nil && payload.Declarant.Name != "" {
-		msg.Body.IRenvelope.TaxReturn.Declaration.Name = payload.Declarant.Name
-	}
-	if msg.Body.IRenvelope.TaxReturn.Declaration.Name == "" {
-		msg.Body.IRenvelope.TaxReturn.Declaration.Name = "Company Director"
-	}
-	if msg.Body.IRenvelope.TaxReturn.Declaration.Status == "" {
-		msg.Body.IRenvelope.TaxReturn.Declaration.Status = "Director"
+		ctr.ReturnInfo.Accounts.ThisPeriodAccounts = ""
+		ctr.ReturnInfo.Accounts.NoAccountsReason = "Not within charge to CT"
 	}
 
 	// Attached files (iXBRL)
 	if computation != "" || accounts != "" {
-		msg.Body.IRenvelope.TaxReturn.AttachedFiles = &AttachedFiles{}
+		ctr.AttachedFiles = &AttachedFiles{}
 
 		if accounts != "" {
-			msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts = &XBRLInstance{}
-			msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Accounts.Instance.InlineXBRLDocument.Content = accounts
+			ctr.AttachedFiles.XBRLSubmission.Accounts = &XBRLInstance{}
+			ctr.AttachedFiles.XBRLSubmission.Accounts.Instance.InlineXBRLDocument.Content = accounts
 		}
 
 		if computation != "" {
-			msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Computation = &XBRLInstance{}
-			msg.Body.IRenvelope.TaxReturn.AttachedFiles.XBRLSubmission.Computation.Instance.InlineXBRLDocument.Content = computation
+			ctr.AttachedFiles.XBRLSubmission.Computation = &XBRLInstance{}
+			ctr.AttachedFiles.XBRLSubmission.Computation.Instance.InlineXBRLDocument.Content = computation
 		}
 	}
 
+	msg.Body.IRenvelope.TaxReturn = *ctr
 	return msg
 }
 
