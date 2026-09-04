@@ -1,7 +1,3 @@
-2026/09/03 18:37:57 MOCK_MODE enabled — WorkOS, database, and HMRC are mocked; dummy data is seeded per organization
+2026/09/04 07:18:38 MOCK_MODE enabled — WorkOS, database, and HMRC are mocked; dummy data is seeded per organization
 Server listening on port 8080
-2026/09/03 18:38:03 prefill: request company_number="12345678"
-2026/09/03 18:38:03 prefill: company 12345678: COMPANIES_HOUSE_API_KEY configured=false
-2026/09/03 18:38:03 ch: GET company profile url=https://api.company-information.service.gov.uk/company/12345678 key_set=false
-2026/09/03 18:38:04 ch: GET company profile url=https://api.company-information.service.gov.uk/company/12345678 status=400
-2026/09/03 18:38:04 prefill: company 12345678: failed: companies house API returned status: 400
+2026/09/04 07:18:55 auth callback: OAuth state validation failed

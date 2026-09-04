@@ -388,6 +388,13 @@ export interface SubmitResult {
   filing_id: string
 }
 
+export interface FilingViewResult {
+  filing_id: string
+  filing_type: string
+  /** Base64-encoded iXBRL XHTML document. */
+  ixbrl: string
+}
+
 export interface GovTalkErrorItem {
   raised_by?: string
   number?: string

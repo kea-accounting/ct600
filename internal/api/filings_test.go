@@ -804,6 +804,70 @@ func Test_GetFilingStatus_SubmittedCarriesSnapshot(t *testing.T) {
 	assert.NotContains(t, rec.Body.String(), "draft_data")
 }
 
+func Test_HandleViewFiling(t *testing.T) {
+	mock, err := pgxmock.NewPool()
+	require.NoError(t, err)
+	defer mock.Close()
+
+	previousPool := repository.Pool
+	repository.Pool = mock
+	defer func() { repository.Pool = previousPool }()
+
+	created := time.Now()
+	payload := []byte(`{
+		"company_number": "12345678",
+		"utr": "1234567890",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},` + requiredFieldsJSON + `}`)
+
+	hmrcStatus := "accepted"
+	corrID := "corr-view-1"
+	rows := pgxmock.NewRows([]string{
+		"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
+		"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
+		"payload", "hmrc_response", "created_at", "updated_at",
+	}).AddRow("fil_view1", "ct600", "org_1", "", "12345678", "Acme Ltd",
+		"1234567890", nil, "sandbox", "ACCEPTED", &hmrcStatus, &corrID,
+		payload, nil, created, created)
+
+	mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
+		WithArgs("fil_view1").
+		WillReturnRows(rows)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/filings/fil_view1/view", nil)
+	req.SetPathValue("filing_id", "fil_view1")
+	req = req.WithContext(context.WithValue(req.Context(), IdentityContextKey, &Identity{Kind: "api_key", OrgID: "org_1"}))
+	rec := httptest.NewRecorder()
+
+	apiHandler := &API{
+		Renderer: service.NewRenderer("../../templates"),
+		Store:    repository.NewFilingStore(),
+	}
+	apiHandler.HandleViewFiling(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	var resp struct {
+		Success bool `json:"success"`
+		Data    struct {
+			FilingID   string `json:"filing_id"`
+			FilingType string `json:"filing_type"`
+			Ixbrl      string `json:"ixbrl"`
+		} `json:"data"`
+	}
+	err = json.Unmarshal(rec.Body.Bytes(), &resp)
+	require.NoError(t, err)
+	assert.True(t, resp.Success)
+	assert.Equal(t, "fil_view1", resp.Data.FilingID)
+	assert.Equal(t, "ct600", resp.Data.FilingType)
+	assert.NotEmpty(t, resp.Data.Ixbrl)
+
+	decoded, err := base64.StdEncoding.DecodeString(resp.Data.Ixbrl)
+	require.NoError(t, err)
+	assert.Contains(t, string(decoded), "Acme Ltd")
+}
+
 func Test_CreateCT600_DryRun_RendersCompanyAddress(t *testing.T) {
 	memCompanies := repository.NewMemoryCompanyStore()
 	memCompanies.SeedMockData("org_test")
