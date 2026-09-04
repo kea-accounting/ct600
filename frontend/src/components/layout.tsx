@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, Link, useRouterState } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BookOpenIcon,
   Building2Icon,
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { KeaLogo } from "@/components/logo";
+import { IdleSessionDialog } from "@/components/idle-dialog";
 
 import { logout } from "@/lib/api";
 import { startIdleSessionMonitor } from "@/lib/idle-session";
@@ -63,10 +64,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { data } = useQuery(authMeOptions);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  // Extends the session while the user is active and forces a full sign-out
-  // after 10 minutes of inactivity. Runs for as long as the authenticated
-  // shell is mounted.
-  useEffect(() => startIdleSessionMonitor(), []);
+  const [idleState, setIdleState] = useState<{
+    open: boolean;
+    secondsRemaining: number;
+  }>({
+    open: false,
+    secondsRemaining: 0,
+  });
+
+  const extendSessionRef = useRef<(() => void) | null>(null);
+
+  // Extends the session while the user is active and triggers warning/logout
+  // after inactivity thresholds.
+  useEffect(() => {
+    const monitor = startIdleSessionMonitor({
+      onWarningStateChange: setIdleState,
+    });
+    extendSessionRef.current = monitor.extendSession;
+    return () => {
+      monitor.cleanup();
+    };
+  }, []);
+
   const displayName = data
     ? `${data.user.first_name} ${data.user.last_name}`.trim() || data.user.email
     : "";
@@ -146,6 +165,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         {children}
       </main>
+
+      <IdleSessionDialog
+        open={idleState.open}
+        secondsRemaining={idleState.secondsRemaining}
+        onExtendSession={() => extendSessionRef.current?.()}
+      />
     </div>
   );
 }
