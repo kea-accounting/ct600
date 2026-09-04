@@ -195,10 +195,6 @@ func TestSandboxSubmission(t *testing.T) {
 		t.Fatalf("BuildSandboxGovTalkMessage: %v", err)
 	}
 
-	if werr := os.WriteFile("/tmp/ct600_debug_payload.xml", xmlPayload, 0644); werr != nil {
-		t.Logf("failed to write debug payload: %v", werr)
-	}
-
 	client := hmrc.NewClient(sandboxURL)
 
 	t.Logf("\n========== INITIAL SUBMISSION REQUEST ==========\n%s\n================================================", string(xmlPayload))

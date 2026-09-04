@@ -5,7 +5,6 @@ import (
 	"crypto/sha1"
 	"encoding/base64"
 	"fmt"
-	"os"
 
 	"github.com/lestrrat-go/helium"
 	"github.com/lestrrat-go/helium/c14n"
@@ -29,9 +28,6 @@ func ProcessXMLForIRmark(xmlBytes []byte) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("error generating C14N: %w", err)
 	}
-
-	// Debug dump to compare against Python
-	os.WriteFile("/tmp/ct600_debug_payload_pre.xml", canonicalXML, 0644)
 
 	// Hash the canonicalized output
 	hasher := sha1.New()
