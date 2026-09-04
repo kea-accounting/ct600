@@ -14,7 +14,7 @@ import {
 import { useState, useRef } from 'react'
 import { toast } from 'sonner'
 
-import { deleteFiling, getFilingView } from '@/lib/api'
+import { deleteFiling, getFilingView, saveFilingDraft } from '@/lib/api'
 import { filingOptions } from '@/lib/queries'
 import { NON_TERMINAL_STATUSES, EnvironmentBadge, StatusBadge } from '@/components/status-badges'
 import { SandboxBanner } from '@/components/sandbox-banner'
@@ -135,6 +135,26 @@ export function FilingDetailPage() {
     },
   })
 
+  const createDraftFromFailed = useMutation({
+    mutationFn: async () => {
+      if (!data?.submitted_data) {
+        throw new Error('No submitted data available to copy')
+      }
+      const draftData = {
+        ...data.submitted_data,
+        environment: data.environment,
+      }
+      return saveFilingDraft(draftData)
+    },
+    onSuccess: (res) => {
+      toast.success('New draft created with prefilled data')
+      void navigate({ to: '/filings/new', search: { draft: res.filing_id } })
+    },
+    onError: (error: Error) => {
+      toast.error('Could not create prefilled draft', { description: error.message })
+    },
+  })
+
   // Draft-only actions: resume the wizard or discard the saved progress.
   const deleteDraft = useMutation({
     mutationFn: () => deleteFiling(filingId),
@@ -223,11 +243,27 @@ export function FilingDetailPage() {
               <>
                 {allErrors.length > 0 && (
                   <Card className="border-red-200 bg-red-50/20">
-                    <CardHeader className="flex flex-row items-center gap-2 space-y-0 text-red-900 pb-3">
-                      <AlertTriangleIcon className="size-5 text-red-600" />
-                      <CardTitle className="text-base font-semibold">
-                        Submission Errors ({allErrors.length})
-                      </CardTitle>
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 text-red-900 pb-3">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangleIcon className="size-5 text-red-600" />
+                        <CardTitle className="text-base font-semibold">
+                          Submission Errors ({allErrors.length})
+                        </CardTitle>
+                      </div>
+                      {data.status === 'REJECTED' && (
+                        <Button
+                          size="sm"
+                          onClick={() => createDraftFromFailed.mutate()}
+                          disabled={createDraftFromFailed.isPending}
+                        >
+                          {createDraftFromFailed.isPending ? (
+                            <LoaderCircleIcon className="animate-spin" />
+                          ) : (
+                            <PenLineIcon />
+                          )}
+                          Correct and Resubmit
+                        </Button>
+                      )}
                     </CardHeader>
                     <CardContent className="p-0">
                       <Table>
