@@ -299,9 +299,6 @@ func sentinelAccountsView() models.AccountsView {
 			OverpaymentsAndRepayments: &models.OverpaymentsAndRepayments{
 				NominatedPersonStatus: ptrString("Director"),
 			},
-			Declaration: &models.Declaration{
-				Name: ptrString("Alice Test"),
-			},
 		},
 		Dates: models.AccountsDateFields{
 			PeriodStart:    "2024-01-01",

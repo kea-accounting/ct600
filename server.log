@@ -1,3 +1,2 @@
-2026/09/04 07:18:38 MOCK_MODE enabled — WorkOS, database, and HMRC are mocked; dummy data is seeded per organization
+2026/09/04 17:50:07 MOCK_MODE enabled — WorkOS, database, and HMRC are mocked; dummy data is seeded per organization
 Server listening on port 8080
-2026/09/04 07:18:55 auth callback: OAuth state validation failed

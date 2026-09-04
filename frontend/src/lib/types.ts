@@ -114,9 +114,9 @@ export interface Credentials {
 }
 
 export interface Declarant {
-  /** Box 970 — optional; HMRC falls back to "Company Director" when blank. */
   name?: string
   status: string
+  date?: string
 }
 
 export interface ProfitAndLoss {
@@ -334,13 +334,6 @@ export interface OverpaymentsAndRepayments {
   nominated_person_reference?: string
 }
 
-export interface Declaration {
-  company_name?: string
-  /** Box 975 — name of the person making the declaration. */
-  name?: string
-  date?: string
-}
-
 export interface CT600Data {
   company_info?: CompanyInfo
   about_this_return?: AboutThisReturn
@@ -357,7 +350,6 @@ export interface CT600Data {
     /** Box 329 — small profits rate or marginal relief. */
     charging_at_small_profit_rate_or_marginal_relief?: boolean
   }
-  declaration?: Declaration
 }
 
 /** A validation finding from POST /filings/ct600 (code validation_error or dry-run warnings). */

@@ -24,14 +24,13 @@ import (
 // requiredFieldsJSON satisfies every hard-validation requirement except
 // company_number/utr/period, which fixtures supply individually.
 const requiredFieldsJSON = `
-	"declarant": {"name": "Jane Doe", "status": "Director"},
+	"declarant": {"name": "Jane Doe", "status": "Director", "date": "2025-03-31"},
 	"financials": {
 		"profit_and_loss": {"turnover": 50000},
 		"balance_sheet": {"fixed_assets": 1000, "current_assets": 4000,
 			"creditors_within_one_year": 1000, "share_capital": 1000,
 			"profit_and_loss_account": 3000}
-	},
-	"ct600": {"declaration": {"name": "Jane Doe", "date": "2025-03-31"}}`
+	}`
 
 var validCT600Payload = []byte(`{
 	"company_number": "12345678",
@@ -744,9 +743,8 @@ func Test_CreateCT600_Submitted_StoresRedactedSnapshot(t *testing.T) {
 		"company_number": json.RawMessage(`"12345678"`),
 		"utr":            json.RawMessage(`"1234567890"`),
 		"period":         json.RawMessage(`{"start":"2024-04-01","end":"2025-03-31"}`),
-		"declarant":      json.RawMessage(`{"name":"Jane Doe","status":"Director"}`),
+		"declarant":      json.RawMessage(`{"name":"Jane Doe","status":"Director","date":"2025-03-31"}`),
 		"financials":     json.RawMessage(`{"profit_and_loss":{"turnover":50000},"balance_sheet":{"fixed_assets":1000,"current_assets":4000,"creditors_within_one_year":1000,"share_capital":1000,"profit_and_loss_account":3000}}`),
-		"ct600":          json.RawMessage(`{"declaration":{"name":"Jane Doe","date":"2025-03-31"}}`),
 		"credentials":    json.RawMessage(`{}`),
 	})
 	require.NoError(t, err)
@@ -885,7 +883,7 @@ func Test_CreateCT600_DryRun_RendersCompanyAddress(t *testing.T) {
 			"government_gateway_id": "123",
 			"government_gateway_password": "456"
 		},
-		"declarant": {"name": "Jane Doe", "status": "Director"},
+		"declarant": {"name": "Jane Doe", "status": "Director", "date": "2025-03-31"},
 		"financials": {
 			"profit_and_loss": {"turnover": 50000},
 			"balance_sheet": {
@@ -895,9 +893,6 @@ func Test_CreateCT600_DryRun_RendersCompanyAddress(t *testing.T) {
 				"share_capital": 1000,
 				"profit_and_loss_account": 3000
 			}
-		},
-		"ct600": {
-			"declaration": {"name": "Jane Doe", "date": "2025-03-31"}
 		}
 	}`
 

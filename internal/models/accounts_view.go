@@ -15,6 +15,7 @@ type AccountsView struct {
 	IsPartnerInFirm                bool               `json:"is_partner_in_firm"`
 	DirectorName                   string             `json:"director_name"`
 	DirectorStatus                 string             `json:"director_status"`
+	DeclarationDate                string             `json:"declaration_date"`
 	ApprovalDate                   string             `json:"approval_date"`
 	Dates                          AccountsDateFields `json:"dates"`
 	PL                             PLView             `json:"pl"`

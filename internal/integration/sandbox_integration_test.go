@@ -113,9 +113,6 @@ func TestSandboxSubmission(t *testing.T) {
 			CompanyName:   &companyName,
 			TypeOfCompany: ptrString("0"),
 		},
-		Declaration: &models.Declaration{
-			Name: ptrString("Test"),
-		},
 		AboutThisReturn: &models.AboutThisReturn{
 			AttachedAccountsAndComputationsForThisPeriod: ptrBool(true),
 		},
@@ -137,7 +134,9 @@ func TestSandboxSubmission(t *testing.T) {
 		IncludePL:           true,
 		ProductID:           productID,
 		Declarant: &models.Declarant{
-			Name: "Test",
+			Name:   "Test",
+			Status: "Director",
+			Date:   "2026-03-31",
 		},
 	}
 
@@ -173,6 +172,11 @@ func TestSandboxSubmission(t *testing.T) {
 		Credentials: models.Credentials{
 			GovernmentGatewayID:       gatewayUserID,
 			GovernmentGatewayPassword: gatewayPassword,
+		},
+		Declarant: &models.Declarant{
+			Name:   "Test",
+			Status: "Director",
+			Date:   "2026-03-31",
 		},
 		Financials: financials,
 		CT600:      ct600Data,

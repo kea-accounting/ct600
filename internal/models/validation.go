@@ -72,18 +72,16 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 		})
 	}
 
+	if req.Declarant == nil || req.Declarant.Name == "" {
+		addErr(errIssue("declarant.name", "975", "Declaration name is required"))
+	}
 	if req.Declarant == nil || req.Declarant.Status == "" {
 		addErr(errIssue("declarant.status", "950", "Declarant status (e.g. Director) is required"))
 	}
-
-	decl := req.CT600.DeclarationOrNil()
-	if decl == nil || decl.Name == nil || *decl.Name == "" {
-		addErr(errIssue("ct600.declaration.name", "975", "Declaration name is required"))
-	}
-	if decl == nil || decl.Date == nil || *decl.Date == "" {
-		addErr(errIssue("ct600.declaration.date", "980", "Declaration date is required"))
-	} else if _, derr := time.Parse("2006-01-02", *decl.Date); derr != nil {
-		addErr(errIssue("ct600.declaration.date", "980", "Declaration date %q is not a valid date (YYYY-MM-DD)", *decl.Date))
+	if req.Declarant == nil || req.Declarant.Date == "" {
+		addErr(errIssue("declarant.date", "980", "Declaration date is required"))
+	} else if _, derr := time.Parse("2006-01-02", req.Declarant.Date); derr != nil {
+		addErr(errIssue("declarant.date", "980", "Declaration date %q is not a valid date (YYYY-MM-DD)", req.Declarant.Date))
 	}
 
 	// Nominated person details live in the repayments and bank details
@@ -459,13 +457,6 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 	return res
 }
 
-// DeclarationOrNil returns the declaration section, or nil when absent.
-func (d *CT600Data) DeclarationOrNil() *Declaration {
-	if d == nil {
-		return nil
-	}
-	return d.Declaration
-}
 
 // ChargeableGainsOrNil returns the chargeable-gains section, or nil when absent.
 func (d *CT600Data) ChargeableGainsOrNil() *ChargeableGains {

@@ -724,20 +724,13 @@ export function NewFilingPage() {
       );
       if (ticked === true) nextCtFlags[`supplementary.${page.key}`] = true;
     }
-    const savedDeclarationName = readPath(ct, "declaration.name");
-    if (typeof savedDeclarationName === "string" && savedDeclarationName.trim() !== "") {
-      nextCtValues["declaration.name"] = savedDeclarationName.trim();
-    }
     form.setFieldValue("ctValues", nextCtValues);
     form.setFieldValue("ctFlags", nextCtFlags);
 
     const declarant = d.declarant;
     if (declarant?.name) form.setFieldValue("declarantName", declarant.name);
     if (declarant?.status) form.setFieldValue("declarantStatus", declarant.status);
-    const declarationDateVal = readPath(ct, "declaration.date");
-    if (typeof declarationDateVal === "string" && declarationDateVal.trim() !== "") {
-      form.setFieldValue("declarationDate", declarationDateVal);
-    }
+    if (declarant?.date) form.setFieldValue("declarationDate", declarant.date);
     if (d.environment === "sandbox" || d.environment === "live")
       form.setFieldValue("environment", d.environment);
 
@@ -811,16 +804,15 @@ export function NewFilingPage() {
         government_gateway_id: formValues.gatewayId,
         government_gateway_password: formValues.gatewayPassword,
       },
-      ...(formValues.declarantStatus
-        ? {
-            declarant: {
-              ...(formValues.declarantName.trim()
-                ? { name: formValues.declarantName.trim() }
-                : {}),
-              status: formValues.declarantStatus,
-            },
-          }
-        : {}),
+      declarant: {
+        ...(formValues.declarantName.trim()
+          ? { name: formValues.declarantName.trim() }
+          : {}),
+        status: formValues.declarantStatus,
+        ...(formValues.declarationDate.trim()
+          ? { date: formValues.declarationDate.trim() }
+          : {}),
+      },
       ...(selectedCompany.address
         ? { address: selectedCompany.address }
         : prefill.data?.address
@@ -836,7 +828,6 @@ export function NewFilingPage() {
         formValues.ctValues,
         formValues.ctFlags,
         selectedCompany.company_name,
-        formValues.declarationDate,
       ),
       environment: formValues.environment,
       ...(formValues.environment === "live"
@@ -1072,7 +1063,7 @@ export function NewFilingPage() {
   const declarationStepValid =
     formValues.declarantStatus !== "" &&
     formValues.declarationDate.trim() !== "" &&
-    (formValues.ctValues["declaration.name"] ?? "").trim() !== "";
+    formValues.declarantName.trim() !== "";
 
   const otherIncomeSum = Object.values(formValues.ibValues).reduce<number>(
     (acc, v) => acc + (Number.parseFloat(v) || 0),
@@ -1110,7 +1101,7 @@ export function NewFilingPage() {
     2: [],
     3: [
       ...(formValues.declarantStatus === "" ? ["choose the declarant status"] : []),
-      ...((formValues.ctValues["declaration.name"] ?? "").trim() === ""
+      ...(formValues.declarantName.trim() === ""
         ? ["enter the declaration name"]
         : []),
     ],
@@ -1604,12 +1595,9 @@ export function NewFilingPage() {
             <Input
               id="declaration-name"
               className={cn(declarantNameError && "border-destructive focus-visible:ring-destructive")}
-              value={formValues.ctValues["declaration.name"] ?? ""}
+              value={formValues.declarantName}
               onChange={(e) =>
-                form.setFieldValue("ctValues", (prev) => ({
-                  ...prev,
-                  "declaration.name": e.target.value,
-                }))
+                form.setFieldValue("declarantName", e.target.value)
               }
             />
             {declarantNameError && <p className="text-destructive text-xs font-medium">{declarantNameError}</p>}
@@ -1725,9 +1713,7 @@ export function NewFilingPage() {
               <dd>{formValues.plValues["turnover"] ? `£${formValues.plValues["turnover"]}` : "—"}</dd>
               <dt className="text-muted-foreground">Declared by</dt>
               <dd>
-                {(formValues.ctValues["declaration.name"] ?? "").trim() ||
-                  formValues.declarantName ||
-                  "—"}
+                {formValues.declarantName.trim() || "—"}
                 {formValues.declarantStatus ? `, ${formValues.declarantStatus}` : ""}
               </dd>
             </dl>
