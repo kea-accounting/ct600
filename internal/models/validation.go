@@ -186,12 +186,22 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 	}
 
 	// Schematron CT-2014-v1-994 validations
-	now := time.Now()
-	if startErr == nil && start.After(now) {
-		addErr(errIssue("period.start", "3", "Accounting period start date cannot be in the future"))
+	nowUTC := time.Now().UTC()
+	today := time.Date(nowUTC.Year(), nowUTC.Month(), nowUTC.Day(), 0, 0, 0, 0, time.UTC)
+
+	// Rule a_N012.2: Box 30 cannot be later than yesterday (must be < today)
+	if startErr == nil && !start.Before(today) {
+		addErr(errIssue("period.start", "3", "Accounting period start date cannot be later than yesterday"))
 	}
-	if endErr == nil && end.After(now) && (req.CT600 == nil || req.CT600.CompanyInfo == nil || req.CT600.CompanyInfo.TypeOfCompany == nil || *req.CT600.CompanyInfo.TypeOfCompany != "3") {
-		addErr(errIssue("period.end", "4", "Accounting period end date cannot be in the future"))
+	// Rule a_N013.1: Box 35 should be on or after Box 30
+	// Rule a_N013.2: Box 35 cannot be later than today unless Box 4 = 3
+	if endErr == nil {
+		if startErr == nil && end.Before(start) {
+			addErr(errIssue("period.end", "4", "Accounting period end must be on or after the period start"))
+		}
+		if end.After(today) && (req.CT600 == nil || req.CT600.CompanyInfo == nil || req.CT600.CompanyInfo.TypeOfCompany == nil || *req.CT600.CompanyInfo.TypeOfCompany != "3") {
+			addErr(errIssue("period.end", "4", "Accounting period end date cannot be later than today"))
+		}
 	}
 
 	if ct := req.CT600; ct != nil {
@@ -407,6 +417,10 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 				assessed := derefFloat(rd.CJRSOverpaymentAlreadyAssessed)
 				if rec < (due + assessed) {
 					addErr(errIssue("ct600.reliefs_and_deductions.cjrs_and_job_support_scheme_received", "471", "Coronavirus scheme support received (£%.2f) must be at least support due plus overpayments already assessed (£%.2f)", rec, due+assessed))
+				}
+				// Rule a_F088.1: Box 526 must be present if Box 471 is present
+				if ct.TaxReconciliation == nil || ct.TaxReconciliation.CoronavirusSupportSchemesOverpaymentNowDue == nil {
+					addErr(errIssue("ct600.tax_reconciliation.coronavirus_support_schemes_overpayment_now_due", "526", "Coronavirus support schemes overpayment now due (box 526) must be present if CJRS support received (box 471) is present"))
 				}
 			}
 		}

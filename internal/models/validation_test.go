@@ -251,8 +251,20 @@ func TestValidateCT600_SchematronRules(t *testing.T) {
 			CJRSAndJobSupportSchemeReceived:    f64(100),
 			CJRSAndJobSupportSchemeEntitlement: f64(500),
 		}
+		req.CT600.TaxReconciliation = &TaxReconciliation{
+			CoronavirusSupportSchemesOverpaymentNowDue: f64(0),
+		}
 		res := ValidateCT600(req, false)
 		assert.True(t, anyIssueWithBox(res.Errors, "471"))
+	})
+
+	t.Run("CJRSRequiresBox526", func(t *testing.T) {
+		req := validRequest()
+		req.CT600.ReliefsAndDeductions = &ReliefsAndDeductions{
+			CJRSAndJobSupportSchemeReceived: f64(100),
+		}
+		res := ValidateCT600(req, false)
+		assert.True(t, anyIssueWithBox(res.Errors, "526"))
 	})
 
 	t.Run("LoansToParticipatorsRequiresPageA", func(t *testing.T) {

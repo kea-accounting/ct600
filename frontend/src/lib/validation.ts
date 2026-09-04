@@ -42,6 +42,7 @@ const boxMap: Record<string, string> = {
   "ct600.tax_reconciliation.tax_payable_on_loans_to_participators": "480",
   "ct600.tax_reconciliation.cfc_tax_payable": "490",
   "ct600.tax_reconciliation.supplementary_charge_payable": "505",
+  "ct600.tax_reconciliation.coronavirus_support_schemes_overpayment_now_due": "526",
   "declarant.status": "950",
   "ct600.declaration.name": "975",
   "ct600.declaration.date": "980",
@@ -59,11 +60,11 @@ export const webCT600RequestSchema = z
       start: z
         .string()
         .min(1, "Accounting period start date is required")
-        .refine((val) => val <= todayIso(), { message: "Accounting period start date cannot be in the future" }),
+        .refine((val) => val < todayIso(), { message: "Accounting period start date cannot be later than yesterday" }),
       end: z
         .string()
         .min(1, "Accounting period end date is required")
-        .refine((val) => val <= todayIso(), { message: "Accounting period end date cannot be in the future" }),
+        .refine((val) => val <= todayIso(), { message: "Accounting period end date cannot be later than today" }),
     }),
     declarant: z
       .object({
@@ -178,6 +179,7 @@ export const webCT600RequestSchema = z
             completed_box_a70: z.boolean().optional(),
             cfc_tax_payable: z.number().gte(0).optional(),
             supplementary_charge_payable: z.number().gte(0).optional(),
+            coronavirus_support_schemes_overpayment_now_due: z.number().gte(0).optional(),
           })
           .optional(),
         declaration: z
@@ -206,12 +208,12 @@ export const webCT600RequestSchema = z
       .optional(),
   })
   .superRefine((data, ctx) => {
-    // Period start/end ordering check
-    if (data.period?.start && data.period?.end && data.period.end <= data.period.start) {
+    // Period start/end ordering check (Rule a_N013.1: Box 35 should be on or after Box 30)
+    if (data.period?.start && data.period?.end && data.period.end < data.period.start) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["period", "end"],
-        message: "Accounting period end must be after the period start",
+        message: "Accounting period end must be on or after the period start",
       });
     }
 
@@ -303,7 +305,7 @@ export const webCT600RequestSchema = z
       });
     }
 
-    // CJRS
+    // CJRS (Rule a_F088.0 and a_F088.1)
     const rd = data.ct600?.reliefs_and_deductions;
     if (rd?.cjrs_and_job_support_scheme_received !== undefined) {
       const rec = rd.cjrs_and_job_support_scheme_received;
@@ -314,6 +316,13 @@ export const webCT600RequestSchema = z
           code: z.ZodIssueCode.custom,
           path: ["ct600", "reliefs_and_deductions", "cjrs_and_job_support_scheme_received"],
           message: `Coronavirus scheme support received (£${rec.toFixed(2)}) must be at least support due plus overpayments already assessed (£${(due + assessed).toFixed(2)})`,
+        });
+      }
+      if (data.ct600?.tax_reconciliation?.coronavirus_support_schemes_overpayment_now_due === undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["ct600", "tax_reconciliation", "coronavirus_support_schemes_overpayment_now_due"],
+          message: "Coronavirus support schemes overpayment now due (box 526) must be present if CJRS support received (box 471) is present",
         });
       }
     }

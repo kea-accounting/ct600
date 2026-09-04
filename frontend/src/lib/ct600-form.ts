@@ -144,6 +144,7 @@ export const ctSections: CtSection[] = [
       { path: 'tax_reconciliation.tax_already_paid', label: 'Corporation tax already paid for this period', type: 'number', box: '595', hint: 'Quarterly instalments or payments on account.' },
       { path: 'tax_reconciliation.income_tax_deducted_from_gross_income', label: 'Income tax deducted at source', type: 'number', box: '515' },
       { path: 'tax_reconciliation.income_tax_repayable_to_company', label: 'Income tax repayable to the company', type: 'number', box: '520' },
+      { path: 'tax_reconciliation.coronavirus_support_schemes_overpayment_now_due', label: 'Coronavirus support schemes overpayment now due', type: 'number', box: '526' },
     ],
   },
   {

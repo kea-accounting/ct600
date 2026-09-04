@@ -1060,7 +1060,7 @@ export function NewFilingPage() {
     displayUtr.trim().length === 10 &&
     periodStart !== "" &&
     periodEnd !== "" &&
-    periodEnd > periodStart;
+    periodEnd >= periodStart;
 
   const accountsStepValid =
     (plValues["turnover"] ?? "").trim() !== "" &&
@@ -1096,8 +1096,8 @@ export function NewFilingPage() {
       ...(companyId === "" ? ["choose a company"] : []),
       ...(displayUtr.trim().length !== 10 ? ["enter the 10-digit UTR"] : []),
       ...(periodStart === "" ? ["pick a period start"] : []),
-      ...(periodEnd === "" || periodEnd <= periodStart
-        ? ["pick a period end after the start"]
+      ...(periodEnd === "" || periodEnd < periodStart
+        ? ["pick a period end on or after the start"]
         : []),
     ],
     1: [
