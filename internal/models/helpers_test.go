@@ -111,6 +111,35 @@ func TestBuildAccountsView(t *testing.T) {
 
 		assert.Equal(t, "John Doe", view.DirectorName)
 		assert.Equal(t, "Director", view.DirectorStatus)
+		assert.True(t, view.IsDirectorSigning)
+	})
+
+	t.Run("handles declarant status case-insensitively for director signing", func(t *testing.T) {
+		statuses := []struct {
+			status            string
+			isDirectorSigning bool
+		}{
+			{"Director", true},
+			{"director", true},
+			{"DIRECTOR", true},
+			{"Company Secretary", false},
+			{"Officer", false},
+			{"Authorised Agent", false},
+			{"", false},
+		}
+
+		for _, tc := range statuses {
+			req := AccountsRequest{
+				Period: Period{End: "2023-12-31"},
+				Declarant: &Declarant{
+					Name:   "Jane Doe",
+					Status: tc.status,
+				},
+			}
+			view, err := BuildAccountsView(req)
+			require.NoError(t, err)
+			assert.Equal(t, tc.isDirectorSigning, view.IsDirectorSigning, "status: %q", tc.status)
+		}
 	})
 
 	t.Run("handles approval date fallback", func(t *testing.T) {

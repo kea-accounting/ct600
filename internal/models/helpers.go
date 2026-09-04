@@ -2,6 +2,7 @@ package models
 
 import (
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -146,6 +147,7 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 		directorName = req.Declarant.Name
 		directorStatus = req.Declarant.Status
 	}
+	isDirectorSigning := strings.EqualFold(directorStatus, "director")
 
 	// ----------------------------------------------------------------
 	// Approval date
@@ -274,8 +276,9 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 		IsDormant:           req.IsDormant,
 		IsPartnerInFirm:     req.IsPartnerInFirm,
 
-		DirectorName:   directorName,
-		DirectorStatus: directorStatus,
+		DirectorName:      directorName,
+		DirectorStatus:    directorStatus,
+		IsDirectorSigning: isDirectorSigning,
 
 		Dates: dates,
 

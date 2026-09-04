@@ -57,10 +57,10 @@
                         name="bus:EndDateForPeriodCoveredByReport"
                         >{{.Dates.PeriodEndShort}}</ix:nonNumeric
                     >
-                    <ix:nonNumeric
+                    {{if .IsDirectorSigning}}<ix:nonNumeric
                         contextRef="CY"
                         name="core:DirectorSigningFinancialStatements"
-                    />
+                    />{{end}}
                     <ix:nonNumeric
                         contextRef="CY_END"
                         format="ixt2:datedaymonthyear"

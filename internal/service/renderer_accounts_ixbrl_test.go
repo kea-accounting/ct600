@@ -292,8 +292,9 @@ func sentinelAccountsView() models.AccountsView {
 		IsDormant:           true,
 		IsPartnerInFirm:     true,
 
-		DirectorName:   "Alice Test",
-		DirectorStatus: "Director",
+		DirectorName:      "Alice Test",
+		DirectorStatus:    "Director",
+		IsDirectorSigning: true,
 
 		CT600: &models.CT600Data{
 			OverpaymentsAndRepayments: &models.OverpaymentsAndRepayments{
