@@ -23,7 +23,8 @@
         {{template "css" .}}
     </head>
 
-    <body class="content">
+    <body class="content{{if .IsDraft}} draft{{end}}">
+        <p>{{if .FiledAt}}Filed successfully on {{.FiledAt}}{{end}}</p>
         {{template "accounts" .}}
     </body>
 </html>

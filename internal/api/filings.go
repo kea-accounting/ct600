@@ -476,6 +476,9 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 			})
 			return
 		}
+		if payload.DryRun {
+			view.IsDraft = true
+		}
 		if view.CT600 == nil {
 			view.CT600 = &models.CT600Data{}
 		}
@@ -682,6 +685,11 @@ func (api *API) HandleViewFiling(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, apiErr("invalid_request", err.Error()))
 		return
+	}
+	if record.Status == string(service.StateDraft) {
+		view.IsDraft = true
+	} else {
+		view.FiledAt = record.CreatedAt.UTC().Format("02 January 2006")
 	}
 	if view.CT600 == nil {
 		view.CT600 = &models.CT600Data{}
