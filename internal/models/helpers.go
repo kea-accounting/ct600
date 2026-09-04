@@ -267,7 +267,6 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 		CompanyNumber: req.CompanyNumber,
 		UTR:           req.UTR,
 
-		FiledAt:      req.FiledAt,
 		ApprovalDate: approvalDate,
 
 		Address: req.Address,

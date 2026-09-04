@@ -222,7 +222,6 @@ type AccountsRequest struct {
 	Address             *Address    `json:"address,omitempty"`
 	PrincipalActivities string      `json:"principal_activities,omitempty"`
 	ApprovalDate        string      `json:"approval_date,omitempty"`
-	FiledAt             string      `json:"filed_at,omitempty"`
 	DryRun              bool        `json:"dry_run,omitempty"`
 	FirstYear           bool        `json:"first_year,omitempty"`
 	AccountsType        string      `json:"accounts_type,omitempty"`

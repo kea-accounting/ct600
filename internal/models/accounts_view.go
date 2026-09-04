@@ -8,7 +8,8 @@ type AccountsView struct {
 	CompanyName                    string             `json:"company_name"`
 	CompanyNumber                  string             `json:"company_number"`
 	UTR                            string             `json:"utr"`
-	FiledAt                        string             `json:"filed_at"`
+	FiledAt                        string             `json:"filed_at,omitempty"`
+	IsDraft                        bool               `json:"is_draft,omitempty"`
 	Address                        *Address           `json:"address,omitempty"`
 	PrincipalActivities            string             `json:"principal_activities"`
 	IsDormant                      bool               `json:"is_dormant"`
