@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useForm, useStore } from "@tanstack/react-form";
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -494,30 +495,31 @@ export function NewFilingPage() {
     return Number.isInteger(s) && s >= 0 && s < steps.length ? s : 0;
   });
 
-  // Step 0 — company
-  const [companyId, setCompanyId] = useState(preselected.companyId ?? "");
-  const [utr, setUtr] = useState("");
-  const [periodStart, setPeriodStart] = useState("");
-  const [periodEnd, setPeriodEnd] = useState("");
-
-  // Step 1 — accounts figures
-  const [plValues, setPlValues] = useState<Record<string, string>>({});
-  const [expenseValues, setExpenseValues] = useState<Record<string, string>>({});
-  const [ibValues, setIbValues] = useState<Record<string, string>>({});
-  const [bsValues, setBsValues] = useState<Record<string, string>>({});
-  const [priorBsValues, setPriorBsValues] = useState<Record<string, string>>({});
-  const [priorPlValues, setPriorPlValues] = useState<Record<string, string>>({});
-  const [averageEmployees, setAverageEmployees] = useState("");
-
-  // Step 2 — CT600 form data
-  const [ctValues, setCtValues] = useState<Record<string, string>>({});
-  const [ctFlags, setCtFlags] = useState<Record<string, boolean>>({});
-
-  // Step 3 — declaration
-  const [declarantName, setDeclarantName] = useState("");
-  const [declarantStatus, setDeclarantStatus] = useState("");
   const todayIso = new Date().toISOString().slice(0, 10);
-  const [declarationDate, setDeclarationDate] = useState(todayIso);
+
+  const form = useForm({
+    defaultValues: {
+      companyId: preselected.companyId ?? "",
+      utr: "",
+      periodStart: "",
+      periodEnd: "",
+      plValues: {} as Record<string, string>,
+      expenseValues: {} as Record<string, string>,
+      ibValues: {} as Record<string, string>,
+      bsValues: {} as Record<string, string>,
+      priorBsValues: {} as Record<string, string>,
+      priorPlValues: {} as Record<string, string>,
+      averageEmployees: "",
+      ctValues: {} as Record<string, string>,
+      ctFlags: {} as Record<string, boolean>,
+      declarantName: "",
+      declarantStatus: "",
+      declarationDate: todayIso,
+      environment: "sandbox" as Environment,
+      gatewayId: "",
+      gatewayPassword: "",
+    },
+  });
 
   // Server-side draft
   const [draftId, setDraftId] = useState<string | null>(draftIdFromUrl);
@@ -527,20 +529,19 @@ export function NewFilingPage() {
   const me = useQuery(authMeOptions);
   const sandboxEnabled =
     me.data?.feature_flags?.includes("sandbox-submissions") ?? false;
-  const [environment, setEnvironment] = useState<Environment>("sandbox");
   const [liveConfirmed, setLiveConfirmed] = useState(false);
   const [liveDialogOpen, setLiveDialogOpen] = useState(false);
   const [liveTyped, setLiveTyped] = useState("");
-  const [gatewayId, setGatewayId] = useState("");
-  const [gatewayPassword, setGatewayPassword] = useState("");
+
+  const formValues = useStore(form.store, (state) => state.values);
 
   useEffect(() => {
-    if (me.data && !sandboxEnabled && environment === "sandbox") {
-      setEnvironment("live");
+    if (me.data && !sandboxEnabled && formValues.environment === "sandbox") {
+      form.setFieldValue("environment", "live");
       setLiveConfirmed(false);
       setLiveTyped("");
     }
-  }, [me.data, sandboxEnabled, environment]);
+  }, [me.data, sandboxEnabled, formValues.environment, form]);
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
@@ -553,7 +554,7 @@ export function NewFilingPage() {
   );
   const pendingSignature = useRef<string | null>(null);
 
-  const selectedCompany = companies.data?.find((c) => c.id === companyId);
+  const selectedCompany = companies.data?.find((c) => c.id === formValues.companyId);
   const [prefillAppliedForCompany, setPrefillAppliedForCompany] = useState<
     string | null
   >(null);
@@ -575,11 +576,12 @@ export function NewFilingPage() {
     retry: 1,
   });
 
-  const displayUtr = utr.trim() !== "" ? utr : (selectedCompany?.utr ?? "");
+  const displayUtr =
+    formValues.utr.trim() !== "" ? formValues.utr : (selectedCompany?.utr ?? "");
 
   const handleCompanyChange = (id: string) => {
-    setCompanyId(id);
-    setUtr("");
+    form.setFieldValue("companyId", id);
+    form.setFieldValue("utr", "");
   };
 
   useEffect(() => {
@@ -589,36 +591,37 @@ export function NewFilingPage() {
     if (prefillAppliedForCompany === companyNumber) return;
 
     const periodApplied =
-      periodStart === "" &&
-      periodEnd === "" &&
+      formValues.periodStart === "" &&
+      formValues.periodEnd === "" &&
       Boolean(prefill.data.period?.start) &&
       Boolean(prefill.data.period?.end);
     if (periodApplied) {
-      setPeriodStart(prefill.data.period!.start);
-      setPeriodEnd(prefill.data.period!.end);
+      form.setFieldValue("periodStart", prefill.data.period!.start);
+      form.setFieldValue("periodEnd", prefill.data.period!.end);
     }
 
     const plPrefilled = applyPriorYearPrefill(
-      plValues,
+      formValues.plValues,
       prefill.data.prior_year,
       prefillPLKeys,
     );
     const bsPrefilled = applyPriorYearPrefill(
-      bsValues,
+      formValues.bsValues,
       prefill.data.prior_year,
       prefillBSKeys,
     );
-    setPlValues(plPrefilled);
-    setBsValues(bsPrefilled);
+    form.setFieldValue("plValues", plPrefilled);
+    form.setFieldValue("bsValues", bsPrefilled);
     setPrefillAppliedForCompany(companyNumber);
   }, [
-    periodEnd,
-    periodStart,
-    plValues,
-    bsValues,
+    formValues.periodEnd,
+    formValues.periodStart,
+    formValues.plValues,
+    formValues.bsValues,
     prefill.data,
     prefillAppliedForCompany,
     selectedCompany?.company_number,
+    form,
   ]);
 
   const draftQuery = useQuery({
@@ -636,10 +639,10 @@ export function NewFilingPage() {
     setHydratedDraftId(filing.filing_id);
 
     const d = filing.draft_data;
-    setCompanyId(d.company_id ?? "");
-    if (d.utr) setUtr(d.utr);
-    setPeriodStart(d.period?.start ?? "");
-    setPeriodEnd(d.period?.end ?? "");
+    form.setFieldValue("companyId", d.company_id ?? "");
+    if (d.utr) form.setFieldValue("utr", d.utr);
+    form.setFieldValue("periodStart", d.period?.start ?? "");
+    form.setFieldValue("periodEnd", d.period?.end ?? "");
 
     const financials = d.financials ?? {};
     const pl = (financials.profit_and_loss ?? {}) as Record<string, unknown>;
@@ -648,7 +651,8 @@ export function NewFilingPage() {
       if (pl[field.key] !== undefined && pl[field.key] !== null)
         nextPl[field.key] = String(pl[field.key]);
     }
-    setPlValues(nextPl);
+    form.setFieldValue("plValues", nextPl);
+
     const expenses = (financials.expenses ?? {}) as Record<string, unknown>;
     const nextExpenses: Record<string, string> = {};
     for (const field of expenseBreakdownFields) {
@@ -656,7 +660,7 @@ export function NewFilingPage() {
         nextExpenses[field.key] = String(expenses[field.key]);
       }
     }
-    setExpenseValues(nextExpenses);
+    form.setFieldValue("expenseValues", nextExpenses);
 
     const income = (financials.income_breakdown ?? {}) as Record<
       string,
@@ -668,7 +672,7 @@ export function NewFilingPage() {
         nextIncome[field.key] = String(income[field.key]);
       }
     }
-    setIbValues(nextIncome);
+    form.setFieldValue("ibValues", nextIncome);
 
     const bs = (financials.balance_sheet ?? {}) as Record<string, unknown>;
     const nextBs: Record<string, string> = {};
@@ -676,7 +680,7 @@ export function NewFilingPage() {
       if (bs[field.key] !== undefined && bs[field.key] !== null)
         nextBs[field.key] = String(bs[field.key]);
     }
-    setBsValues(nextBs);
+    form.setFieldValue("bsValues", nextBs);
 
     const prior = bs.prior_year as Record<string, unknown> | undefined;
     const nextPriorBs: Record<string, string> = {};
@@ -684,18 +688,20 @@ export function NewFilingPage() {
       if (prior?.[key] !== undefined && prior[key] !== null)
         nextPriorBs[key] = String(prior[key]);
     }
-    setPriorBsValues(nextPriorBs);
+    form.setFieldValue("priorBsValues", nextPriorBs);
+
     const nextPriorPl: Record<string, string> = {};
     for (const key of priorProfitAndLossKeys) {
       if (prior?.[key] !== undefined && prior[key] !== null)
         nextPriorPl[key] = String(prior[key]);
     }
-    setPriorPlValues(nextPriorPl);
+    form.setFieldValue("priorPlValues", nextPriorPl);
+
     if (
       financials.average_employees !== undefined &&
       financials.average_employees !== null
     ) {
-      setAverageEmployees(String(financials.average_employees));
+      form.setFieldValue("averageEmployees", String(financials.average_employees));
     }
 
     const ct = d.ct600 ?? {};
@@ -722,26 +728,26 @@ export function NewFilingPage() {
     if (typeof savedDeclarationName === "string" && savedDeclarationName.trim() !== "") {
       nextCtValues["declaration.name"] = savedDeclarationName.trim();
     }
-    setCtValues(nextCtValues);
-    setCtFlags(nextCtFlags);
+    form.setFieldValue("ctValues", nextCtValues);
+    form.setFieldValue("ctFlags", nextCtFlags);
 
     const declarant = d.declarant;
-    if (declarant?.name) setDeclarantName(declarant.name);
-    if (declarant?.status) setDeclarantStatus(declarant.status);
-    const declarationDate = readPath(ct, "declaration.date");
-    if (typeof declarationDate === "string" && declarationDate.trim() !== "") {
-      setDeclarationDate(declarationDate);
+    if (declarant?.name) form.setFieldValue("declarantName", declarant.name);
+    if (declarant?.status) form.setFieldValue("declarantStatus", declarant.status);
+    const declarationDateVal = readPath(ct, "declaration.date");
+    if (typeof declarationDateVal === "string" && declarationDateVal.trim() !== "") {
+      form.setFieldValue("declarationDate", declarationDateVal);
     }
     if (d.environment === "sandbox" || d.environment === "live")
-      setEnvironment(d.environment);
+      form.setFieldValue("environment", d.environment);
 
     toast.info("Draft loaded", {
       description: "Continue where you left off, then save or submit.",
     });
-  }, [draftQuery.data, hydratedDraftId]);
+  }, [draftQuery.data, hydratedDraftId, form]);
 
   const handleEnvironmentChange = (value: Environment) => {
-    setEnvironment(value);
+    form.setFieldValue("environment", value);
     if (value === "sandbox") {
       setLiveConfirmed(false);
       setLiveTyped("");
@@ -753,33 +759,35 @@ export function NewFilingPage() {
 
     const expenses: ExpenseBreakdown = {};
     for (const field of expenseBreakdownFields) {
-      const value = toNumber(expenseValues[field.key] ?? "");
+      const value = toNumber(formValues.expenseValues[field.key] ?? "");
       if (value !== undefined)
         (expenses as Record<string, number>)[field.key] = value;
     }
 
     const income: IncomeBreakdown = {};
     for (const field of incomeBreakdownFields) {
-      const value = toNumber(ibValues[field.key] ?? "");
+      const value = toNumber(formValues.ibValues[field.key] ?? "");
       if (value !== undefined)
         (income as Record<string, number>)[field.key] = value;
     }
 
     const pl: ProfitAndLoss = {};
     for (const field of profitAndLossFields) {
-      const value = toNumber(plValues[field.key] ?? "");
+      const value = toNumber(formValues.plValues[field.key] ?? "");
       if (value !== undefined)
         (pl as Record<string, number>)[field.key] = value;
     }
     const bs: BalanceSheet = {};
     for (const field of balanceSheetFields) {
-      const value = toNumber(bsValues[field.key] ?? "");
+      const value = toNumber(formValues.bsValues[field.key] ?? "");
       if (value !== undefined)
         (bs as Record<string, number>)[field.key] = value;
     }
     const priorYear: PriorYear = {};
     for (const key of [...priorBalanceSheetKeys, ...priorProfitAndLossKeys]) {
-      const value = toNumber(priorBsValues[key] ?? priorPlValues[key] ?? "");
+      const value = toNumber(
+        formValues.priorBsValues[key] ?? formValues.priorPlValues[key] ?? "",
+      );
       if (value !== undefined)
         (priorYear as Record<string, number>)[key] = value;
     }
@@ -790,21 +798,28 @@ export function NewFilingPage() {
     if (Object.keys(income).length > 0) financials.income_breakdown = income;
     if (Object.keys(pl).length > 0) financials.profit_and_loss = pl;
     if (Object.keys(bs).length > 0) financials.balance_sheet = bs;
-    const employees = toNumber(averageEmployees);
+    const employees = toNumber(formValues.averageEmployees);
     if (employees !== undefined)
       financials.average_employees = Math.round(employees);
 
     return {
-      company_id: companyId,
+      company_id: formValues.companyId,
       company_number: selectedCompany.company_number,
       utr: displayUtr,
-      period: { start: periodStart, end: periodEnd },
+      period: { start: formValues.periodStart, end: formValues.periodEnd },
       credentials: {
-        government_gateway_id: gatewayId,
-        government_gateway_password: gatewayPassword,
+        government_gateway_id: formValues.gatewayId,
+        government_gateway_password: formValues.gatewayPassword,
       },
-      ...(declarantStatus
-        ? { declarant: { ...(declarantName.trim() ? { name: declarantName.trim() } : {}), status: declarantStatus } }
+      ...(formValues.declarantStatus
+        ? {
+            declarant: {
+              ...(formValues.declarantName.trim()
+                ? { name: formValues.declarantName.trim() }
+                : {}),
+              status: formValues.declarantStatus,
+            },
+          }
         : {}),
       ...(selectedCompany.address
         ? { address: selectedCompany.address }
@@ -818,13 +833,13 @@ export function NewFilingPage() {
           : {}),
       ...(Object.keys(financials).length > 0 ? { financials } : {}),
       ct600: buildCt600(
-        ctValues,
-        ctFlags,
+        formValues.ctValues,
+        formValues.ctFlags,
         selectedCompany.company_name,
-        declarationDate,
+        formValues.declarationDate,
       ),
-      environment,
-      ...(environment === "live"
+      environment: formValues.environment,
+      ...(formValues.environment === "live"
         ? ({ confirmation: "FILE_LIVE" } as const)
         : {}),
     };
@@ -840,22 +855,8 @@ export function NewFilingPage() {
       return { errors: [], warnings: [] };
     }
   }, [
-    companyId,
+    formValues,
     displayUtr,
-    periodStart,
-    periodEnd,
-    plValues,
-    expenseValues,
-    ibValues,
-    bsValues,
-    priorBsValues,
-    priorPlValues,
-    averageEmployees,
-    ctValues,
-    ctFlags,
-    declarantName,
-    declarantStatus,
-    declarationDate,
     selectedCompany,
   ]);
 
@@ -878,7 +879,7 @@ export function NewFilingPage() {
   }
 
   const eligibilityWarnings: string[] = [];
-  const turnoverValue = toNumber(plValues["turnover"] ?? "");
+  const turnoverValue = toNumber(formValues.plValues["turnover"] ?? "");
   if (
     turnoverValue !== undefined &&
     turnoverValue > MICRO_ENTITY_TURNOVER_LIMIT
@@ -887,10 +888,10 @@ export function NewFilingPage() {
       `Turnover £${turnoverValue.toLocaleString("en-GB")} exceeds the micro-entity threshold of £${MICRO_ENTITY_TURNOVER_LIMIT.toLocaleString("en-GB")}.`,
     );
   }
-  const fixedAssets = toNumber(bsValues["fixed_assets"] ?? "") ?? 0;
-  const currentAssets = toNumber(bsValues["current_assets"] ?? "") ?? 0;
+  const fixedAssets = toNumber(formValues.bsValues["fixed_assets"] ?? "") ?? 0;
+  const currentAssets = toNumber(formValues.bsValues["current_assets"] ?? "") ?? 0;
   const creditorsWithin =
-    toNumber(bsValues["creditors_within_one_year"] ?? "") ?? 0;
+    toNumber(formValues.bsValues["creditors_within_one_year"] ?? "") ?? 0;
   const netAssets = fixedAssets + currentAssets - creditorsWithin;
   if (netAssets > MICRO_ENTITY_BALANCE_SHEET_LIMIT) {
     eligibilityWarnings.push(
@@ -899,7 +900,7 @@ export function NewFilingPage() {
   }
 
   const tickedSupplementaryPages = supplementaryPages.filter(
-    (page) => ctFlags[`supplementary.${page.key}`],
+    (page) => formValues.ctFlags[`supplementary.${page.key}`],
   );
 
   const jumpToIssue = (issue: FieldIssue) => {
@@ -1044,11 +1045,11 @@ export function NewFilingPage() {
   };
 
   const handleSubmit = () => {
-    if (environment === "sandbox" && !sandboxEnabled) {
+    if (formValues.environment === "sandbox" && !sandboxEnabled) {
       toast.error("Sandbox submissions are not enabled for this account");
       return;
     }
-    if (environment === "live" && !liveConfirmed) {
+    if (formValues.environment === "live" && !liveConfirmed) {
       setLiveDialogOpen(true);
       return;
     }
@@ -1056,24 +1057,24 @@ export function NewFilingPage() {
   };
 
   const companyStepValid =
-    companyId !== "" &&
+    formValues.companyId !== "" &&
     displayUtr.trim().length === 10 &&
-    periodStart !== "" &&
-    periodEnd !== "" &&
-    periodEnd >= periodStart;
+    formValues.periodStart !== "" &&
+    formValues.periodEnd !== "" &&
+    formValues.periodEnd >= formValues.periodStart;
 
   const accountsStepValid =
-    (plValues["turnover"] ?? "").trim() !== "" &&
-    Object.values(bsValues).some((v) => v.trim() !== "");
+    (formValues.plValues["turnover"] ?? "").trim() !== "" &&
+    Object.values(formValues.bsValues).some((v) => v.trim() !== "");
 
   const taxStepValid = tickedSupplementaryPages.length === 0;
 
   const declarationStepValid =
-    declarantStatus !== "" &&
-    declarationDate.trim() !== "" &&
-    (ctValues["declaration.name"] ?? "").trim() !== "";
+    formValues.declarantStatus !== "" &&
+    formValues.declarationDate.trim() !== "" &&
+    (formValues.ctValues["declaration.name"] ?? "").trim() !== "";
 
-  const otherIncomeSum = Object.values(ibValues).reduce<number>(
+  const otherIncomeSum = Object.values(formValues.ibValues).reduce<number>(
     (acc, v) => acc + (Number.parseFloat(v) || 0),
     0,
   );
@@ -1084,38 +1085,39 @@ export function NewFilingPage() {
     "admin_expenses",
     "sundry_expenses",
   ].reduce<number>(
-    (acc, key) => acc + (Number.parseFloat(expenseValues[key] ?? "") || 0),
+    (acc, key) => acc + (Number.parseFloat(formValues.expenseValues[key] ?? "") || 0),
     0,
   );
-  const expenseTotal = Object.values(expenseValues).reduce<number>(
+  const expenseTotal = Object.values(formValues.expenseValues).reduce<number>(
     (acc, v) => acc + (Number.parseFloat(v) || 0),
     0,
   );
   const missingForStep: Record<number, string[]> = {
     0: [
-      ...(companyId === "" ? ["choose a company"] : []),
+      ...(formValues.companyId === "" ? ["choose a company"] : []),
       ...(displayUtr.trim().length !== 10 ? ["enter the 10-digit UTR"] : []),
-      ...(periodStart === "" ? ["pick a period start"] : []),
-      ...(periodEnd === "" || periodEnd < periodStart
+      ...(formValues.periodStart === "" ? ["pick a period start"] : []),
+      ...(formValues.periodEnd === "" || formValues.periodEnd < formValues.periodStart
         ? ["pick a period end on or after the start"]
         : []),
     ],
     1: [
-      ...((plValues["turnover"] ?? "").trim() === "" ? ["enter turnover"] : []),
-      ...(Object.values(bsValues).every((v) => v.trim() === "")
+      ...((formValues.plValues["turnover"] ?? "").trim() === "" ? ["enter turnover"] : []),
+      ...(Object.values(formValues.bsValues).every((v) => v.trim() === "")
         ? ["enter at least one balance sheet figure"]
         : []),
     ],
     2: [],
     3: [
-      ...(declarantStatus === "" ? ["choose the declarant status"] : []),
-      ...((ctValues["declaration.name"] ?? "").trim() === ""
+      ...(formValues.declarantStatus === "" ? ["choose the declarant status"] : []),
+      ...((formValues.ctValues["declaration.name"] ?? "").trim() === ""
         ? ["enter the declaration name"]
         : []),
     ],
   };
 
-  const credentialsReady = gatewayId.trim() !== "" && gatewayPassword !== "";
+  const credentialsReady =
+    formValues.gatewayId.trim() !== "" && formValues.gatewayPassword !== "";
   const draftValidated =
     validatedSignature !== null && validatedSignature === requestSignature;
 
@@ -1141,7 +1143,7 @@ export function NewFilingPage() {
           <div className="grid gap-1.5 sm:col-span-2" id="wizard-company">
             <Label>Company</Label>
             <Select
-              value={companyId}
+              value={formValues.companyId}
               onValueChange={(v) => v !== null && handleCompanyChange(v)}
               items={(companies.data ?? []).map((company) => ({
                 value: company.id,
@@ -1170,7 +1172,9 @@ export function NewFilingPage() {
                 placeholder="10-digit UTR"
                 className={cn(utrError && "border-destructive focus-visible:ring-destructive")}
                 value={displayUtr}
-                onChange={(e) => setUtr(e.target.value.replace(/\D/g, ""))}
+                onChange={(e) =>
+                  form.setFieldValue("utr", e.target.value.replace(/\D/g, ""))
+                }
               />
               {utrError ? (
                 <p className="text-destructive text-xs font-medium">{utrError}</p>
@@ -1186,8 +1190,8 @@ export function NewFilingPage() {
                 id="period-start"
                 type="date"
                 className={cn(startError && "border-destructive focus-visible:ring-destructive")}
-                value={periodStart}
-                onChange={(e) => setPeriodStart(e.target.value)}
+                value={formValues.periodStart}
+                onChange={(e) => form.setFieldValue("periodStart", e.target.value)}
               />
               {startError && <p className="text-destructive text-xs font-medium">{startError}</p>}
             </div>
@@ -1197,8 +1201,8 @@ export function NewFilingPage() {
                 id="period-end"
                 type="date"
                 className={cn(endError && "border-destructive focus-visible:ring-destructive")}
-                value={periodEnd}
-                onChange={(e) => setPeriodEnd(e.target.value)}
+                value={formValues.periodEnd}
+                onChange={(e) => form.setFieldValue("periodEnd", e.target.value)}
               />
               {endError && <p className="text-destructive text-xs font-medium">{endError}</p>}
             </div>
@@ -1228,11 +1232,11 @@ export function NewFilingPage() {
           <CardContent>
             <FieldGrid
               fields={profitAndLossFields}
-              values={plValues}
+              values={formValues.plValues}
               idPrefix="pl"
               issues={allIssues}
               onChange={(key, value) =>
-                setPlValues((prev) => ({ ...prev, [key]: value }))
+                form.setFieldValue("plValues", (prev) => ({ ...prev, [key]: value }))
               }
             />
           </CardContent>
@@ -1248,11 +1252,11 @@ export function NewFilingPage() {
           <CardContent>
             <FieldGrid
               fields={expenseBreakdownFields}
-              values={expenseValues}
+              values={formValues.expenseValues}
               idPrefix="exp"
               issues={allIssues}
               onChange={(key, value) =>
-                setExpenseValues((prev) => ({ ...prev, [key]: value }))
+                form.setFieldValue("expenseValues", (prev) => ({ ...prev, [key]: value }))
               }
             />
             <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm">
@@ -1290,11 +1294,11 @@ export function NewFilingPage() {
           <CardContent>
             <FieldGrid
               fields={incomeBreakdownFields}
-              values={ibValues}
+              values={formValues.ibValues}
               idPrefix="ib"
               issues={allIssues}
               onChange={(key, value) =>
-                setIbValues((prev) => ({ ...prev, [key]: value }))
+                form.setFieldValue("ibValues", (prev) => ({ ...prev, [key]: value }))
               }
             />
             <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm font-medium">
@@ -1320,11 +1324,11 @@ export function NewFilingPage() {
           <CardContent>
             <FieldGrid
               fields={balanceSheetFields}
-              values={bsValues}
+              values={formValues.bsValues}
               idPrefix="bs"
               issues={allIssues}
               onChange={(key, value) =>
-                setBsValues((prev) => ({ ...prev, [key]: value }))
+                form.setFieldValue("bsValues", (prev) => ({ ...prev, [key]: value }))
               }
             />
             <Separator className="my-4" />
@@ -1342,11 +1346,14 @@ export function NewFilingPage() {
                   </p>
                   <FieldGrid
                     fields={balanceSheetFields}
-                    values={priorBsValues}
+                    values={formValues.priorBsValues}
                     idPrefix="py-bs"
                     issues={allIssues}
                     onChange={(key, value) =>
-                      setPriorBsValues((prev) => ({ ...prev, [key]: value }))
+                      form.setFieldValue("priorBsValues", (prev) => ({
+                        ...prev,
+                        [key]: value,
+                      }))
                     }
                   />
                 </div>
@@ -1356,11 +1363,14 @@ export function NewFilingPage() {
                   </p>
                   <FieldGrid
                     fields={priorProfitAndLossFields}
-                    values={priorPlValues}
+                    values={formValues.priorPlValues}
                     idPrefix="py-pl"
                     issues={allIssues}
                     onChange={(key, value) =>
-                      setPriorPlValues((prev) => ({ ...prev, [key]: value }))
+                      form.setFieldValue("priorPlValues", (prev) => ({
+                        ...prev,
+                        [key]: value,
+                      }))
                     }
                   />
                 </div>
@@ -1376,8 +1386,10 @@ export function NewFilingPage() {
                 type="number"
                 step="1"
                 inputMode="numeric"
-                value={averageEmployees}
-                onChange={(e) => setAverageEmployees(e.target.value)}
+                value={formValues.averageEmployees}
+                onChange={(e) =>
+                  form.setFieldValue("averageEmployees", e.target.value)
+                }
               />
             </div>
             {eligibilityWarnings.length > 0 && (
@@ -1430,17 +1442,17 @@ export function NewFilingPage() {
                           <CtFieldRow
                             key={field.path}
                             field={field}
-                            values={ctValues}
-                            flags={ctFlags}
+                            values={formValues.ctValues}
+                            flags={formValues.ctFlags}
                             issues={allIssues}
                             onValue={(path, value) =>
-                              setCtValues((prev) => ({
+                              form.setFieldValue("ctValues", (prev) => ({
                                 ...prev,
                                 [path]: value,
                               }))
                             }
                             onFlag={(path, checked) =>
-                              setCtFlags((prev) => ({
+                              form.setFieldValue("ctFlags", (prev) => ({
                                 ...prev,
                                 [path]: checked,
                               }))
@@ -1458,8 +1470,10 @@ export function NewFilingPage() {
                             </Label>
                             <Input
                               id="declarant-name"
-                              value={declarantName}
-                              onChange={(e) => setDeclarantName(e.target.value)}
+                              value={formValues.declarantName}
+                              onChange={(e) =>
+                                form.setFieldValue("declarantName", e.target.value)
+                              }
                             />
                           </div>
                         )}
@@ -1476,17 +1490,17 @@ export function NewFilingPage() {
                           <CtFieldRow
                             key={field.path}
                             field={field}
-                            values={ctValues}
-                            flags={ctFlags}
+                            values={formValues.ctValues}
+                            flags={formValues.ctFlags}
                             issues={allIssues}
                             onValue={(path, value) =>
-                              setCtValues((prev) => ({
+                              form.setFieldValue("ctValues", (prev) => ({
                                 ...prev,
                                 [path]: value,
                               }))
                             }
                             onFlag={(path, checked) =>
-                              setCtFlags((prev) => ({
+                              form.setFieldValue("ctFlags", (prev) => ({
                                 ...prev,
                                 [path]: checked,
                               }))
@@ -1515,7 +1529,7 @@ export function NewFilingPage() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   {supplementaryPages.map((page) => {
                     const checked = Boolean(
-                      ctFlags[`supplementary.${page.key}`],
+                      formValues.ctFlags[`supplementary.${page.key}`],
                     );
                     return (
                       <label
@@ -1531,7 +1545,7 @@ export function NewFilingPage() {
                           className="mt-0.5 size-4"
                           checked={checked}
                           onChange={(e) =>
-                            setCtFlags((prev) => ({
+                            form.setFieldValue("ctFlags", (prev) => ({
                               ...prev,
                               [`supplementary.${page.key}`]: e.target.checked,
                             }))
@@ -1590,9 +1604,9 @@ export function NewFilingPage() {
             <Input
               id="declaration-name"
               className={cn(declarantNameError && "border-destructive focus-visible:ring-destructive")}
-              value={ctValues["declaration.name"] ?? ""}
+              value={formValues.ctValues["declaration.name"] ?? ""}
               onChange={(e) =>
-                setCtValues((prev) => ({
+                form.setFieldValue("ctValues", (prev) => ({
                   ...prev,
                   "declaration.name": e.target.value,
                 }))
@@ -1609,8 +1623,8 @@ export function NewFilingPage() {
               <BoxTag box="985" />
             </Label>
             <Select
-              value={declarantStatus}
-              onValueChange={(v) => v !== null && setDeclarantStatus(v)}
+              value={formValues.declarantStatus}
+              onValueChange={(v) => v !== null && form.setFieldValue("declarantStatus", v)}
               items={declarantStatuses.map((status) => ({
                 value: status,
                 label: status,
@@ -1641,8 +1655,8 @@ export function NewFilingPage() {
               id="ct600-declaration.date"
               type="date"
               className={cn(declarationDateError && "border-destructive focus-visible:ring-destructive")}
-              value={declarationDate}
-              onChange={(e) => setDeclarationDate(e.target.value)}
+              value={formValues.declarationDate}
+              onChange={(e) => form.setFieldValue("declarationDate", e.target.value)}
             />
             {declarationDateError && <p className="text-destructive text-xs font-medium">{declarationDateError}</p>}
           </div>
@@ -1705,26 +1719,26 @@ export function NewFilingPage() {
               <dd className="font-mono">{displayUtr || "—"}</dd>
               <dt className="text-muted-foreground">Period</dt>
               <dd>
-                {periodStart} to {periodEnd}
+                {formValues.periodStart} to {formValues.periodEnd}
               </dd>
               <dt className="text-muted-foreground">Turnover</dt>
-              <dd>{plValues["turnover"] ? `£${plValues["turnover"]}` : "—"}</dd>
+              <dd>{formValues.plValues["turnover"] ? `£${formValues.plValues["turnover"]}` : "—"}</dd>
               <dt className="text-muted-foreground">Declared by</dt>
               <dd>
-                {(ctValues["declaration.name"] ?? "").trim() ||
-                  declarantName ||
+                {(formValues.ctValues["declaration.name"] ?? "").trim() ||
+                  formValues.declarantName ||
                   "—"}
-                {declarantStatus ? `, ${declarantStatus}` : ""}
+                {formValues.declarantStatus ? `, ${formValues.declarantStatus}` : ""}
               </dd>
             </dl>
           </CardContent>
         </Card>
 
-        <Card className={cn(environment === "live" && "border-destructive/60")}>
+        <Card className={cn(formValues.environment === "live" && "border-destructive/60")}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               Environment
-              {environment === "live" && (
+              {formValues.environment === "live" && (
                 <ShieldAlertIcon className="text-destructive size-4" />
               )}
             </CardTitle>
@@ -1737,7 +1751,7 @@ export function NewFilingPage() {
           <CardContent className="space-y-3">
             {sandboxEnabled ? (
               <Select
-                value={environment}
+                value={formValues.environment}
                 onValueChange={(v) =>
                   v !== null && handleEnvironmentChange(v as Environment)
                 }
@@ -1757,7 +1771,7 @@ export function NewFilingPage() {
             ) : (
               <p className="text-sm">Live (real submission)</p>
             )}
-            {environment === "live" && (
+            {formValues.environment === "live" && (
               <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
                 <p className="font-medium text-destructive">
                   You are about to file for real.
@@ -1792,8 +1806,8 @@ export function NewFilingPage() {
               <Input
                 id="gw-id"
                 autoComplete="off"
-                value={gatewayId}
-                onChange={(e) => setGatewayId(e.target.value)}
+                value={formValues.gatewayId}
+                onChange={(e) => form.setFieldValue("gatewayId", e.target.value)}
               />
             </div>
             <div className="grid gap-1.5">
@@ -1802,8 +1816,8 @@ export function NewFilingPage() {
                 id="gw-password"
                 type="password"
                 autoComplete="new-password"
-                value={gatewayPassword}
-                onChange={(e) => setGatewayPassword(e.target.value)}
+                value={formValues.gatewayPassword}
+                onChange={(e) => form.setFieldValue("gatewayPassword", e.target.value)}
               />
             </div>
           </CardContent>
@@ -1835,7 +1849,7 @@ export function NewFilingPage() {
           Prepare and submit a Company Tax Return with accounts attached.
         </p>
       </div>
-      {environment === "sandbox" && step === 4 && <SandboxBanner />}
+      {formValues.environment === "sandbox" && step === 4 && <SandboxBanner />}
 
       {/* Stepper */}
       <ol className="flex items-center gap-2">
@@ -1931,7 +1945,7 @@ export function NewFilingPage() {
               Preview
             </Button>
             <Button
-              variant={environment === "live" ? "destructive" : "default"}
+              variant={formValues.environment === "live" ? "destructive" : "default"}
               onClick={() => void handleSubmit()}
               disabled={
                 previewMutation.isPending ||
@@ -1945,7 +1959,7 @@ export function NewFilingPage() {
               ) : (
                 <SendIcon />
               )}
-              {environment === "live" ? "Submit to HMRC (live)" : "Submit"}
+              {formValues.environment === "live" ? "Submit to HMRC (live)" : "Submit"}
             </Button>
           </div>
         )}

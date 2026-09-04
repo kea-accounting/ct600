@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { useForm, useStore } from '@tanstack/react-form'
 import { LoaderCircleIcon, PlusIcon, RefreshCwIcon, SearchIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -29,38 +30,34 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
-interface CompanyFormState {
-  companyNumber: string
-  companyName: string
-  utr: string
-  address: CompanyAddress
-  principalActivities: string
-}
-
-const emptyForm: CompanyFormState = {
-  companyNumber: '',
-  companyName: '',
-  utr: '',
-  address: {},
-  principalActivities: '',
-}
-
 function CreateCompanyDialog() {
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
-  const [form, setForm] = useState<CompanyFormState>(emptyForm)
   const [prefilled, setPrefilled] = useState<PrefillResult | null>(null)
+
+  const form = useForm({
+    defaultValues: {
+      companyNumber: '',
+      companyName: '',
+      utr: '',
+      address: {} as CompanyAddress,
+      principalActivities: '',
+    },
+  })
+
+  const formValues = useStore(form.store, (state) => state.values)
 
   const prefillMutation = useMutation({
     mutationFn: prefillCompany,
     onSuccess: (data) => {
       setPrefilled(data)
-      setForm((prev) => ({
-        ...prev,
-        companyName: data.company_name,
-        principalActivities: data.principal_activities ?? prev.principalActivities,
-        address: data.address ?? prev.address,
-      }))
+      form.setFieldValue('companyName', data.company_name)
+      if (data.principal_activities) {
+        form.setFieldValue('principalActivities', data.principal_activities)
+      }
+      if (data.address) {
+        form.setFieldValue('address', data.address)
+      }
       toast.success('Companies House data loaded')
     },
     onError: (error: Error) => {
@@ -74,7 +71,7 @@ function CreateCompanyDialog() {
       queryClient.invalidateQueries({ queryKey: companiesOptions.queryKey })
       toast.success(`Company ${company.company_name} added`)
       setOpen(false)
-      setForm(emptyForm)
+      form.reset()
       setPrefilled(null)
     },
     onError: (error: Error) => {
@@ -82,32 +79,27 @@ function CreateCompanyDialog() {
     },
   })
 
-  const setField = (key: keyof CompanyFormState, value: string) =>
-    setForm((prev) => ({ ...prev, [key]: value }))
-  const setAddress = (key: keyof CompanyAddress, value: string) =>
-    setForm((prev) => ({ ...prev, address: { ...prev.address, [key]: value } }))
-
   const handleSubmit = () => {
-    const number = form.companyNumber.trim().toUpperCase()
+    const number = formValues.companyNumber.trim().toUpperCase()
     if (number.length !== 8) {
       toast.error('Company number must be 8 characters')
       return
     }
     createMutation.mutate({
       company_number: number,
-      ...(form.companyName.trim() ? { company_name: form.companyName.trim() } : {}),
-      ...(form.utr.trim() ? { utr: form.utr.trim() } : {}),
-      ...(form.principalActivities.trim()
-        ? { principal_activities: form.principalActivities.trim() }
+      ...(formValues.companyName.trim() ? { company_name: formValues.companyName.trim() } : {}),
+      ...(formValues.utr.trim() ? { utr: formValues.utr.trim() } : {}),
+      ...(formValues.principalActivities.trim()
+        ? { principal_activities: formValues.principalActivities.trim() }
         : {}),
-      ...(Object.values(form.address).some((v) => Boolean(v?.trim()))
+      ...(Object.values(formValues.address).some((v) => Boolean(v?.trim()))
         ? {
             address: {
-              line1: form.address.line1?.trim() || undefined,
-              line2: form.address.line2?.trim() || undefined,
-              line3: form.address.line3?.trim() || undefined,
-              city: form.address.city?.trim() || undefined,
-              postal_code: form.address.postal_code?.trim() || undefined,
+              line1: formValues.address.line1?.trim() || undefined,
+              line2: formValues.address.line2?.trim() || undefined,
+              line3: formValues.address.line3?.trim() || undefined,
+              city: formValues.address.city?.trim() || undefined,
+              postal_code: formValues.address.postal_code?.trim() || undefined,
             },
           }
         : {}),
@@ -137,14 +129,16 @@ function CreateCompanyDialog() {
                 id="company-number"
                 placeholder="e.g. 12345678"
                 maxLength={8}
-                value={form.companyNumber}
-                onChange={(e) => setField('companyNumber', e.target.value.toUpperCase())}
+                value={formValues.companyNumber}
+                onChange={(e) =>
+                  form.setFieldValue('companyNumber', e.target.value.toUpperCase())
+                }
               />
             </div>
             <Button
               variant="secondary"
-              disabled={form.companyNumber.length !== 8 || prefillMutation.isPending}
-              onClick={() => prefillMutation.mutate(form.companyNumber)}
+              disabled={formValues.companyNumber.length !== 8 || prefillMutation.isPending}
+              onClick={() => prefillMutation.mutate(formValues.companyNumber)}
             >
               {prefillMutation.isPending ? (
                 <LoaderCircleIcon className="animate-spin" />
@@ -160,8 +154,8 @@ function CreateCompanyDialog() {
             <Input
               id="company-name"
               placeholder="Optional — filled from Companies House when left blank"
-              value={form.companyName}
-              onChange={(e) => setField('companyName', e.target.value)}
+              value={formValues.companyName}
+              onChange={(e) => form.setFieldValue('companyName', e.target.value)}
             />
           </div>
 
@@ -172,8 +166,10 @@ function CreateCompanyDialog() {
               placeholder="10-digit Unique Taxpayer Reference"
               inputMode="numeric"
               maxLength={10}
-              value={form.utr}
-              onChange={(e) => setField('utr', e.target.value.replace(/\D/g, ''))}
+              value={formValues.utr}
+              onChange={(e) =>
+                form.setFieldValue('utr', e.target.value.replace(/\D/g, ''))
+              }
             />
           </div>
 
@@ -182,32 +178,52 @@ function CreateCompanyDialog() {
               <Label htmlFor="addr-line1">Address line 1</Label>
               <Input
                 id="addr-line1"
-                value={form.address.line1 ?? ''}
-                onChange={(e) => setAddress('line1', e.target.value)}
+                value={formValues.address.line1 ?? ''}
+                onChange={(e) =>
+                  form.setFieldValue('address', (prev) => ({
+                    ...prev,
+                    line1: e.target.value,
+                  }))
+                }
               />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="addr-city">Town / city</Label>
               <Input
                 id="addr-city"
-                value={form.address.city ?? ''}
-                onChange={(e) => setAddress('city', e.target.value)}
+                value={formValues.address.city ?? ''}
+                onChange={(e) =>
+                  form.setFieldValue('address', (prev) => ({
+                    ...prev,
+                    city: e.target.value,
+                  }))
+                }
               />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="addr-line2">Address line 2</Label>
               <Input
                 id="addr-line2"
-                value={form.address.line2 ?? ''}
-                onChange={(e) => setAddress('line2', e.target.value)}
+                value={formValues.address.line2 ?? ''}
+                onChange={(e) =>
+                  form.setFieldValue('address', (prev) => ({
+                    ...prev,
+                    line2: e.target.value,
+                  }))
+                }
               />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="addr-postcode">Postcode</Label>
               <Input
                 id="addr-postcode"
-                value={form.address.postal_code ?? ''}
-                onChange={(e) => setAddress('postal_code', e.target.value)}
+                value={formValues.address.postal_code ?? ''}
+                onChange={(e) =>
+                  form.setFieldValue('address', (prev) => ({
+                    ...prev,
+                    postal_code: e.target.value,
+                  }))
+                }
               />
             </div>
           </div>
@@ -217,8 +233,10 @@ function CreateCompanyDialog() {
             <Input
               id="activities"
               placeholder="Optional"
-              value={form.principalActivities}
-              onChange={(e) => setField('principalActivities', e.target.value)}
+              value={formValues.principalActivities}
+              onChange={(e) =>
+                form.setFieldValue('principalActivities', e.target.value)
+              }
             />
           </div>
 
