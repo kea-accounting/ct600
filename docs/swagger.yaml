@@ -159,8 +159,6 @@ definitions:
         $ref: '#/definitions/kea-api_internal_models.ChargeableGains'
       company_info:
         $ref: '#/definitions/kea-api_internal_models.CompanyInfo'
-      declaration:
-        $ref: '#/definitions/kea-api_internal_models.Declaration'
       deductions_and_reliefs:
         $ref: '#/definitions/kea-api_internal_models.DeductionsAndReliefs'
       extra_fields:
@@ -390,21 +388,11 @@ definitions:
     type: object
   kea-api_internal_models.Declarant:
     properties:
+      date:
+        type: string
       name:
         type: string
       status:
-        type: string
-    type: object
-  kea-api_internal_models.Declaration:
-    properties:
-      company_name:
-        description: "950"
-        type: string
-      date:
-        description: "980"
-        type: string
-      name:
-        description: "975"
         type: string
     type: object
   kea-api_internal_models.DeductionsAndReliefs:
@@ -761,6 +749,15 @@ definitions:
           re-rendered for viewing or printing later; omitted for drafts.
         type: object
       updated_at:
+        type: string
+    type: object
+  kea-api_internal_models.FilingViewResponse:
+    properties:
+      filing_id:
+        type: string
+      filing_type:
+        type: string
+      ixbrl:
         type: string
     type: object
   kea-api_internal_models.Financials:
@@ -1378,6 +1375,33 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Get Filing Status
+      tags:
+      - Filings
+  /filings/{filing_id}/view:
+    get:
+      description: Regenerate and return the base64-encoded iXBRL preview document
+        from a filing's saved request payload.
+      parameters:
+      - description: Filing ID
+        in: path
+        name: filing_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/kea-api_internal_models.ApiSuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/kea-api_internal_models.FilingViewResponse'
+              type: object
+      security:
+      - ApiKeyAuth: []
+      summary: View Filing iXBRL Preview
       tags:
       - Filings
   /filings/ct600:

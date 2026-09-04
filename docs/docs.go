@@ -297,6 +297,52 @@ const docTemplate = `{
                 }
             }
         },
+        "/filings/{filing_id}/view": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Regenerate and return the base64-encoded iXBRL preview document from a filing's saved request payload.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Filings"
+                ],
+                "summary": "View Filing iXBRL Preview",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filing ID",
+                        "name": "filing_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/kea-api_internal_models.FilingViewResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/health": {
             "get": {
                 "description": "Returns the health status and version of the API.",
@@ -606,9 +652,6 @@ const docTemplate = `{
                 },
                 "company_info": {
                     "$ref": "#/definitions/kea-api_internal_models.CompanyInfo"
-                },
-                "declaration": {
-                    "$ref": "#/definitions/kea-api_internal_models.Declaration"
                 },
                 "deductions_and_reliefs": {
                     "$ref": "#/definitions/kea-api_internal_models.DeductionsAndReliefs"
@@ -927,27 +970,13 @@ const docTemplate = `{
         "kea-api_internal_models.Declarant": {
             "type": "object",
             "properties": {
+                "date": {
+                    "type": "string"
+                },
                 "name": {
                     "type": "string"
                 },
                 "status": {
-                    "type": "string"
-                }
-            }
-        },
-        "kea-api_internal_models.Declaration": {
-            "type": "object",
-            "properties": {
-                "company_name": {
-                    "description": "950",
-                    "type": "string"
-                },
-                "date": {
-                    "description": "980",
-                    "type": "string"
-                },
-                "name": {
-                    "description": "975",
                     "type": "string"
                 }
             }
@@ -1430,6 +1459,20 @@ const docTemplate = `{
                     "type": "object"
                 },
                 "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "kea-api_internal_models.FilingViewResponse": {
+            "type": "object",
+            "properties": {
+                "filing_id": {
+                    "type": "string"
+                },
+                "filing_type": {
+                    "type": "string"
+                },
+                "ixbrl": {
                     "type": "string"
                 }
             }
