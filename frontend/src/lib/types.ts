@@ -435,6 +435,8 @@ export interface Filing {
   updated_at: string
   /** Stored wizard snapshot; present only while status is DRAFT. */
   draft_data?: WebCT600Request
+  /** Stored request snapshot for submitted filings. */
+  submitted_data?: WebCT600Request
   /** Final raw/parsed GovTalk response received from HMRC. */
   hmrc_response?: HMRCResponse
 }
