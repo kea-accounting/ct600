@@ -7,11 +7,14 @@ import {
   PenLineIcon,
   Trash2Icon,
   AlertTriangleIcon,
+  EyeIcon,
+  PrinterIcon,
+  LoaderCircleIcon,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { toast } from 'sonner'
 
-import { deleteFiling } from '@/lib/api'
+import { deleteFiling, getFilingView } from '@/lib/api'
 import { filingOptions } from '@/lib/queries'
 import { NON_TERMINAL_STATUSES, EnvironmentBadge, StatusBadge } from '@/components/status-badges'
 import { SandboxBanner } from '@/components/sandbox-banner'
@@ -27,6 +30,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -39,6 +49,13 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import type { GovTalkErrorItem, HMRCResponse } from '@/lib/types'
+
+function decodeBase64(base64: string): string {
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
+  return new TextDecoder().decode(bytes)
+}
 
 function ResultPanel({ status, environment }: { status: string; environment: string }) {
   const accepted = status === 'ACCEPTED'
@@ -88,6 +105,36 @@ export function FilingDetailPage() {
   const navigate = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
 
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const previewFrameRef = useRef<HTMLIFrameElement | null>(null)
+
+  const viewMutation = useMutation({
+    mutationFn: () => getFilingView(filingId),
+    onSuccess: (viewData) => {
+      const doc = decodeBase64(viewData.ixbrl)
+      let validXml = false
+      try {
+        const parsed = new DOMParser().parseFromString(doc, 'application/xml')
+        validXml = parsed.getElementsByTagName('parsererror').length === 0
+      } catch {
+        validXml = false
+      }
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev)
+        return validXml
+          ? URL.createObjectURL(new Blob([doc], { type: 'application/xhtml+xml' }))
+          : null
+      })
+      setPreviewHtml(validXml ? null : doc)
+      setPreviewOpen(true)
+    },
+    onError: (error: Error) => {
+      toast.error('Failed to load filing preview', { description: error.message })
+    },
+  })
+
   // Draft-only actions: resume the wizard or discard the saved progress.
   const deleteDraft = useMutation({
     mutationFn: () => deleteFiling(filingId),
@@ -104,16 +151,32 @@ export function FilingDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-2">
-        <Link to="/filings">
-          <Button variant="ghost" size="icon" aria-label="Back to filings">
-            <ChevronLeftIcon />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Filing detail</h1>
-          <p className="text-muted-foreground font-mono text-xs">{filingId}</p>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Link to="/filings">
+            <Button variant="ghost" size="icon" aria-label="Back to filings">
+              <ChevronLeftIcon />
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Filing detail</h1>
+            <p className="text-muted-foreground font-mono text-xs">{filingId}</p>
+          </div>
         </div>
+        {data && (
+          <Button
+            variant="outline"
+            onClick={() => viewMutation.mutate()}
+            disabled={viewMutation.isPending}
+          >
+            {viewMutation.isPending ? (
+              <LoaderCircleIcon className="animate-spin" />
+            ) : (
+              <EyeIcon />
+            )}
+            View / Print Preview
+          </Button>
+        )}
       </div>
 
       {filing.isLoading ? (
@@ -290,6 +353,43 @@ export function FilingDetailPage() {
           </p>
         </div>
       )}
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="flex h-[95vh] w-[96vw] max-w-[1600px] flex-col sm:max-w-[1600px]">
+          <DialogHeader>
+            <DialogTitle>Filing preview</DialogTitle>
+            <DialogDescription>
+              Generated iXBRL — preview of the filing. Use Print for a paper copy; the document carries its own A4 page breaks.
+            </DialogDescription>
+            <Button
+              variant="outline"
+              size="sm"
+              className="absolute top-4 right-12"
+              onClick={() => {
+                previewFrameRef.current?.contentWindow?.print()
+              }}
+            >
+              <PrinterIcon />
+              Print
+            </Button>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-hidden rounded-md border bg-white shadow-sm">
+            {(previewUrl !== null || previewHtml !== null) && (
+              <iframe
+                ref={previewFrameRef}
+                sandbox={
+                  previewUrl !== null
+                    ? 'allow-same-origin allow-modals allow-scripts'
+                    : 'allow-modals'
+                }
+                src={previewUrl ?? undefined}
+                srcDoc={previewHtml ?? undefined}
+                className="h-full w-full border-0 bg-white"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>

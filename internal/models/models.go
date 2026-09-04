@@ -40,6 +40,13 @@ type CT600DryRunResponse struct {
 	Warnings []FieldIssue `json:"warnings,omitempty"`
 }
 
+// FilingViewResponse is the data payload when fetching a rendered iXBRL preview for a filing.
+type FilingViewResponse struct {
+	FilingID   string `json:"filing_id"`
+	FilingType string `json:"filing_type"`
+	Ixbrl      string `json:"ixbrl"`
+}
+
 // Common Structs
 type Credentials struct {
 	GovernmentGatewayID       string `json:"government_gateway_id,omitempty"`

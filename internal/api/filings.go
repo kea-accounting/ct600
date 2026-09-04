@@ -50,6 +50,7 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 	mux.HandleFunc("POST "+v1+"/filings/ct600", api.HandleCreateCT600)
 	mux.HandleFunc("POST "+v1+"/filings/drafts", api.HandleSaveDraft)
 	mux.HandleFunc("GET "+v1+"/filings/{filing_id}", api.HandleGetFilingStatus)
+	mux.HandleFunc("GET "+v1+"/filings/{filing_id}/view", api.HandleViewFiling)
 	mux.HandleFunc("DELETE "+v1+"/filings/{filing_id}", api.HandleDeleteFiling)
 	mux.HandleFunc("POST "+v1+"/prefill", api.HandlePrefill)
 	mux.HandleFunc("GET /swagger.yaml", api.HandleServeOpenAPI)
@@ -585,6 +586,125 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 			Status:      string(status),
 		},
 	})
+}
+
+// HandleViewFiling godoc
+// @Summary View Filing iXBRL Preview
+// @Description Regenerate and return the base64-encoded iXBRL preview document from a filing's saved request payload.
+// @Tags Filings
+// @Produce json
+// @Security ApiKeyAuth
+// @Param filing_id path string true "Filing ID"
+// @Success 200 {object} models.ApiSuccessResponse{data=models.FilingViewResponse}
+// @Router /filings/{filing_id}/view [get]
+func (api *API) HandleViewFiling(w http.ResponseWriter, r *http.Request) {
+	filingID := r.PathValue("filing_id")
+
+	orgID := ""
+	if id := identityFromContext(r); id != nil {
+		orgID = id.OrgID
+	}
+
+	if api.Store == nil || !api.Store.Ready() {
+		writeJSON(w, http.StatusServiceUnavailable, apiErr("db_unavailable", "Filing store is not configured"))
+		return
+	}
+
+	record, err := api.Store.GetFiling(r.Context(), filingID)
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, apiErr("not_found", "Filing not found"))
+		return
+	}
+
+	if orgID == "" || record.OrgID == "" || record.OrgID != orgID {
+		writeJSON(w, http.StatusNotFound, apiErr("not_found", "Filing not found"))
+		return
+	}
+
+	if len(record.Payload) == 0 {
+		writeJSON(w, http.StatusBadRequest, apiErr("invalid_filing", "Filing has no saved payload to render"))
+		return
+	}
+
+	var payload models.WebCT600Request
+	if err := json.Unmarshal(record.Payload, &payload); err != nil {
+		writeJSON(w, http.StatusBadRequest, apiErr("invalid_payload", "Failed to parse saved filing payload"))
+		return
+	}
+
+	companyID := payload.CompanyID
+	companyName := record.CompanyName
+	var companyAddress *models.Address
+	var companyActivities string
+	if companyID != "" && api.Companies != nil && api.Companies.Ready() {
+		if company, err := api.Companies.GetCompany(r.Context(), orgID, companyID); err == nil {
+			if companyName == "" {
+				companyName = company.CompanyName
+			}
+			companyAddress = company.Address
+			companyActivities = company.PrincipalActivities
+			if payload.UTR == "" {
+				payload.UTR = company.UTR
+			}
+		}
+	}
+	if companyName == "" && payload.CT600 != nil && payload.CT600.CompanyInfo != nil && payload.CT600.CompanyInfo.CompanyName != nil {
+		companyName = *payload.CT600.CompanyInfo.CompanyName
+	}
+
+	if isAddressEmpty(payload.Address) {
+		payload.Address = companyAddress
+	}
+	if payload.PrincipalActivities == "" {
+		payload.PrincipalActivities = companyActivities
+	}
+
+	if (isAddressEmpty(payload.Address) || payload.PrincipalActivities == "" || companyName == "") && payload.CompanyNumber != "" {
+		if prefill, err := fetchCompanyPrefill(payload.CompanyNumber); err == nil && prefill != nil {
+			if companyName == "" {
+				companyName = prefill.CompanyName
+			}
+			if isAddressEmpty(payload.Address) {
+				payload.Address = prefill.Address
+			}
+			if payload.PrincipalActivities == "" {
+				payload.PrincipalActivities = prefill.PrincipalActivities
+			}
+		}
+	}
+
+	if api.Renderer == nil {
+		writeJSON(w, http.StatusInternalServerError, apiErr("renderer_unavailable", "HTML renderer is not configured"))
+		return
+	}
+
+	view, err := models.BuildCT600View(payload.CT600Request, companyName)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, apiErr("invalid_request", err.Error()))
+		return
+	}
+	if view.CT600 == nil {
+		view.CT600 = &models.CT600Data{}
+	}
+	if view.Comp.TotalProfitsChargeable > 0 {
+		if err := service.CalculateCT600Tax(view.Dates.PeriodStart, view.Dates.PeriodEnd, view.Comp.ProfitsBeforeOtherDeductions, view.Comp.TotalProfitsChargeable, view.CT600); err != nil {
+			writeJSON(w, http.StatusInternalServerError, apiErr("tax_calculation_error", err.Error()))
+			return
+		}
+	}
+	html, err := api.Renderer.GenerateAllHtml(&view)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, apiErr("render_error", err.Error()))
+		return
+	}
+
+	ixbrlBase64 := base64.StdEncoding.EncodeToString([]byte(html))
+
+	writeJSON(w, http.StatusOK, okResponse(models.FilingViewResponse{
+		FilingID:   record.FilingID,
+		FilingType: record.FilingType,
+		Ixbrl:      ixbrlBase64,
+	}))
 }
 
 // HandleGetFilingStatus godoc

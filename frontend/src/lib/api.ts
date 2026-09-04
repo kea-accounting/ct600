@@ -8,6 +8,7 @@ import type {
   DryRunResult,
   Envelope,
   Filing,
+  FilingViewResult,
   FieldIssue,
   LogoutResult,
   PrefillResult,
@@ -195,6 +196,9 @@ export const listFilings = async () =>
 
 export const getFiling = (filingId: string) =>
   api<Filing>(`/api/v1/filings/${filingId}`);
+
+export const getFilingView = (filingId: string) =>
+  api<FilingViewResult>(`/api/v1/filings/${filingId}/view`);
 
 /** Stores the wizard's current state as a resumable DRAFT filing. */
 export const saveFilingDraft = (
