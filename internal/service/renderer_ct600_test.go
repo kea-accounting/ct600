@@ -74,7 +74,6 @@ func TestCT600RenderingValidation(t *testing.T) {
 			OverpaymentsAndRepayments: &models.OverpaymentsAndRepayments{
 				BankDetails: &models.BankDetails{},
 			},
-			Declaration: &models.Declaration{},
 			ExtraFields: &models.ExtraFields{},
 		},
 	}
@@ -324,10 +323,8 @@ func TestCT600RenderingValidation(t *testing.T) {
 	view.CT600.OverpaymentsAndRepayments.BankDetails.NameOfAccount = ptrString("val935")
 	view.CT600.OverpaymentsAndRepayments.BankDetails.BuildingSocietyReference = ptrString("val940")
 	view.CT600.ExtraFields.RDPayableCreditConditionApplicable = ptrBool(true)
-	view.CT600.Declaration.CompanyName = ptrString("val950")
-	view.CT600.Declaration.Name = ptrString("val975")
-
-	view.DirectorName = "val955"
+	view.CompanyName = "val950"
+	view.DirectorName = "val975"
 	view.CT600.OverpaymentsAndRepayments.NominatedPersonStatus = ptrString("val945")
 	view.CT600.OverpaymentsAndRepayments.NominatedPersonName = ptrString("val955")
 	view.CT600.OverpaymentsAndRepayments.NominatedPersonReference = ptrString("val965")
@@ -582,7 +579,7 @@ func TestCT600RenderingValidation(t *testing.T) {
 	assert.Equal(t, "val945", cleanText(getTextByID(node, "B945")), "Box B945 failed")
 	assert.Equal(t, "val955", cleanText(getTextByID(node, "B955")), "Box B955 failed")
 	assert.Equal(t, "val965", cleanText(getTextByID(node, "B965")), "Box B965 failed")
-	assert.Equal(t, "val955", cleanText(getTextByID(node, "B970")), "Box B970 failed")
+	assert.Equal(t, "val975", cleanText(getTextByID(node, "B970")), "Box B970 failed")
 	assert.Equal(t, "val975", cleanText(getTextByID(node, "B975")), "Box B975 failed")
 	assert.Equal(t, "98600", cleanText(getTextByID(node, "B986")), "Box B986 failed")
 	assert.Equal(t, "98700", cleanText(getTextByID(node, "B987")), "Box B987 failed")

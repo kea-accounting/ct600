@@ -82,7 +82,7 @@ func (s *MemoryFilingStore) seedDummyData(orgID string) {
 		"utr":            "1234567890",
 		"environment":    "sandbox",
 		"period":         models.Period{Start: "2023-04-01", End: "2024-03-31"},
-		"declarant":      models.Declarant{Name: "Jane Doe", Status: "Director"},
+		"declarant":      models.Declarant{Name: "Jane Doe", Status: "Director", Date: "2024-06-01"},
 		"financials": models.Financials{
 			ProfitAndLoss: &models.ProfitAndLoss{
 				Turnover:   floatPtr(250000),
@@ -96,9 +96,7 @@ func (s *MemoryFilingStore) seedDummyData(orgID string) {
 				ProfitAndLossAccount:   floatPtr(84000),
 			},
 		},
-		"ct600": models.CT600Data{
-			Declaration: &models.Declaration{Name: stringPtr("Jane Doe"), Date: stringPtr("2024-06-01")},
-		},
+		"ct600": models.CT600Data{},
 	})
 	acceptedResp, _ := json.Marshal(map[string]interface{}{
 		"header": map[string]interface{}{

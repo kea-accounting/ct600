@@ -27,7 +27,6 @@ func TestCT600DataNormalize(t *testing.T) {
 		assert.NotNil(t, ct.LossesDeficitsAndExcessAmounts)
 		assert.NotNil(t, ct.OverpaymentsAndRepayments)
 		assert.NotNil(t, ct.OverpaymentsAndRepayments.BankDetails)
-		assert.NotNil(t, ct.Declaration)
 		assert.NotNil(t, ct.ExtraFields)
 	})
 

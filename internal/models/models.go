@@ -61,6 +61,7 @@ type Period struct {
 type Declarant struct {
 	Name   string `json:"name,omitempty"`
 	Status string `json:"status,omitempty"`
+	Date   string `json:"date,omitempty"`
 }
 
 // Address holds a UK registered office address.

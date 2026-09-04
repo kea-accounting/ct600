@@ -43,9 +43,9 @@ const boxMap: Record<string, string> = {
   "ct600.tax_reconciliation.cfc_tax_payable": "490",
   "ct600.tax_reconciliation.supplementary_charge_payable": "505",
   "ct600.tax_reconciliation.coronavirus_support_schemes_overpayment_now_due": "526",
+  "declarant.name": "975",
   "declarant.status": "950",
-  "ct600.declaration.name": "975",
-  "ct600.declaration.date": "980",
+  "declarant.date": "980",
   "ct600.overpayments_and_repayments.nominated_person_status": "945",
   "ct600.overpayments_and_repayments.nominated_person_name": "955",
   "ct600.overpayments_and_repayments.nominated_person_address": "960",
@@ -68,8 +68,9 @@ export const webCT600RequestSchema = z
     }),
     declarant: z
       .object({
-        status: z.string().min(1, "Declarant status (e.g. Director) is required"),
         name: z.string().optional(),
+        status: z.string().min(1, "Declarant status (e.g. Director) is required"),
+        date: z.string().optional(),
       })
       .optional(),
     financials: z
@@ -337,7 +338,14 @@ export const webCT600RequestSchema = z
       });
     }
 
-    // Declarant status
+    // Declaration name, status & date
+    if (!data.declarant?.name?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["declarant", "name"],
+        message: "Declaration name is required",
+      });
+    }
     if (!data.declarant?.status) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -345,19 +353,10 @@ export const webCT600RequestSchema = z
         message: "Declarant status (e.g. Director) is required",
       });
     }
-
-    // Declaration name & date
-    if (!data.ct600?.declaration?.name?.trim() && !data.declarant?.name?.trim()) {
+    if (!data.declarant?.date) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["ct600", "declaration", "name"],
-        message: "Declaration name is required",
-      });
-    }
-    if (!data.ct600?.declaration?.date) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["ct600", "declaration", "date"],
+        path: ["declarant", "date"],
         message: "Declaration date is required",
       });
     }
@@ -491,9 +490,9 @@ export function getIssuesForDomId(
     if (issue.field === "utr" && domId === "wizard-utr") return true;
     if (issue.field === "period.start" && domId === "period-start") return true;
     if (issue.field === "period.end" && domId === "period-end") return true;
+    if (issue.field === "declarant.name" && domId === "declaration-name") return true;
     if (issue.field === "declarant.status" && domId === "declarant-status") return true;
-    if (issue.field === "ct600.declaration.name" && domId === "declaration-name") return true;
-    if (issue.field === "ct600.declaration.date" && domId === "ct600-declaration.date") return true;
+    if (issue.field === "declarant.date" && domId === "ct600-declaration.date") return true;
 
     if (issue.field.startsWith("financials.profit_and_loss.")) {
       const key = issue.field.slice("financials.profit_and_loss.".length);

@@ -92,7 +92,7 @@ func TestE2E_CT600DryRun_ReturnsIXBRL(t *testing.T) {
 			"start": "2024-01-01",
 			"end": "2024-12-31"
 		},
-		"declarant": {"name": "John Smith", "status": "Director"},
+		"declarant": {"name": "John Smith", "status": "Director", "date": "2024-12-31"},
 		"financials": {
 			"profit_and_loss": {"turnover": 500000},
 			"balance_sheet": {
@@ -184,7 +184,7 @@ func TestE2E_CT600DryRun_ContainsIXBRLTags(t *testing.T) {
 			"start": "2024-01-01",
 			"end": "2024-12-31"
 		},
-		"declarant": {"name": "Jane Roe", "status": "Director"},
+		"declarant": {"name": "Jane Roe", "status": "Director", "date": "2024-12-31"},
 		"financials": {
 			"profit_and_loss": {"turnover": 100000},
 			"balance_sheet": {"fixed_assets": 10000}

@@ -274,12 +274,6 @@ type BankDetails struct {
 	BuildingSocietyReference *string `json:"building_society_reference,omitempty"` // 940
 }
 
-type Declaration struct {
-	CompanyName *string `json:"company_name,omitempty"` // 950
-	Name        *string `json:"name,omitempty"`         // 975
-	Date        *string `json:"date,omitempty"`         // 980
-}
-
 // CT600Data wraps all the separate parts of the CT600 return.
 type CT600Data struct {
 	CompanyInfo          *CompanyInfo          `json:"company_info,omitempty"`
@@ -296,7 +290,6 @@ type CT600Data struct {
 	CapitalAllowances                   *CapitalAllowances                   `json:"capital_allowances,omitempty"`
 	LossesDeficitsAndExcessAmounts      *LossesDeficitsAndExcessAmounts      `json:"losses_deficits_and_excess_amounts,omitempty"`
 	OverpaymentsAndRepayments           *OverpaymentsAndRepayments           `json:"overpayments_and_repayments,omitempty"`
-	Declaration                         *Declaration                         `json:"declaration,omitempty"`
 	ExtraFields                         *ExtraFields                         `json:"extra_fields,omitempty"`
 }
 
@@ -352,9 +345,6 @@ func (d *CT600Data) Normalize() {
 	}
 	if d.OverpaymentsAndRepayments.BankDetails == nil {
 		d.OverpaymentsAndRepayments.BankDetails = &BankDetails{}
-	}
-	if d.Declaration == nil {
-		d.Declaration = &Declaration{}
 	}
 	if d.ExtraFields == nil {
 		d.ExtraFields = &ExtraFields{}

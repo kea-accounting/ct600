@@ -142,9 +142,11 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 	// ----------------------------------------------------------------
 	directorName := ""
 	directorStatus := ""
+	declarationDate := ""
 	if req.Declarant != nil {
 		directorName = req.Declarant.Name
 		directorStatus = req.Declarant.Status
+		declarationDate = req.Declarant.Date
 	}
 
 	// ----------------------------------------------------------------
@@ -274,8 +276,9 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 		IsDormant:           req.IsDormant,
 		IsPartnerInFirm:     req.IsPartnerInFirm,
 
-		DirectorName:   directorName,
-		DirectorStatus: directorStatus,
+		DirectorName:    directorName,
+		DirectorStatus:  directorStatus,
+		DeclarationDate: declarationDate,
 
 		Dates: dates,
 

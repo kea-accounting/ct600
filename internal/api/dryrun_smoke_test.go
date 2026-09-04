@@ -57,7 +57,7 @@ func TestDryRun_ComprehensiveFiling(t *testing.T) {
 		"utr": "1234567890",
 		"period": {"start": "2024-04-01", "end": "2025-03-31"},
 		"dry_run": true,
-		"declarant": {"name": "Jane Doe", "status": "Director"},
+		"declarant": {"name": "Jane Doe", "status": "Director", "date": "2025-03-31"},
 		"financials": {
 			"profit_and_loss": {"turnover": 100000, "staff_costs": 40000},
 			"balance_sheet": {
@@ -110,7 +110,7 @@ func TestDryRun_ReportsWarningsWithoutBlocking(t *testing.T) {
 		"utr": "1234567890",
 		"period": {"start": "2024-04-01", "end": "2025-03-31"},
 		"dry_run": true,
-		"declarant": {"name": "Jane Doe", "status": "Director"},
+		"declarant": {"name": "Jane Doe", "status": "Director", "date": "2025-04-01"},
 		"financials": {
 			"profit_and_loss": {"turnover": 700000},
 			"balance_sheet": {
@@ -119,8 +119,7 @@ func TestDryRun_ReportsWarningsWithoutBlocking(t *testing.T) {
 				"share_capital": 1000,
 				"profit_and_loss_account": 999
 			}
-		},
-		"ct600": {"declaration": {"name": "Jane Doe", "date": "2025-04-01"}}
+		}
 	}`
 
 	rec, resp := postCT600(t, payload)
@@ -142,8 +141,7 @@ func TestSubmit_SupplementaryPageRefused(t *testing.T) {
 		"declarant": {"name": "Jane Doe", "status": "Director"},
 		"financials": {"profit_and_loss": {"turnover": 50000}},
 		"ct600": {
-			"about_this_return": {"supplementary_pages": {"ct600_a": true}},
-			"declaration": {"name": "Jane Doe", "date": "2025-04-01"}
+			"about_this_return": {"supplementary_pages": {"ct600_a": true}}
 		},
 		"credentials": {"government_gateway_id": "gw", "government_gateway_password": "pw"}
 	}`
@@ -180,8 +178,7 @@ func TestDryRun_FieldLevelIssuesDeepLinkable(t *testing.T) {
 		fields[issue.Field] = issue.Message
 	}
 	for _, want := range []string{"company_number", "utr", "period.start", "period.end",
-		"declarant.status",
-		"ct600.declaration.date",
+		"declarant.name", "declarant.status", "declarant.date",
 		"financials.profit_and_loss.turnover"} {
 		assert.Containsf(t, fields, want, "expected issue for %q", want)
 	}

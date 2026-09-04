@@ -228,14 +228,12 @@ function toNumber(value: string): number | undefined {
 
 /**
  * Assembles the nested ct600 request object from the wizard's flat stores:
- * `values` holds text/number inputs keyed by field path, `flags` the booleans,
- * `declarationDate` the declaration date (box 980).
+ * `values` holds text/number inputs keyed by field path, `flags` the booleans.
  */
 export function buildCt600(
   values: Record<string, string>,
   flags: Record<string, boolean>,
   companyName: string,
-  declarationDate: string,
 ): CT600Data {
   const data: CT600Data = {}
 
@@ -275,13 +273,6 @@ export function buildCt600(
   data.company_info = {
     ...(companyName.trim() !== '' ? { company_name: companyName.trim() } : {}),
     type_of_company: '0',
-  }
-  if (declarationDate.trim() !== '') {
-    data.declaration = { ...data.declaration, date: declarationDate.trim() }
-  }
-  const declarationName = values['declaration.name']?.trim() ?? ''
-  if (declarationName !== '') {
-    data.declaration = { ...data.declaration, name: declarationName }
   }
 
   // Supplementary pages: only ticked flags are sent so the validator can

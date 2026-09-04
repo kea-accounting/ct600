@@ -21,7 +21,7 @@ func validRequest() CT600Request {
 			GovernmentGatewayID:       "gw",
 			GovernmentGatewayPassword: "pw",
 		},
-		Declarant: &Declarant{Name: "Jane Doe", Status: "Director"},
+		Declarant: &Declarant{Name: "Jane Doe", Status: "Director", Date: "2025-03-31"},
 		Financials: &Financials{
 			ProfitAndLoss: &ProfitAndLoss{Turnover: f64(50000)},
 			BalanceSheet: &BalanceSheet{
@@ -32,9 +32,7 @@ func validRequest() CT600Request {
 				ProfitAndLossAccount:   f64(3000),
 			},
 		},
-		CT600: &CT600Data{
-			Declaration: &Declaration{Name: str("Jane Doe"), Date: str("2025-03-31")},
-		},
+		CT600: &CT600Data{},
 	}
 }
 
@@ -52,8 +50,7 @@ func TestValidateCT600_MissingRequiredFields(t *testing.T) {
 	}
 	for _, want := range []string{
 		"company_number", "utr", "period.start", "period.end",
-		"declarant.status",
-		"ct600.declaration.date",
+		"declarant.name", "declarant.status", "declarant.date",
 		"financials.profit_and_loss.turnover", "financials.balance_sheet",
 	} {
 		assert.Truef(t, fields[want], "expected error for %q, got %+v", want, res.Errors)
