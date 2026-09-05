@@ -197,8 +197,16 @@ export const listFilings = async () =>
 export const getFiling = (filingId: string) =>
   api<Filing>(`/api/v1/filings/${filingId}`);
 
-export const getFilingView = (filingId: string) =>
-  api<FilingViewResult>(`/api/v1/filings/${filingId}/view`);
+export const getFilingView = (
+  filingId: string,
+  options?: { type?: string; includePL?: boolean },
+) => {
+  const params = new URLSearchParams()
+  if (options?.type) params.set('type', options.type)
+  if (options?.includePL !== undefined) params.set('include_pl', String(options.includePL))
+  const query = params.toString() ? `?${params.toString()}` : ''
+  return api<FilingViewResult>(`/api/v1/filings/${filingId}/view${query}`)
+}
 
 /** Stores the wizard's current state as a resumable DRAFT filing. */
 export const saveFilingDraft = (

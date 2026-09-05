@@ -753,6 +753,7 @@
                         </td>
                         <td />
                     </tr>
+                    {{if .IncludePL}}
                     <tr>
                         <td class="strong">
                             <a href="#ProfitAndLossSection">
@@ -761,6 +762,7 @@
                         </td>
                         <td />
                     </tr>
+                    {{end}}
                     <tr>
                         <td class="strong">
                             <a href="#BalanceSheetSection">
@@ -885,6 +887,7 @@
             </div>
             <div class="section-marker" id="CompanyInformationSection" />
         </div>
+        {{if .IncludePL}}
         <div class="page" id="ProfitAndLossOfAccount">
             <div class="header">
                 <h1 class="text--center">
@@ -1095,6 +1098,7 @@
             </div>
             <div class="section-marker" id="ProfitAndLossSection" />
         </div>
+        {{end}}
         <div class="page" id="BalanceSheet">
             <div class="header">
                 <h1 class="text--center">
