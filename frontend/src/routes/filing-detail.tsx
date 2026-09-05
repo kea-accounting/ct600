@@ -110,6 +110,12 @@ export function FilingDetailPage() {
   const [previewOpen, setPreviewOpen] = useState(false)
   const previewFrameRef = useRef<HTMLIFrameElement | null>(null)
 
+  const [publicAccountsOpen, setPublicAccountsOpen] = useState(false)
+  const [includePL, setIncludePL] = useState(true)
+  const [publicAccountsUrl, setPublicAccountsUrl] = useState<string | null>(null)
+  const [publicAccountsHtml, setPublicAccountsHtml] = useState<string | null>(null)
+  const publicAccountsFrameRef = useRef<HTMLIFrameElement | null>(null)
+
   const viewMutation = useMutation({
     mutationFn: () => getFilingView(filingId),
     onSuccess: (viewData) => {
@@ -132,6 +138,32 @@ export function FilingDetailPage() {
     },
     onError: (error: Error) => {
       toast.error('Failed to load filing preview', { description: error.message })
+    },
+  })
+
+  const publicAccountsMutation = useMutation({
+    mutationFn: (incPL: boolean) =>
+      getFilingView(filingId, { type: 'accounts', includePL: incPL }),
+    onSuccess: (viewData) => {
+      const doc = decodeBase64(viewData.ixbrl)
+      let validXml = false
+      try {
+        const parsed = new DOMParser().parseFromString(doc, 'application/xml')
+        validXml = parsed.getElementsByTagName('parsererror').length === 0
+      } catch {
+        validXml = false
+      }
+      setPublicAccountsUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev)
+        return validXml
+          ? URL.createObjectURL(new Blob([doc], { type: 'application/xhtml+xml' }))
+          : null
+      })
+      setPublicAccountsHtml(validXml ? null : doc)
+      setPublicAccountsOpen(true)
+    },
+    onError: (error: Error) => {
+      toast.error('Failed to load public accounts', { description: error.message })
     },
   })
 
@@ -184,18 +216,34 @@ export function FilingDetailPage() {
           </div>
         </div>
         {data && (
-          <Button
-            variant="outline"
-            onClick={() => viewMutation.mutate()}
-            disabled={viewMutation.isPending}
-          >
-            {viewMutation.isPending ? (
-              <LoaderCircleIcon className="animate-spin" />
-            ) : (
-              <EyeIcon />
+          <div className="flex items-center gap-2">
+            {data.status === 'ACCEPTED' && (
+              <Button
+                variant="outline"
+                onClick={() => publicAccountsMutation.mutate(includePL)}
+                disabled={publicAccountsMutation.isPending}
+              >
+                {publicAccountsMutation.isPending ? (
+                  <LoaderCircleIcon className="animate-spin" />
+                ) : (
+                  <PrinterIcon />
+                )}
+                Public Accounts (Companies House)
+              </Button>
             )}
-            View / Print Preview
-          </Button>
+            <Button
+              variant="outline"
+              onClick={() => viewMutation.mutate()}
+              disabled={viewMutation.isPending}
+            >
+              {viewMutation.isPending ? (
+                <LoaderCircleIcon className="animate-spin" />
+              ) : (
+                <EyeIcon />
+              )}
+              View / Print Preview
+            </Button>
+          </div>
         )}
       </div>
 
@@ -389,6 +437,74 @@ export function FilingDetailPage() {
           </p>
         </div>
       )}
+      <Dialog open={publicAccountsOpen} onOpenChange={setPublicAccountsOpen}>
+        <DialogContent className="flex h-[95vh] w-[96vw] max-w-[1600px] flex-col sm:max-w-[1600px]">
+          <DialogHeader className="space-y-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pr-20">
+              <div>
+                <DialogTitle>Public Accounts for Companies House</DialogTitle>
+                <DialogDescription>
+                  Statutory accounts document suitable for submission to Companies House.
+                </DialogDescription>
+              </div>
+              <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-1.5 text-xs font-medium">
+                <span className="text-muted-foreground pl-1">Profit &amp; Loss:</span>
+                <Button
+                  size="sm"
+                  variant={includePL ? 'default' : 'ghost'}
+                  className="h-7 text-xs px-2.5"
+                  onClick={() => {
+                    setIncludePL(true)
+                    publicAccountsMutation.mutate(true)
+                  }}
+                  disabled={publicAccountsMutation.isPending}
+                >
+                  Include
+                </Button>
+                <Button
+                  size="sm"
+                  variant={!includePL ? 'default' : 'ghost'}
+                  className="h-7 text-xs px-2.5"
+                  onClick={() => {
+                    setIncludePL(false)
+                    publicAccountsMutation.mutate(false)
+                  }}
+                  disabled={publicAccountsMutation.isPending}
+                >
+                  Exclude (Filleted)
+                </Button>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="absolute top-4 right-12"
+              onClick={() => {
+                publicAccountsFrameRef.current?.contentWindow?.print()
+              }}
+            >
+              <PrinterIcon />
+              Print
+            </Button>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-hidden rounded-md border bg-white shadow-sm">
+            {(publicAccountsUrl !== null || publicAccountsHtml !== null) && (
+              <iframe
+                ref={publicAccountsFrameRef}
+                sandbox={
+                  publicAccountsUrl !== null
+                    ? 'allow-same-origin allow-modals allow-scripts'
+                    : 'allow-modals'
+                }
+                src={publicAccountsUrl ?? undefined}
+                srcDoc={publicAccountsHtml ?? undefined}
+                className="h-full w-full border-0 bg-white"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent className="flex h-[95vh] w-[96vw] max-w-[1600px] flex-col sm:max-w-[1600px]">
           <DialogHeader>

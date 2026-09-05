@@ -598,10 +598,19 @@ func (api *API) HandleCreateCT600(w http.ResponseWriter, r *http.Request) {
 // @Produce json
 // @Security ApiKeyAuth
 // @Param filing_id path string true "Filing ID"
+// @Param type query string false "Document type to render (all, accounts)"
+// @Param include_pl query boolean false "Include Profit & Loss account (applies when type=accounts)"
 // @Success 200 {object} models.ApiSuccessResponse{data=models.FilingViewResponse}
 // @Router /filings/{filing_id}/view [get]
 func (api *API) HandleViewFiling(w http.ResponseWriter, r *http.Request) {
 	filingID := r.PathValue("filing_id")
+	docType := r.URL.Query().Get("type")
+	includePLParam := r.URL.Query().Get("include_pl")
+
+	includePL := true
+	if includePLParam == "false" || includePLParam == "0" {
+		includePL = false
+	}
 
 	orgID := ""
 	if id := identityFromContext(r); id != nil {
@@ -700,7 +709,14 @@ func (api *API) HandleViewFiling(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	html, err := api.Renderer.GenerateAllHtml(&view)
+
+	var html string
+	if docType == "accounts" {
+		view.IncludePL = includePL
+		html, err = api.Renderer.GenerateAccountsHtml(&view)
+	} else {
+		html, err = api.Renderer.GenerateAllHtml(&view)
+	}
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, apiErr("render_error", err.Error()))
 		return

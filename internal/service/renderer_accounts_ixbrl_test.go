@@ -275,6 +275,7 @@ func TestGenerateAccountsIXBRLIncomeBreakdown(t *testing.T) {
 // extraction assertions in scripts/validate_ixbrl.py.
 func sentinelAccountsView() models.AccountsView {
 	return models.AccountsView{
+		IncludePL:     true,
 		CompanyName:   "Test Sentinel Ltd",
 		CompanyNumber: "99999999",
 		UTR:           "9999999999",

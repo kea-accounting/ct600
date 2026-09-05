@@ -882,6 +882,110 @@ func Test_HandleViewFiling(t *testing.T) {
 	assert.NotContains(t, string(decoded), "content draft")
 }
 
+func Test_HandleViewFiling_AccountsType(t *testing.T) {
+	mock, err := pgxmock.NewPool()
+	require.NoError(t, err)
+	defer mock.Close()
+
+	previousPool := repository.Pool
+	repository.Pool = mock
+	defer func() { repository.Pool = previousPool }()
+
+	created := time.Now()
+	payload := []byte(`{
+		"company_number": "12345678",
+		"utr": "1234567890",
+		"period": {
+			"start": "2024-04-01",
+			"end": "2025-03-31"
+		},` + requiredFieldsJSON + `}`)
+
+	hmrcStatus := "accepted"
+	corrID := "corr-view-accounts"
+
+	t.Run("accounts type with include_pl=true includes Profit and Loss section", func(t *testing.T) {
+		rows := pgxmock.NewRows([]string{
+			"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
+			"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
+			"payload", "hmrc_response", "created_at", "updated_at",
+		}).AddRow("fil_acc1", "ct600", "org_1", "", "12345678", "Acme Ltd",
+			"1234567890", nil, "sandbox", "ACCEPTED", &hmrcStatus, &corrID,
+			payload, nil, created, created)
+
+		mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
+			WithArgs("fil_acc1").
+			WillReturnRows(rows)
+
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/filings/fil_acc1/view?type=accounts&include_pl=true", nil)
+		req.SetPathValue("filing_id", "fil_acc1")
+		req = req.WithContext(context.WithValue(req.Context(), IdentityContextKey, &Identity{Kind: "api_key", OrgID: "org_1"}))
+		rec := httptest.NewRecorder()
+
+		apiHandler := &API{
+			Renderer: service.NewRenderer("../../templates"),
+			Store:    repository.NewFilingStore(),
+		}
+		apiHandler.HandleViewFiling(rec, req)
+
+		assert.Equal(t, http.StatusOK, rec.Code)
+		var resp struct {
+			Success bool `json:"success"`
+			Data    struct {
+				Ixbrl string `json:"ixbrl"`
+			} `json:"data"`
+		}
+		err = json.Unmarshal(rec.Body.Bytes(), &resp)
+		require.NoError(t, err)
+
+		decoded, err := base64.StdEncoding.DecodeString(resp.Data.Ixbrl)
+		require.NoError(t, err)
+		assert.Contains(t, string(decoded), "Profit and Loss Account")
+		assert.Contains(t, string(decoded), "Balance sheet")
+		assert.NotContains(t, string(decoded), "CT600")
+	})
+
+	t.Run("accounts type with include_pl=false excludes Profit and Loss section", func(t *testing.T) {
+		rows := pgxmock.NewRows([]string{
+			"filing_id", "type", "org_id", "company_id", "company_number", "company_name",
+			"utr", "period_end", "environment", "status", "hmrc_status", "hmrc_correlation_id",
+			"payload", "hmrc_response", "created_at", "updated_at",
+		}).AddRow("fil_acc2", "ct600", "org_1", "", "12345678", "Acme Ltd",
+			"1234567890", nil, "sandbox", "ACCEPTED", &hmrcStatus, &corrID,
+			payload, nil, created, created)
+
+		mock.ExpectQuery("SELECT .* FROM filings WHERE filing_id = \\$1").
+			WithArgs("fil_acc2").
+			WillReturnRows(rows)
+
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/filings/fil_acc2/view?type=accounts&include_pl=false", nil)
+		req.SetPathValue("filing_id", "fil_acc2")
+		req = req.WithContext(context.WithValue(req.Context(), IdentityContextKey, &Identity{Kind: "api_key", OrgID: "org_1"}))
+		rec := httptest.NewRecorder()
+
+		apiHandler := &API{
+			Renderer: service.NewRenderer("../../templates"),
+			Store:    repository.NewFilingStore(),
+		}
+		apiHandler.HandleViewFiling(rec, req)
+
+		assert.Equal(t, http.StatusOK, rec.Code)
+		var resp struct {
+			Success bool `json:"success"`
+			Data    struct {
+				Ixbrl string `json:"ixbrl"`
+			} `json:"data"`
+		}
+		err = json.Unmarshal(rec.Body.Bytes(), &resp)
+		require.NoError(t, err)
+
+		decoded, err := base64.StdEncoding.DecodeString(resp.Data.Ixbrl)
+		require.NoError(t, err)
+		assert.NotContains(t, string(decoded), "Profit and Loss Account")
+		assert.Contains(t, string(decoded), "Balance sheet")
+		assert.NotContains(t, string(decoded), "CT600")
+	})
+}
+
 func Test_HandleViewFiling_Draft_ShowsWatermark(t *testing.T) {
 	mock, err := pgxmock.NewPool()
 	require.NoError(t, err)
