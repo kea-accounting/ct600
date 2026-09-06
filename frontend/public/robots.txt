@@ -1,0 +1,11 @@
+# robots.txt – CT600
+User-agent: *
+Allow: /
+
+# Disallow admin / auth routes (no index)
+Disallow: /auth/
+Disallow: /login
+Disallow: /signup
+
+# Sitemap reference
+Sitemap: https://ct600.tallstreet.com/sitemap.xml
