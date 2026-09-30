@@ -72,3 +72,25 @@ func TestBuildCT600View_AddressAndActivities(t *testing.T) {
 	assert.Equal(t, "SW1A 2AA", view.Address.PostalCode)
 	assert.Equal(t, "Public administration", view.PrincipalActivities)
 }
+
+// A CT600 filing renders the accounts attachment, so the profit and loss
+// account must be part of the view — otherwise the filed iXBRL omits the
+// P&L page and its tagged turnover and profit figures.
+func TestBuildCT600View_IncludesProfitAndLoss(t *testing.T) {
+	toPtr := func(f float64) *float64 { return &f }
+	req := CT600Request{
+		CompanyNumber: "12345678",
+		UTR:           "1234567890",
+		Period:        Period{Start: "2024-04-01", End: "2025-03-31"},
+		Financials: &Financials{
+			ProfitAndLoss: &ProfitAndLoss{
+				Turnover:   toPtr(100000),
+				StaffCosts: toPtr(40000),
+			},
+		},
+	}
+
+	view, err := BuildCT600View(req, "P&L Ltd")
+	require.NoError(t, err)
+	assert.True(t, view.IncludePL, "CT600 filings must carry the profit and loss account")
+}

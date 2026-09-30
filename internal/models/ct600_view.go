@@ -23,6 +23,10 @@ func BuildCT600View(req CT600Request, companyName string) (AccountsView, error) 
 	if err != nil {
 		return AccountsView{}, err
 	}
+	// A corporation tax filing always carries the profit and loss account:
+	// HMRC expects the accounts attachment to reconcile with the figures on
+	// the CT600, and FRS 105 micro-entity accounts are incomplete without it.
+	view.IncludePL = true
 	view.CompanyName = companyName
 	return view, nil
 }
