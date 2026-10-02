@@ -879,6 +879,7 @@ export function NewFilingPage() {
       `Turnover £${turnoverValue.toLocaleString("en-GB")} exceeds the micro-entity threshold of £${MICRO_ENTITY_TURNOVER_LIMIT.toLocaleString("en-GB")}.`,
     );
   }
+  const summaryTurnover = toNumber(formValues.plValues["turnover"] ?? "");
   const fixedAssets = toNumber(formValues.bsValues["fixed_assets"] ?? "") ?? 0;
   const currentAssets = toNumber(formValues.bsValues["current_assets"] ?? "") ?? 0;
   const creditorsWithin =
@@ -1710,7 +1711,11 @@ export function NewFilingPage() {
                 {formValues.periodStart} to {formValues.periodEnd}
               </dd>
               <dt className="text-muted-foreground">Turnover</dt>
-              <dd>{formValues.plValues["turnover"] ? `£${formValues.plValues["turnover"]}` : "—"}</dd>
+              <dd>
+                {summaryTurnover !== undefined
+                  ? `£${summaryTurnover.toLocaleString("en-GB")}`
+                  : "—"}
+              </dd>
               <dt className="text-muted-foreground">Declared by</dt>
               <dd>
                 {formValues.declarantName.trim() || "—"}
