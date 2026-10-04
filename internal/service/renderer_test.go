@@ -311,3 +311,39 @@ func TestAccountsFuncMap(t *testing.T) {
 		assert.Equal(t, 8, strings.Count(html, "<div"))
 	})
 }
+
+// A view built by hand — not through models.BuildAccountsView — must still
+// render an iXBRL document that references a real computation taxonomy.
+//
+// The templates emit the taxonomy as both the ct-comp XML namespace and the
+// computation's schemaRef. Leaving either empty produces a document HMRC
+// rejects and that fails XBRL validation: Arelle reports
+// ix10.11.1.2:missingReferences for every fact. This was a live CI failure,
+// because the sentinel test view is constructed directly and never went
+// through the builder that used to populate these fields.
+func TestRenderer_AlwaysReferencesAComputationTaxonomy(t *testing.T) {
+	cases := []struct {
+		name      string
+		periodEnd string
+		want      string
+	}{
+		{"a dated view uses the version for its period", "2024-12-31", "2024-01-01"},
+		{"a period past the 2024 window uses the 2025 version", "2026-10-02", "2025-01-01"},
+		{"an undated view still gets a usable taxonomy", "", "2024-01-01"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := NewRenderer("../../templates")
+			view := &models.AccountsView{Dates: models.AccountsDateFields{PeriodEnd: tc.periodEnd}}
+
+			html, err := r.GenerateComputationsHtml(view)
+			require.NoError(t, err)
+
+			assert.Contains(t, html, `xmlns:ct-comp="http://www.hmrc.gov.uk/schemas/ct/comp/`+tc.want+`"`)
+			assert.Contains(t, html, "/comp/"+tc.want+"/ct-comp-")
+			assert.NotContains(t, html, `xmlns:ct-comp=""`)
+			assert.NotContains(t, html, `xlink:href=""`)
+		})
+	}
+}

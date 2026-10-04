@@ -21,6 +21,26 @@ func NewRenderer(dir string) *Renderer {
 	return &Renderer{TemplatesDir: dir}
 }
 
+// prepare fills in the view fields the templates require but callers should not
+// have to know about, so a view built by hand cannot render an invalid document.
+//
+// The computation taxonomy in particular has to be derived here rather than
+// left to the caller: the templates emit it as both the ct-comp XML namespace
+// and the computation's schemaRef, and an unset value renders as an empty
+// namespace and an empty href — which HMRC rejects outright and which fails
+// XBRL validation. Deriving it from the accounting period end date, which the
+// view always carries, removes the chance of that happening.
+func (r *Renderer) prepare(view *models.AccountsView) {
+	if view.CT600 == nil {
+		view.CT600 = &models.CT600Data{}
+	}
+	view.CT600.Normalize()
+
+	tax := models.ComputationTaxonomyFor(view.Dates.PeriodEnd)
+	view.CompTaxonomyNamespace = tax.Namespace
+	view.CompTaxonomyEntryPoint = tax.EntryPoint
+}
+
 func (r *Renderer) GenerateAllHtml(view *models.AccountsView) (string, error) {
 	tmplFiles := []string{
 		filepath.Join(r.TemplatesDir, "all.html"),
@@ -35,10 +55,7 @@ func (r *Renderer) GenerateAllHtml(view *models.AccountsView) (string, error) {
 		return "", fmt.Errorf("accounts template parse: %w", err)
 	}
 
-	if view.CT600 == nil {
-		view.CT600 = &models.CT600Data{}
-	}
-	view.CT600.Normalize()
+	r.prepare(view)
 
 	var buf bytes.Buffer
 	if err := t.ExecuteTemplate(&buf, "all.html", view); err != nil {
@@ -60,10 +77,7 @@ func (r *Renderer) GenerateAccountsHtml(view *models.AccountsView) (string, erro
 		return "", fmt.Errorf("accounts template parse: %w", err)
 	}
 
-	if view.CT600 == nil {
-		view.CT600 = &models.CT600Data{}
-	}
-	view.CT600.Normalize()
+	r.prepare(view)
 
 	var buf bytes.Buffer
 	if err := t.ExecuteTemplate(&buf, "accounts.html", view); err != nil {
@@ -86,10 +100,7 @@ func (r *Renderer) GenerateComputationsHtml(view *models.AccountsView) (string, 
 		return "", fmt.Errorf("computations template parse: %w", err)
 	}
 
-	if view.CT600 == nil {
-		view.CT600 = &models.CT600Data{}
-	}
-	view.CT600.Normalize()
+	r.prepare(view)
 
 	var buf bytes.Buffer
 	if err := t.ExecuteTemplate(&buf, "computations.html", view); err != nil {
@@ -111,10 +122,7 @@ func (r *Renderer) GenerateCT600Html(view *models.AccountsView) (string, error) 
 		return "", fmt.Errorf("ct600 template parse: %w", err)
 	}
 
-	if view.CT600 == nil {
-		view.CT600 = &models.CT600Data{}
-	}
-	view.CT600.Normalize()
+	r.prepare(view)
 
 	var buf bytes.Buffer
 	if err := t.ExecuteTemplate(&buf, "ct600.html", view); err != nil {
