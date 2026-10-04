@@ -30,6 +30,13 @@ type AccountsView struct {
 	IncludePL                      bool               `json:"include_pl"`
 	ProductID                      string             `json:"product_id"`
 	IncludeComputationMeasurements bool               `json:"include_computation_measurements"`
+
+	// CompTaxonomyNamespace and CompTaxonomyEntryPoint identify the HMRC
+	// Corporation Tax computation taxonomy this return references, chosen from
+	// the accounting period end date (see ComputationTaxonomyFor). Not exposed
+	// in the API: they exist only for the rendering templates.
+	CompTaxonomyNamespace  string `json:"-"`
+	CompTaxonomyEntryPoint string `json:"-"`
 }
 
 // AccountsDateFields carries every date-format variant that the template needs.

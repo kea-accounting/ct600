@@ -263,6 +263,10 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 	// ----------------------------------------------------------------
 	offBS := "No"
 
+	// The computation taxonomy is chosen by the accounting period end date:
+	// HMRC accepts a version only for periods ending within its window.
+	tax := ComputationTaxonomyFor(dates.PeriodEnd)
+
 	return AccountsView{
 		CompanyName:   req.CompanyName,
 		CompanyNumber: req.CompanyNumber,
@@ -281,6 +285,9 @@ func BuildAccountsView(req AccountsRequest) (AccountsView, error) {
 		DeclarationDate: declarationDate,
 
 		Dates: dates,
+
+		CompTaxonomyNamespace:  tax.Namespace,
+		CompTaxonomyEntryPoint: tax.EntryPoint,
 
 		PL:      pl,
 		PLPrior: plPrior,

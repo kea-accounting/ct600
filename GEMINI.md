@@ -77,6 +77,22 @@ Because a company in the marginal band is charged at the *main* rate, the rate a
 
 `scripts/validate_ct600.py` enforces F046.0, F220.3, F047.0, N049.0 and the F034/F041 rate rules locally, so these are caught before a filing is spent.
 
+### The computation taxonomy window (error 3320)
+
+The computation taxonomy is referenced by the `ct-comp` namespace and a `schemaRef` in the attached computations. HMRC accepts each version only for accounting periods ending within a published window — *Taxonomies accepted by HMRC*, section 1.1 — regardless of when the version was released:
+
+| CT computational | Accepted for accounting periods ending |
+| --- | --- |
+| 2023 | on or before 31 March 2025 |
+| 2024 | on or before 31 March 2026 |
+| 2025 | to be advised |
+
+A return whose accounting period ends after the referenced version's limit is rejected with **3320**, "the period to which this Return's Computation applies does not coincide with the effective from/to dates of the referenced Computation Taxonomy". The window is keyed on the period **end** date alone: `internal/integration/taxonomy_window_test.go` demonstrates that a 365-day period ending 31 March 2026 is accepted while a 61-day period ending 30 April 2026 is rejected under the 2024 taxonomy, so neither the length of the accounting period nor a change of accounting date is the cause.
+
+`models.ComputationTaxonomyFor` selects the version from the period end date and the templates render it into both the namespace and the `schemaRef`. A version is only adopted once a filing would otherwise fall outside the window of the one in use — earlier periods keep the version they already file under, because the tags this service emits target the current taxonomy and moving a working filing onto an older one risks using concepts that version does not define.
+
+The 2025 taxonomy is **not publicly distributed**: `CT2025-v1.0.0.zip` redirects to the National Archives and `.../comp/2025-01-01/ct-comp-2025.xsd` returns 404. HMRC issues it to recognised software developers directly. Its namespace and entry point are confirmed against HMRC's validator by the integration test above, which files a real return under it. If HMRC ever changes the namespace, that test is what catches it.
+
 Every poll response is stored verbatim on the filing (`hmrc_response.raw_xml`) because the CT600 result body — the `IREnvelope` acknowledgement — has no typed representation; without the raw document a success and an empty response are indistinguishable after the fact.
 
 To ask HMRC about a submission that has already been filed, use the correlation ID recorded on the filing (`GET /api/v1/filings/{filing_id}` → `hmrc_correlation_id`). No Gateway credentials are needed to poll, so the original return does not have to be reconstructed:
