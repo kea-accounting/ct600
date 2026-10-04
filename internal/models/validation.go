@@ -113,6 +113,19 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 			addErr(errIssue("ct600.overpayments_and_repayments.nominated_person_address", "960",
 				"Nominated person address is required when requesting a repayment to an external account"))
 		}
+		if orp == nil || orp.NominatedPersonReference == nil || *orp.NominatedPersonReference == "" {
+			addErr(errIssue("ct600.overpayments_and_repayments.nominated_person_reference", "965",
+				"Nominated person reference is required when requesting a repayment to an external account"))
+		}
+		// Box 960 is filed as two or three 28-character lines. An address that
+		// has no such encoding cannot be filed, and trimming it to fit would
+		// send the repayment somewhere other than where it was addressed.
+		if orp != nil && orp.NominatedPersonAddress != nil && *orp.NominatedPersonAddress != "" {
+			if _, ok := NormalizeCTAddress(*orp.NominatedPersonAddress); !ok {
+				addErr(errIssue("ct600.overpayments_and_repayments.nominated_person_address", "960",
+					"Nominated person address must be expressible in three lines of 28 characters, using letters, digits and the characters , . ( ) / ' & -"))
+			}
+		}
 	}
 
 	// Supplementary pages: this service files the core CT600 only. A ticked

@@ -156,7 +156,8 @@ func TestValidateCT600_NominatedPersonOnlyRequiredForExternalAccount(t *testing.
 	assert.Empty(t, res.Errors, "got %+v", res.Errors)
 
 	// Bank details present (repayment to an external account) without the
-	// nominee → both name and address are required.
+	// nominee → status, name, address and reference are all required: the
+	// schema's PaymentToPerson sequence has no optional child.
 	req.CT600.OverpaymentsAndRepayments = &OverpaymentsAndRepayments{
 		BankDetails: &BankDetails{BankName: str("ACME Bank")},
 	}
@@ -165,13 +166,20 @@ func TestValidateCT600_NominatedPersonOnlyRequiredForExternalAccount(t *testing.
 	for _, e := range res.Errors {
 		fields[e.Field] = true
 	}
-	assert.True(t, fields["ct600.overpayments_and_repayments.nominated_person_name"], "got %+v", res.Errors)
-	assert.True(t, fields["ct600.overpayments_and_repayments.nominated_person_address"], "got %+v", res.Errors)
+	for _, want := range []string{
+		"ct600.overpayments_and_repayments.nominated_person_status",
+		"ct600.overpayments_and_repayments.nominated_person_name",
+		"ct600.overpayments_and_repayments.nominated_person_address",
+		"ct600.overpayments_and_repayments.nominated_person_reference",
+	} {
+		assert.Truef(t, fields[want], "expected error for %q, got %+v", want, res.Errors)
+	}
 
 	// Supplying the nominee clears the errors.
 	req.CT600.OverpaymentsAndRepayments.NominatedPersonStatus = str("Director")
 	req.CT600.OverpaymentsAndRepayments.NominatedPersonName = str("Jane Doe")
 	req.CT600.OverpaymentsAndRepayments.NominatedPersonAddress = str("1 High Street")
+	req.CT600.OverpaymentsAndRepayments.NominatedPersonReference = str("NOM12345")
 	res = ValidateCT600(req, false)
 	assert.Empty(t, res.Errors, "got %+v", res.Errors)
 }

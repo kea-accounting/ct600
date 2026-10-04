@@ -624,11 +624,15 @@ type AddressXML struct {
 	PostCode string   `xml:"PostCode,omitempty"`
 }
 
+// PaymentToPersonXML is the repayment-to-a-nominated-person block (boxes 945
+// to 965). The schema's sequence is exactly Recipient, Address and
+// NomineeReference, all mandatory, and it declares no attributes — so there is
+// nowhere for the box 945 authority status to go, and a partial block is
+// invalid.
 type PaymentToPersonXML struct {
-	Status           *string     `xml:"status,attr,omitempty"`
-	Recipient        *string     `xml:"Recipient,omitempty"`
-	Address          *AddressXML `xml:"Address,omitempty"`
-	NomineeReference *string     `xml:"NomineeReference,omitempty"`
+	Recipient        string     `xml:"Recipient"`
+	Address          AddressXML `xml:"Address"`
+	NomineeReference string     `xml:"NomineeReference"`
 }
 
 type OverpaymentsRepaymentsXML struct {
@@ -1286,29 +1290,12 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 			}
 		}
 
-		var paymentToPerson *PaymentToPersonXML
-		if op.NominatedPersonName != nil || op.NominatedPersonAddress != nil {
-			paymentToPerson = &PaymentToPersonXML{
-				Status:           op.NominatedPersonStatus,
-				Recipient:        op.NominatedPersonName,
-				NomineeReference: op.NominatedPersonReference,
-			}
-			if op.NominatedPersonAddress != nil && *op.NominatedPersonAddress != "" {
-				addrLines := strings.Split(*op.NominatedPersonAddress, "\n")
-				lines := make([]string, 0, len(addrLines))
-				for _, line := range addrLines {
-					trimmed := strings.TrimSpace(line)
-					if trimmed != "" {
-						lines = append(lines, trimmed)
-					}
-				}
-				if len(lines) > 0 {
-					paymentToPerson.Address = &AddressXML{
-						Line: lines,
-					}
-				}
-			}
-		}
+		// The schema requires Recipient, Address and NomineeReference together,
+		// so the block is emitted only when all three are present and the
+		// address has a valid 2-3 line encoding. ValidateCT600 rejects the
+		// incomplete and unencodable cases; filing a trimmed address would pay
+		// someone other than the nominated person.
+		paymentToPerson := buildPaymentToPerson(op)
 
 		var rdCond *string
 		if data.ExtraFields != nil {
@@ -1331,6 +1318,31 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 
 	return ret, nil
 }
+
+// buildPaymentToPerson renders the box 960 nominated-person block, or nil when
+// it is absent or incomplete. Emitting only complete blocks keeps the
+// mandatory Recipient/Address/NomineeReference sequence intact; the inputs
+// have already been validated, so anything missing here is data the user was
+// never asked for.
+func buildPaymentToPerson(op *models.OverpaymentsAndRepayments) *PaymentToPersonXML {
+	if op == nil {
+		return nil
+	}
+	if blankPtr(op.NominatedPersonName) || blankPtr(op.NominatedPersonAddress) || blankPtr(op.NominatedPersonReference) {
+		return nil
+	}
+	lines, ok := models.NormalizeCTAddress(*op.NominatedPersonAddress)
+	if !ok {
+		return nil
+	}
+	return &PaymentToPersonXML{
+		Recipient:        strings.TrimSpace(*op.NominatedPersonName),
+		Address:          AddressXML{Line: lines},
+		NomineeReference: strings.TrimSpace(*op.NominatedPersonReference),
+	}
+}
+
+func blankPtr(s *string) bool { return s == nil || strings.TrimSpace(*s) == "" }
 
 func makeChargeAndAllowance(bal, cap *float64) *ChargeAndAllowanceXML {
 	if bal == nil && cap == nil {
