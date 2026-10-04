@@ -363,7 +363,6 @@ type ExtraFields struct {
 	ResidentialPropertyDeveloperTaxRpdtPayable                        *float64 `json:"residentialpropertydevelopertaxrpdtpayable,omitempty"`                        // 497
 	CorporationTaxChargeable                                          *float64 `json:"corporationtaxchargeable,omitempty"`                                          // 440
 	EnergyOilAndGasProfitsLevyEogplAmountsLiable                      *float64 `json:"energyoilandgasprofitslevyeogplamountsliable,omitempty"`                      // 986
-	TotalOfDeductionsAndReliefs                                       *float64 `json:"totalofdeductionsandreliefs,omitempty"`                                       // 295
 	UkPropertyBusinessLossesForThisOrPreviousAccountingPeriod         *float64 `json:"ukpropertybusinesslossesforthisorpreviousaccountingperiod,omitempty"`         // 250
 	NumberOfAssociatedCompaniesInThisPeriod                           *int     `json:"numberofassociatedcompaniesinthisperiod,omitempty"`                           // 326
 	FullExpensing                                                     *float64 `json:"fullexpensing,omitempty"`                                                     // 733
@@ -397,11 +396,9 @@ type ExtraFields struct {
 	HasMadeCrossBorderRoyaltyPayments                                 *bool    `json:"hasmadecrossborderroyaltypayments,omitempty"`                                 // 645
 	SpecialCircumstances                                              *bool    `json:"specialcircumstances,omitempty"`                                              // 8
 	CompanyPartOfAGroupThatIsNotSmall                                 *bool    `json:"companypartofagroupthatisnotsmall,omitempty"`                                 // 60
-	ProfitsBeforeQualifyingDonationsAndGroupRelief                    *float64 `json:"profitsbeforequalifyingdonationsandgrouprelief,omitempty"`                    // 300
 	FreeportsAndInvestmentZones                                       *bool    `json:"freeportsandinvestmentzones,omitempty"`                                       // 143
 	NoticeOfDisclosableAvoidanceSchemes                               *bool    `json:"noticeofdisclosableavoidanceschemes,omitempty"`                               // 65
 	YesGoods                                                          *bool    `json:"yesgoods,omitempty"`                                                          // 618
-	TradingLossesBroughtForwardSetAgainstTradingProfits               *float64 `json:"tradinglossesbroughtforwardsetagainsttradingprofits,omitempty"`               // 160
 	NetCorporationTaxLiability                                        *float64 `json:"netcorporationtaxliability,omitempty"`                                        // 475
 	TonnageTax                                                        *bool    `json:"tonnagetax,omitempty"`                                                        // 120
 	CompanyQualifiesForSmeExemption                                   *bool    `json:"companyqualifiesforsmeexemption,omitempty"`                                   // 75

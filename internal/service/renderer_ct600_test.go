@@ -112,8 +112,7 @@ func TestCT600RenderingValidation(t *testing.T) {
 	view.CT600.Income.BanksAndOtherFinancialConcerns = ptrBool(true)
 	// Boxes 160, 165, 295 and 300 render from the computed chain rather than
 	// the raw input. The figures are kept consistent here: 165 = 155 - 160.
-	view.Comp.NetTradingProfits = 265.5 // 155
-	view.CT600.ExtraFields.TradingLossesBroughtForwardSetAgainstTradingProfits = ptrFloat64Renderer(160.5)
+	view.Comp.NetTradingProfits = 265.5            // 155
 	view.Comp.TradingLossesBroughtForward = 100.5  // 160
 	view.Comp.NetTradingProfitsAfterLosses = 165.5 // 165
 	view.Comp.ProfitsFromNonTradingLoan = 170.5    // 170
@@ -142,8 +141,6 @@ func TestCT600RenderingValidation(t *testing.T) {
 	view.CT600.DeductionsAndReliefs.AmountsCarriedBackFromLaterPeriodsIncluded = ptrBool(true)
 	view.CT600.DeductionsAndReliefs.TradingLossesCarriedForward = ptrFloat64Renderer(285.5)
 	view.CT600.DeductionsAndReliefs.NonTradeCapitalAllowances = ptrFloat64Renderer(290.5)
-	view.CT600.ExtraFields.TotalOfDeductionsAndReliefs = ptrFloat64Renderer(295.5)
-	view.CT600.ExtraFields.ProfitsBeforeQualifyingDonationsAndGroupRelief = ptrFloat64Renderer(300.5)
 	view.Comp.TotalOfDeductionsAndReliefs = 295.5
 	view.Comp.ProfitsBeforeQualifyingDonationsAndGroupRelief = 300.5
 	view.Comp.QualifyingDonations = 305.5

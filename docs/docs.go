@@ -1425,10 +1425,6 @@ const docTemplate = `{
                     "description": "886",
                     "type": "number"
                 },
-                "profitsbeforequalifyingdonationsandgrouprelief": {
-                    "description": "300",
-                    "type": "number"
-                },
                 "putanxinbox455ifbox450includesanunderlyingratereliefclaim": {
                     "description": "455",
                     "type": "boolean"
@@ -1513,20 +1509,12 @@ const docTemplate = `{
                     "description": "120",
                     "type": "boolean"
                 },
-                "totalofdeductionsandreliefs": {
-                    "description": "295",
-                    "type": "number"
-                },
                 "totalreliefsanddeductionintermsoftax": {
                     "description": "470",
                     "type": "number"
                 },
                 "totalturnoverfromtrade": {
                     "description": "145",
-                    "type": "number"
-                },
-                "tradinglossesbroughtforwardsetagainsttradingprofits": {
-                    "description": "160",
                     "type": "number"
                 },
                 "ukpropertybusinesslossesforthisorpreviousaccountingperiod": {
@@ -1865,9 +1853,6 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "brought_forward": {
-                    "type": "number"
-                },
-                "property_losses_brought_forward": {
                     "type": "number"
                 }
             }

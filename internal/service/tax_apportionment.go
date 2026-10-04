@@ -123,13 +123,6 @@ func CalculateCT600Tax(startStr, endStr string, profitsBeforeOtherDeductions, to
 	ct600.TaxCalculation.FY2Tax1 = nil
 	ct600.TaxCalculation.MarginalReliefForRingFenceTrades = nil
 
-	// Compute ProfitsBeforeQualifyingDonationsAndGroupRelief (Box 300):
-	// box 235 minus box 295. Requires the deductions total to be present.
-	if ct600.ExtraFields.TotalOfDeductionsAndReliefs != nil {
-		box300 := math.Round((profitsBeforeOtherDeductions-*ct600.ExtraFields.TotalOfDeductionsAndReliefs)*100) / 100
-		ct600.ExtraFields.ProfitsBeforeQualifyingDonationsAndGroupRelief = &box300 // Box 300
-	}
-
 	fyStart := GetFinancialYear(start)
 	fyEnd := GetFinancialYear(end)
 

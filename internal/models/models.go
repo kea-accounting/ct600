@@ -90,8 +90,7 @@ type TaxAdjustments struct {
 }
 
 type Losses struct {
-	BroughtForward               *float64 `json:"brought_forward,omitempty"`
-	PropertyLossesBroughtForward *float64 `json:"property_losses_brought_forward,omitempty"`
+	BroughtForward *float64 `json:"brought_forward,omitempty"`
 }
 
 type PriorYear struct {

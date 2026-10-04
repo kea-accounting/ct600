@@ -411,18 +411,29 @@ func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsVi
 	// no box reported them, leaving the return irreconcilable. Reporting them
 	// in 160 keeps the same reduction in the tax base while making
 	// [165] = [155] - [160] hold.
-	comp.NetTradingProfits = whole(comp.AdjustedTradingProfit)                                             // 155
-	comp.TradingLossesBroughtForward = whole(tradingLossesBroughtForward(fin, ct600))                      // 160
-	comp.NetTradingProfitsAfterLosses = comp.NetTradingProfits - comp.TradingLossesBroughtForward          // 165
-	comp.ProfitsFromNonTradingLoan = whole(comp.InterestReceived)                                          // 170
-	comp.ProfitsBeforeOtherDeductions = comp.NetTradingProfitsAfterLosses + comp.ProfitsFromNonTradingLoan // 235
+	comp.NetTradingProfits = whole(comp.AdjustedTradingProfit)                                    // 155
+	comp.TradingLossesBroughtForward = whole(tradingLossesBroughtForward(fin))                    // 160
+	comp.NetTradingProfitsAfterLosses = comp.NetTradingProfits - comp.TradingLossesBroughtForward // 165
+	comp.ProfitsFromNonTradingLoan = whole(comp.InterestReceived)                                 // 170
 
-	// [300] = [235] - [295], and [315] = [300] - ([305] + [310] + [312]).
+	// Box 235 is the sum of every income box net of the losses brought forward
+	// against it: [165] + [170] + [175] + [180] + [185] + [190] + [195] + [200]
+	// + [205] + [220] - ([225] + [230]). Boxes 225 and 230 used to be reported
+	// without being deducted here, so they neither reduced the tax base nor
+	// reconciled, and HMRC rejects the return on rule F014.1.
+	comp.OtherIncomeBoxes = whole(otherIncomeBoxes(ct600))                                         // 175-205
+	comp.NetChargeableGains = whole(derefFloatOrNil(chargeableGains(ct600)))                       // 220
+	comp.LossesBroughtForwardAgainstInvestmentIncome = whole(lossesAgainstInvestmentIncome(ct600)) // 225
+	comp.NonTradeDeficitsBroughtForward = whole(nonTradeDeficitsBroughtForward(ct600))             // 230
+	comp.ProfitsBeforeOtherDeductions = comp.NetTradingProfitsAfterLosses + comp.ProfitsFromNonTradingLoan +
+		comp.OtherIncomeBoxes + comp.NetChargeableGains -
+		(comp.LossesBroughtForwardAgainstInvestmentIncome + comp.NonTradeDeficitsBroughtForward) // 235
+
+	// [295] is always the sum of boxes 240 to 290. It used to accept an
+	// override, which let a caller report a total the individual boxes did not
+	// support; HMRC rejects that on rule F021.0.
 	box295 := 0.0
-	if ct600 != nil && ct600.ExtraFields != nil {
-		box295 = derefFloat(ct600.ExtraFields.TotalOfDeductionsAndReliefs)
-	}
-	if ct600 != nil && box295 == 0 {
+	if ct600 != nil {
 		box295 = sumDeductionBoxes(ct600.DeductionsAndReliefs)
 	}
 	qualifyingDonations := 0.0
@@ -469,17 +480,65 @@ func sumDeductionBoxes(d *DeductionsAndReliefs) float64 {
 		derefFloat(d.NonTradeCapitalAllowances)
 }
 
-// tradingLossesBroughtForward totals the inputs HMRC expects in box 160,
-// trading losses brought forward and set against trading profits. The
-// accounts-level figure and the explicit CT600 box input describe the same
-// thing, so they are summed rather than one silently overriding the other.
-func tradingLossesBroughtForward(fin *Financials, ct600 *CT600Data) float64 {
-	total := 0.0
-	if fin != nil && fin.Losses != nil {
-		total += derefFloat(fin.Losses.BroughtForward)
+// tradingLossesBroughtForward returns the trading losses set against trading
+// profits that box 160 reports. A second, duplicate input for the same figure
+// used to live on ExtraFields; summing both double-counted whenever a caller
+// supplied them together.
+func tradingLossesBroughtForward(fin *Financials) float64 {
+	if fin == nil || fin.Losses == nil {
+		return 0
 	}
-	if ct600 != nil && ct600.ExtraFields != nil {
-		total += derefFloat(ct600.ExtraFields.TradingLossesBroughtForwardSetAgainstTradingProfits)
+	return derefFloat(fin.Losses.BroughtForward)
+}
+
+// chargeableGains and friends are nil-safe accessors for the boxes that feed
+// box 235, so the chain above stays readable.
+func chargeableGains(ct600 *CT600Data) *ChargeableGains {
+	if ct600 == nil {
+		return nil
+	}
+	return ct600.ChargeableGains
+}
+
+func derefFloatOrNil(v *ChargeableGains) float64 {
+	if v == nil {
+		return 0
+	}
+	return derefFloat(v.NetChargeableGains)
+}
+
+func lossesAgainstInvestmentIncome(ct600 *CT600Data) float64 {
+	if ct600 == nil || ct600.DeductionsAndReliefs == nil {
+		return 0
+	}
+	return derefFloat(ct600.DeductionsAndReliefs.LossesBroughtForwardAgainstInvestmentIncome)
+}
+
+func nonTradeDeficitsBroughtForward(ct600 *CT600Data) float64 {
+	if ct600 == nil || ct600.DeductionsAndReliefs == nil {
+		return 0
+	}
+	return derefFloat(ct600.DeductionsAndReliefs.NonTradeDeficitsBroughtForward)
+}
+
+func otherIncomeBoxes(ct600 *CT600Data) float64 {
+	if ct600 == nil {
+		return 0
+	}
+	// Each box is truncated before being added, because that is how each one is
+	// reported. Summing the raw pence first and truncating once would let box
+	// 235 drift from the boxes it is required to equal.
+	total := 0.0
+	if ct600.Income != nil {
+		total += whole(derefFloat(ct600.Income.AnnualPaymentsNotOtherwiseCharged))
+		total += whole(derefFloat(ct600.Income.NonExemptDividendsFromNonUKResident))
+		total += whole(derefFloat(ct600.Income.IncomeTaxDeducted))
+		total += whole(derefFloat(ct600.Income.NonTradingGainsOnIntangibleFixedAssets))
+		total += whole(derefFloat(ct600.Income.TonnageTaxProfits))
+		total += whole(derefFloat(ct600.Income.IncomeNotUnderAnyOtherHeading))
+	}
+	if ct600.ExtraFields != nil {
+		total += whole(derefFloat(ct600.ExtraFields.IncomeFromAPropertyBusiness))
 	}
 	return total
 }

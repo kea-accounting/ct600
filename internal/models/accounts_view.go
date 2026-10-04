@@ -91,6 +91,10 @@ type ComputationsView struct {
 	TradingLossesBroughtForward                    float64 `json:"trading_losses_brought_forward"`      // 160
 	NetTradingProfitsAfterLosses                   float64 `json:"net_trading_profits_after_losses"`    // 165
 	ProfitsFromNonTradingLoan                      float64 `json:"profits_from_non_trading_loan"`       // 170
+	OtherIncomeBoxes                               float64 `json:"other_income_boxes"`                  // 175+180+185+190+195+200+205
+	NetChargeableGains                             float64 `json:"net_chargeable_gains"`                // 220
+	LossesBroughtForwardAgainstInvestmentIncome    float64 `json:"losses_against_investment_income"`    // 225
+	NonTradeDeficitsBroughtForward                 float64 `json:"non_trade_deficits_brought_forward"`  // 230
 	ProfitsBeforeOtherDeductions                   float64 `json:"profits_before_other_deductions"`     // 235
 	QualifyingDonations                            float64 `json:"qualifying_donations"`                // 305
 	TotalOfDeductionsAndReliefs                    float64 `json:"total_of_deductions_and_reliefs"`     // 295

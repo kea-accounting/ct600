@@ -96,12 +96,12 @@ func TestCalculateCT600Tax_ComputesBoxesWithoutReconciliationInput(t *testing.T)
 	assert.Equal(t, *ct600.ExtraFields.TaxChargeable, *ct600.TaxReconciliation.SelfAssessmentBeforeRestitutionAndCoronavirus)
 }
 
-func TestCalculateCT600Tax_ComputesBoxes300And600(t *testing.T) {
+func TestCalculateCT600Tax_ComputesBoxes600And605(t *testing.T) {
 	deductions := 295.25
 	paid := 100.0
 	ct600 := &models.CT600Data{
-		ExtraFields: &models.ExtraFields{
-			TotalOfDeductionsAndReliefs: &deductions,
+		DeductionsAndReliefs: &models.DeductionsAndReliefs{
+			ManagementExpenses: &deductions,
 		},
 		TaxReconciliation: &models.TaxReconciliation{
 			TaxAlreadyPaid: &paid,
@@ -110,10 +110,6 @@ func TestCalculateCT600Tax_ComputesBoxes300And600(t *testing.T) {
 
 	err := CalculateCT600Tax("2024-12-01", "2025-11-30", 106329.0, 106329.0, ct600)
 	assert.NoError(t, err)
-
-	// Box 300 = box 235 minus box 295.
-	require.NotNil(t, ct600.ExtraFields.ProfitsBeforeQualifyingDonationsAndGroupRelief)
-	assert.Equal(t, 106329.0-deductions, *ct600.ExtraFields.ProfitsBeforeQualifyingDonationsAndGroupRelief)
 
 	// Box 600 = box 525 minus credit boxes (here only box 595); box 605 is zero.
 	box525 := *ct600.TaxReconciliation.SelfAssessmentBeforeRestitutionAndCoronavirus

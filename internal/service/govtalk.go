@@ -866,8 +866,8 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 	calc := &CompanyTaxCalculationXML{
 		Income: IncomeXML{
 			Trading: TradingIncomeXML{
-				Profits:              HMRCWholePound(comp.NetTradingProfits),          // 155
-				LossesBroughtForward: wholeOrNil(&comp.TradingLossesBroughtForward),   // 160
+				Profits:              HMRCWholePound(comp.NetTradingProfits),            // 155
+				LossesBroughtForward: wholeOrNil(&comp.TradingLossesBroughtForward),     // 160
 				NetProfits:           HMRCWholePound(comp.NetTradingProfitsAfterLosses), // 165
 			},
 			NonTradingLoanProfitsAndGains:           wholeOrNil(&comp.ProfitsFromNonTradingLoan), // 170

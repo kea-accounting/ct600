@@ -279,7 +279,7 @@ func TestBuildGovTalkMessage_BoxArithmetic(t *testing.T) {
 	}
 
 	t.Run("box 315 equals box 300 minus donations and group relief", func(t *testing.T) {
-		deductions, unquoted, management := 1200.75, 200.25, 1000.50
+		unquoted, management := 200.25, 1000.50
 		donations, groupRelief, groupReliefCF := 500.60, 300.20, 45.90
 
 		ct := &models.CT600Data{}
@@ -290,7 +290,6 @@ func TestBuildGovTalkMessage_BoxArithmetic(t *testing.T) {
 			GroupRelief:                        &groupRelief,
 			GroupReliefForCarriedForwardLosses: &groupReliefCF,
 		}
-		ct.ExtraFields = &models.ExtraFields{TotalOfDeductionsAndReliefs: &deductions}
 
 		calc := build(t, 15158.59, nil, ct, models.Period{Start: "2024-04-01", End: "2025-03-31"})
 
@@ -328,6 +327,64 @@ func TestBuildGovTalkMessage_BoxArithmetic(t *testing.T) {
 			float64(calc.Income.Trading.Profits)-float64(*calc.Income.Trading.LossesBroughtForward),
 			float64(calc.Income.Trading.NetProfits), 0.001,
 			"[165] must equal [155] minus [160]")
+	})
+
+	t.Run("box 235 equals the income boxes net of losses brought forward", func(t *testing.T) {
+		// HMRC rule F014.1: [235] = [165] + [170] + [175] + [180] + [185] + [190]
+		// + [195] + [200] + [205] + [220] - ([225] + [230]).
+		annualPayments := 100.75
+		dividends := 200.60
+		incomeTaxDeducted := 50.40
+		propertyIncome := 75.90
+		intangibleGains := 25.30
+		tonnage := 10.80
+		otherIncome := 15.20
+		netGains := 300.55
+		lossesAgainstIncome := 400.70
+		nonTradeDeficits := 120.40
+
+		ct := &models.CT600Data{}
+		ct.Income = &models.Income{
+			AnnualPaymentsNotOtherwiseCharged:      &annualPayments,
+			NonExemptDividendsFromNonUKResident:    &dividends,
+			IncomeTaxDeducted:                      &incomeTaxDeducted,
+			NonTradingGainsOnIntangibleFixedAssets: &intangibleGains,
+			TonnageTaxProfits:                      &tonnage,
+			IncomeNotUnderAnyOtherHeading:          &otherIncome,
+		}
+		ct.ExtraFields = &models.ExtraFields{IncomeFromAPropertyBusiness: &propertyIncome}
+		ct.ChargeableGains = &models.ChargeableGains{NetChargeableGains: &netGains}
+		ct.DeductionsAndReliefs = &models.DeductionsAndReliefs{
+			LossesBroughtForwardAgainstInvestmentIncome: &lossesAgainstIncome,
+			NonTradeDeficitsBroughtForward:              &nonTradeDeficits,
+		}
+
+		calc := build(t, 15158.59, nil, ct, models.Period{Start: "2024-04-01", End: "2025-03-31"})
+
+		deref := func(p *HMRCWholePound) float64 {
+			if p == nil {
+				return 0
+			}
+			return float64(*p)
+		}
+		incomeBoxes := deref(calc.Income.NonLoanAnnuitiesAnnualPaymentsDiscounts) +
+			deref(calc.Income.NonUKdividends) +
+			deref(calc.Income.DeductedIncome) +
+			deref(calc.Income.PropertyBusinessIncome) +
+			deref(calc.Income.NonTradingGainsIntangibles) +
+			deref(calc.Income.TonnageTaxProfits) +
+			deref(calc.Income.OtherIncome)
+
+		require.NotNil(t, calc.ChargeableGains)
+		require.NotNil(t, calc.DeductionsAndReliefs)
+		expected := float64(calc.Income.Trading.NetProfits) +
+			deref(calc.Income.NonTradingLoanProfitsAndGains) +
+			incomeBoxes +
+			float64(*calc.ChargeableGains.NetChargeableGains) -
+			(deref(calc.LossesBroughtForward) + deref(calc.NonTradeDeficitsOnLoans))
+
+		assert.InDelta(t, expected, float64(calc.ProfitsBeforeOtherDeductions), 0.001,
+			"[235] must equal the income boxes net of [225] and [230]")
 	})
 
 	t.Run("apportioned profits sum exactly to box 315", func(t *testing.T) {
