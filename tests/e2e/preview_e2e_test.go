@@ -114,7 +114,7 @@ func TestE2E_CT600DryRun_ReturnsIXBRL(t *testing.T) {
 			},
 			"chargeable_gains": {
 				"gross_chargeable_gains": 0,
-				"allowable_losses_including_brought_forward": 0,
+				"allowable_losses_including_brought_forward": 0
 			},
 			"deductions_and_reliefs": {
 				"qualifying_donations": 5000
@@ -144,6 +144,9 @@ func TestE2E_CT600DryRun_ReturnsIXBRL(t *testing.T) {
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
 
+	if resp.StatusCode != http.StatusOK {
+		t.Logf("RESPONSE BODY: %s", string(body))
+	}
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 	assert.Equal(t, "application/json", resp.Header.Get("Content-Type"))
 
