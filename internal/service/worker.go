@@ -1,14 +1,15 @@
 package service
-import (
-    "context"
-    "encoding/json"
-    "fmt"
-    "log"
-    "net/http"
-    "time"
 
-    "kea-api/internal/hmrc"
-    "kea-api/internal/repository"
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"time"
+
+	"kea-api/internal/hmrc"
+	"kea-api/internal/repository"
 )
 
 // pollSem bounds how many filings may poll the HMRC gateway concurrently,
@@ -120,10 +121,10 @@ func RunPollingCycle(ctx context.Context, filingID string, payload []byte, clien
 			if next := pollResp.PollURL(); next != "" {
 				pollURL = next
 			}
-            ds.UpdateState(ctx, filingID, string(StateAccepted), "accepted", corrID)
-            log.Printf("Filing %s ACCEPTED by HMRC (correlationID=%s) after %d poll(s)", filingID, corrID, attempt)
-            // Optional: Queue DELETE_REQUEST to clean up transaction engine queue
-            return nil
+			ds.UpdateState(ctx, filingID, string(StateAccepted), "accepted", corrID)
+			log.Printf("Filing %s ACCEPTED by HMRC (correlationID=%s) after %d poll(s)", filingID, corrID, attempt)
+			// Optional: Queue DELETE_REQUEST to clean up transaction engine queue
+			return nil
 
 			// Keep waiting
 			log.Printf("Filing %s poll %d/%d: HMRC still processing (next pollInterval=%ds)", filingID, attempt, maxPollAttempts, pollResp.EffectivePollInterval())

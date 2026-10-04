@@ -35,6 +35,7 @@ Start the server fully self-contained with `MOCK_MODE=true go run ./cmd/server` 
 - **API keys:** every non-empty key validates and maps to the mock organization.
 - **Prefill:** sandbox-context Companies House lookups return static dummy data (`SANDBOX TEST LTD`) instead of hitting the live API.
 - **Cookies:** session cookies drop the `Secure` attribute so plain `http://localhost` works.
+- **Companies House filing:** `POST /api/v1/filings/ch-accounts` files a caller-supplied iXBRL accounts document over the Software Filing API. It is configured by `CH_PRESENTER_ID` and `CH_AUTHENTICATION_VALUE` (operator-wide; optional `CH_PRESENTER_EMAIL`, `CH_PACKAGE_REFERENCE`, `CH_GATEWAY_URL`, `CH_GATEWAY_TEST_FLAG`). Absent presenter credentials the route fails closed with `ch_filing_unavailable`; `dry_run` still works, because it contacts nothing. In mock mode no submission leaves the process, but the submission number is still drawn from the counter.
 
 Mock mode exists only for local development and testing; it must never be enabled in production.
 
@@ -42,4 +43,5 @@ Mock mode exists only for local development and testing; it must never be enable
 
 - **Environment:** Supports Sandbox (ETS) and Production. Use the `GatewayTest` flag to route requests appropriately.
 - **Fraud Prevention:** Mandate and validate all HMRC-specified fraud prevention headers for filing endpoints.
+- **Companies House:** accounts go over the Software Filing API (`xmlgw.companieshouse.gov.uk`), not the public Web API. Presenter credentials are configuration; the company authentication code is per-filing and never stored. The document is supplied by the caller — the renderer targets HMRC's CT600 taxonomy and is not a Companies House document. See `docs/adr/0004-ch-software-filing-api.md`.
 - **State Machine:** Submissions are asynchronous. Use the internal state machine (Pending -> Polling -> Resolved -> Cleanup) to manage the lifecycle.

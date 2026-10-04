@@ -149,6 +149,99 @@ definitions:
         description: "935"
         type: string
     type: object
+  kea-api_internal_models.CHAccountsCreatedResponse:
+    properties:
+      company_number:
+        type: string
+      dry_run:
+        description: DryRun marks a response that validated without contacting Companies
+          House.
+        type: boolean
+      filing_id:
+        type: string
+      status:
+        type: string
+      submission_id:
+        description: |-
+          SubmissionID is the S00001-form identifier Companies House knows the
+          submission by. It is allocated before the request is sent, so it is
+          present even when the outcome is unknown — which is exactly when a
+          caller needs it to ask for the submission's status.
+        type: string
+      validation:
+        type: string
+      warnings:
+        items:
+          $ref: '#/definitions/kea-api_internal_models.FieldIssue'
+        type: array
+    type: object
+  kea-api_internal_models.CHAccountsRequest:
+    properties:
+      accounts_ixbrl:
+        description: |-
+          AccountsIXBRL is the base64-encoded iXBRL accounts document. It must
+          conform to a taxonomy Companies House accepts.
+        type: string
+      company_authentication_code:
+        description: |-
+          CompanyAuthenticationCode authorises this filing for the company. It is
+          collected per filing and never stored (see CONTEXT.md / ADR 0002).
+        type: string
+      company_id:
+        description: |-
+          CompanyID files against a saved company in the web app. Optional; when
+          set, CompanyNumber must match the saved company.
+        type: string
+      company_name:
+        description: |-
+          CompanyName is the company's registered name as Companies House holds
+          it; a mismatch is rejected. It defaults to the saved company's name, and
+          is read from Companies House itself when neither is available.
+        type: string
+      company_number:
+        type: string
+      company_type:
+        description: |-
+          CompanyType is the Companies House company type code, for example "EW".
+          Defaults to CH_DEFAULT_COMPANY_TYPE.
+        type: string
+      confirmation:
+        description: |-
+          Confirmation must be LiveConfirmation to submit. Companies House has no
+          sandbox for accounts filing, so a real submission always needs the
+          explicit typed confirmation.
+        type: string
+      contact_name:
+        description: |-
+          ContactName and ContactNumber reach Companies House staff if they need
+          to query the submission. They default to the presenter's contact details.
+        type: string
+      contact_number:
+        type: string
+      date_signed:
+        description: DateSigned is the date the accounts were signed, YYYY-MM-DD.
+        type: string
+      document_date:
+        description: |-
+          DocumentDate is the date the document is dated, YYYY-MM-DD. Defaults to
+          MadeUpDate.
+        type: string
+      dry_run:
+        description: |-
+          DryRun validates the request and renders nothing outbound, so a caller
+          can preflight without spending a submission number.
+        type: boolean
+      filename:
+        description: |-
+          Filename is the name the document is stored under at Companies House.
+          Defaults to "accounts.html".
+        type: string
+      made_up_date:
+        description: |-
+          MadeUpDate is the accounting reference date, YYYY-MM-DD. It is also the
+          period_end recorded against the filing.
+        type: string
+    type: object
   kea-api_internal_models.CT600Data:
     properties:
       about_this_return:
@@ -715,6 +808,10 @@ definitions:
     type: object
   kea-api_internal_models.FilingStatusResponse:
     properties:
+      ch_status:
+        type: string
+      ch_submission_id:
+        type: string
       company_name:
         type: string
       company_number:
@@ -1387,6 +1484,14 @@ paths:
         name: filing_id
         required: true
         type: string
+      - description: Document type to render (all, accounts)
+        in: query
+        name: type
+        type: string
+      - description: Include Profit & Loss account (applies when type=accounts)
+        in: query
+        name: include_pl
+        type: boolean
       produces:
       - application/json
       responses:
@@ -1402,6 +1507,65 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: View Filing iXBRL Preview
+      tags:
+      - Filings
+  /filings/ch-accounts:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Submits an iXBRL statutory accounts document to Companies House over the Software Filing API.
+
+        The accounts document is supplied by the caller as base64 and must conform to a taxonomy Companies House accepts (UK-IFRS, FRS 102, FRS 105). Kea's renderer targets the HMRC CT600 computational taxonomy, so its output is not a Companies House document and must not be posted here.
+
+        company_authentication_code authorises the filing for the company. It is collected per filing and never stored. Presenter credentials are operator configuration (CH_PRESENTER_ID, CH_AUTHENTICATION_VALUE) and are not accepted from the request.
+
+        Companies House has no sandbox for accounts filing, so a real submission always requires confirmation="FILE_LIVE". Use dry_run to preflight without spending a submission number.
+
+        On success the response carries the submission_id (S00001 form) that Companies House knows the filing by. It is allocated before the request is sent, so it is returned even when the outcome is unknown — resolve an ambiguous failure with GET /filings/{filing_id} rather than resubmitting.
+      parameters:
+      - description: Companies House Accounts Filing Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/kea-api_internal_models.CHAccountsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'Dry run (dry_run: true)'
+          schema:
+            allOf:
+            - $ref: '#/definitions/kea-api_internal_models.ApiSuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/kea-api_internal_models.CHAccountsCreatedResponse'
+              type: object
+        "202":
+          description: 'Submitted (dry_run: false)'
+          schema:
+            allOf:
+            - $ref: '#/definitions/kea-api_internal_models.ApiSuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/kea-api_internal_models.CHAccountsCreatedResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+        "422":
+          description: Companies House rejected the request
+          schema:
+            $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+        "502":
+          description: Companies House gateway unavailable
+          schema:
+            $ref: '#/definitions/kea-api_internal_models.ApiResponse'
+      security:
+      - ApiKeyAuth: []
+      summary: Submit Statutory Accounts to Companies House
       tags:
       - Filings
   /filings/ct600:

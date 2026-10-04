@@ -29,9 +29,14 @@ type API struct {
 	Store             repository.FilingRepository
 	Renderer          *service.Renderer
 	Companies         repository.CompanyRepository
-	WorkOSClient      workos.WorkOSClient
-	AuthKit           workos.AuthKit
-	Sessions          workos.SessionValidator
+	// CHCounters hands out the Companies House Software Filing transaction and
+	// submission identifiers. It is separate from Store because the counters
+	// are platform-wide rather than per-organization, and must be durable
+	// across restarts.
+	CHCounters   repository.CHCounterRepository
+	WorkOSClient workos.WorkOSClient
+	AuthKit      workos.AuthKit
+	Sessions     workos.SessionValidator
 
 	// Mock enables MOCK_MODE: nothing leaves the process — WorkOS is a stub,
 	// stores are in-memory dummies, and submissions land on ACCEPTED without
@@ -48,6 +53,7 @@ func RegisterRoutes(mux *http.ServeMux, api *API) {
 	mux.HandleFunc("GET "+v1+"/health", api.HandleHealth)
 	mux.HandleFunc("GET "+v1+"/filings", api.HandleListFilings)
 	mux.HandleFunc("POST "+v1+"/filings/ct600", api.HandleCreateCT600)
+	mux.HandleFunc("POST "+v1+"/filings/ch-accounts", api.HandleCreateCHAccounts)
 	mux.HandleFunc("POST "+v1+"/filings/drafts", api.HandleSaveDraft)
 	mux.HandleFunc("GET "+v1+"/filings/{filing_id}", api.HandleGetFilingStatus)
 	mux.HandleFunc("GET "+v1+"/filings/{filing_id}/view", api.HandleViewFiling)
@@ -161,6 +167,8 @@ func filingRecordToModel(f *repository.FilingRecord) models.FilingStatusResponse
 		Environment:       f.Environment,
 		HMRCStatus:        f.HMRCStatus,
 		HMRCCorrelationID: f.HMRCCorrelationID,
+		CHSubmissionID:    f.CHSubmissionID,
+		CHStatus:          f.CHStatus,
 		CreatedAt:         f.CreatedAt.UTC().Format(time.RFC3339),
 		UpdatedAt:         f.UpdatedAt.UTC().Format(time.RFC3339),
 	}

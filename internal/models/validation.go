@@ -457,7 +457,6 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 	return res
 }
 
-
 // ChargeableGainsOrNil returns the chargeable-gains section, or nil when absent.
 func (d *CT600Data) ChargeableGainsOrNil() *ChargeableGains {
 	if d == nil {

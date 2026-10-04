@@ -55,17 +55,40 @@ reused identifier after a restart is a rejected submission. The shipped
 `MemoryCounter` is for tests and single-instance deployments only; anything
 multi-instance must back `Counter` with shared durable storage.
 
+## The document is supplied, not rendered
+
+`POST /api/v1/filings/ch-accounts` takes a caller-supplied iXBRL accounts
+document, base64-encoded. It does not render one. Kea's renderer targets HMRC's
+CT600 computational taxonomy — its own validator asserts HMRC concepts such as
+`TaxReference` and `UKCompaniesHouseRegisteredNumber` — so its output is not a
+Companies House document and posting it would be rejected. Bridging the two is
+separate work: a renderer that emits a document conforming to a taxonomy
+Companies House accepts.
+
 ## Consequences
 
-Filing to Companies House is now possible from the same iXBRL document the CT600
-path already produces, so a company can file both without a second rendering
-pipeline. A submission number is drawn before the request is sent and is returned
-even when the outcome is unknown, so an ambiguous failure is resolved with
-`GetSubmissionStatus` rather than by resubmitting — a second attempt would consume
-a second submission number and could file the accounts twice. The port fixes one
-upstream defect: the reference error classifier chains `if` instead of `elif`, so
-its specific error types are always downgraded to a generic runtime error.
+A company can file accounts to both HMRC and Companies House without a second
+submission route, and the two share the `filings` table, the status endpoint and
+the org scoping.
 
-The package is a library only. Nothing is wired to an HTTP route yet, so no
-filing can be triggered by an API client, and the counters have no durable
-implementation; both are prerequisites before an endpoint is exposed.
+A submission number is drawn before the request is sent and is returned even
+when the outcome is unknown, so an ambiguous failure is resolved with
+`GetSubmissionStatus` rather than by resubmitting — a second attempt would
+consume a second submission number and could file the accounts twice. The
+failure response names the submission to look up.
+
+The filing record is written *before* the submission is sent. The reverse order
+would risk a submission reaching Companies House with no local record of it.
+
+Companies House has no sandbox for accounts filing, so there is no safe place to
+try this: every real submission requires `confirmation: "FILE_LIVE"`, and the
+route is additionally behind the `ch-filing` WorkOS feature flag for
+web-session callers. `dry_run` validates a request and contacts nothing, so a
+client can be integration-tested before the flag is enabled.
+
+The port fixes one upstream defect: the reference error classifier chains `if`
+instead of `elif`, so its specific error types are always downgraded to a
+generic runtime error.
+
+The counters are durable and presenter-scoped in Postgres. `MemoryCounter`
+remains for tests and single-instance deployments only.

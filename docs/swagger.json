@@ -49,6 +49,93 @@
                 }
             }
         },
+        "/filings/ch-accounts": {
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Submits an iXBRL statutory accounts document to Companies House over the Software Filing API.\n\nThe accounts document is supplied by the caller as base64 and must conform to a taxonomy Companies House accepts (UK-IFRS, FRS 102, FRS 105). Kea's renderer targets the HMRC CT600 computational taxonomy, so its output is not a Companies House document and must not be posted here.\n\ncompany_authentication_code authorises the filing for the company. It is collected per filing and never stored. Presenter credentials are operator configuration (CH_PRESENTER_ID, CH_AUTHENTICATION_VALUE) and are not accepted from the request.\n\nCompanies House has no sandbox for accounts filing, so a real submission always requires confirmation=\"FILE_LIVE\". Use dry_run to preflight without spending a submission number.\n\nOn success the response carries the submission_id (S00001 form) that Companies House knows the filing by. It is allocated before the request is sent, so it is returned even when the outcome is unknown — resolve an ambiguous failure with GET /filings/{filing_id} rather than resubmitting.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Filings"
+                ],
+                "summary": "Submit Statutory Accounts to Companies House",
+                "parameters": [
+                    {
+                        "description": "Companies House Accounts Filing Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/kea-api_internal_models.CHAccountsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Dry run (dry_run: true)",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/kea-api_internal_models.CHAccountsCreatedResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "202": {
+                        "description": "Submitted (dry_run: false)",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/kea-api_internal_models.ApiSuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/kea-api_internal_models.CHAccountsCreatedResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Companies House rejected the request",
+                        "schema": {
+                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                        }
+                    },
+                    "502": {
+                        "description": "Companies House gateway unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/kea-api_internal_models.ApiResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/filings/ct600": {
             "post": {
                 "security": [
@@ -316,6 +403,18 @@
                         "name": "filing_id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Document type to render (all, accounts)",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Include Profit \u0026 Loss account (applies when type=accounts)",
+                        "name": "include_pl",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -631,6 +730,96 @@
                 },
                 "name_of_account": {
                     "description": "935",
+                    "type": "string"
+                }
+            }
+        },
+        "kea-api_internal_models.CHAccountsCreatedResponse": {
+            "type": "object",
+            "properties": {
+                "company_number": {
+                    "type": "string"
+                },
+                "dry_run": {
+                    "description": "DryRun marks a response that validated without contacting Companies House.",
+                    "type": "boolean"
+                },
+                "filing_id": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "submission_id": {
+                    "description": "SubmissionID is the S00001-form identifier Companies House knows the\nsubmission by. It is allocated before the request is sent, so it is\npresent even when the outcome is unknown — which is exactly when a\ncaller needs it to ask for the submission's status.",
+                    "type": "string"
+                },
+                "validation": {
+                    "type": "string"
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/kea-api_internal_models.FieldIssue"
+                    }
+                }
+            }
+        },
+        "kea-api_internal_models.CHAccountsRequest": {
+            "type": "object",
+            "properties": {
+                "accounts_ixbrl": {
+                    "description": "AccountsIXBRL is the base64-encoded iXBRL accounts document. It must\nconform to a taxonomy Companies House accepts.",
+                    "type": "string"
+                },
+                "company_authentication_code": {
+                    "description": "CompanyAuthenticationCode authorises this filing for the company. It is\ncollected per filing and never stored (see CONTEXT.md / ADR 0002).",
+                    "type": "string"
+                },
+                "company_id": {
+                    "description": "CompanyID files against a saved company in the web app. Optional; when\nset, CompanyNumber must match the saved company.",
+                    "type": "string"
+                },
+                "company_name": {
+                    "description": "CompanyName is the company's registered name as Companies House holds\nit; a mismatch is rejected. It defaults to the saved company's name, and\nis read from Companies House itself when neither is available.",
+                    "type": "string"
+                },
+                "company_number": {
+                    "type": "string"
+                },
+                "company_type": {
+                    "description": "CompanyType is the Companies House company type code, for example \"EW\".\nDefaults to CH_DEFAULT_COMPANY_TYPE.",
+                    "type": "string"
+                },
+                "confirmation": {
+                    "description": "Confirmation must be LiveConfirmation to submit. Companies House has no\nsandbox for accounts filing, so a real submission always needs the\nexplicit typed confirmation.",
+                    "type": "string"
+                },
+                "contact_name": {
+                    "description": "ContactName and ContactNumber reach Companies House staff if they need\nto query the submission. They default to the presenter's contact details.",
+                    "type": "string"
+                },
+                "contact_number": {
+                    "type": "string"
+                },
+                "date_signed": {
+                    "description": "DateSigned is the date the accounts were signed, YYYY-MM-DD.",
+                    "type": "string"
+                },
+                "document_date": {
+                    "description": "DocumentDate is the date the document is dated, YYYY-MM-DD. Defaults to\nMadeUpDate.",
+                    "type": "string"
+                },
+                "dry_run": {
+                    "description": "DryRun validates the request and renders nothing outbound, so a caller\ncan preflight without spending a submission number.",
+                    "type": "boolean"
+                },
+                "filename": {
+                    "description": "Filename is the name the document is stored under at Companies House.\nDefaults to \"accounts.html\".",
+                    "type": "string"
+                },
+                "made_up_date": {
+                    "description": "MadeUpDate is the accounting reference date, YYYY-MM-DD. It is also the\nperiod_end recorded against the filing.",
                     "type": "string"
                 }
             }
@@ -1416,6 +1605,12 @@
         "kea-api_internal_models.FilingStatusResponse": {
             "type": "object",
             "properties": {
+                "ch_status": {
+                    "type": "string"
+                },
+                "ch_submission_id": {
+                    "type": "string"
+                },
                 "company_name": {
                     "type": "string"
                 },

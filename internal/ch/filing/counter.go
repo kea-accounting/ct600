@@ -3,6 +3,7 @@ package filing
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"sync"
 )
 
@@ -47,7 +48,14 @@ func (c *MemoryCounter) NextTransactionID(context.Context) (string, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.tx++
-	return fmt.Sprintf("%d", c.tx), nil
+	return strconv.FormatInt(c.tx, 10), nil
+}
+
+// FormatSubmissionNumber renders a submission sequence value in the
+// Companies House S%05d form. It is exported so that every Counter
+// implementation formats submission numbers identically.
+func FormatSubmissionNumber(n int64) string {
+	return fmt.Sprintf("S%05d", n)
 }
 
 // NextSubmissionNumber implements Counter, returning the Companies House
@@ -56,7 +64,7 @@ func (c *MemoryCounter) NextSubmissionNumber(context.Context) (string, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.sub++
-	return fmt.Sprintf("S%05d", c.sub), nil
+	return FormatSubmissionNumber(c.sub), nil
 }
 
 // Current reports the values that NextTransactionID and NextSubmissionNumber

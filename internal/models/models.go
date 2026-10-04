@@ -249,8 +249,15 @@ type FilingStatusResponse struct {
 	Environment       string `json:"environment,omitempty"`
 	HMRCStatus        string `json:"hmrc_status,omitempty"`
 	HMRCCorrelationID string `json:"hmrc_correlation_id,omitempty"`
-	CreatedAt         string `json:"created_at"`
-	UpdatedAt         string `json:"updated_at"`
+	// CHSubmissionID is the S00001-form identifier of a Companies House
+	// submission. CHStatus is the status Companies House last reported for it.
+	// Both are set only on ch_accounts filings.
+
+	CHSubmissionID string `json:"ch_submission_id,omitempty"`
+	CHStatus       string `json:"ch_status,omitempty"`
+
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
 
 	// DraftData carries the stored request snapshot for DRAFT filings so a
 	// client can resume editing; omitted for submitted filings.

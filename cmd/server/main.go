@@ -94,6 +94,16 @@ func main() {
 		}
 	}
 
+	// The Companies House counters are platform-wide rather than per-org,
+	// because Companies House requires the identifiers to be unique across the
+	// presenter. Both stores implement them; the Postgres one is durable,
+	// which the endpoint requires, since a counter that resets on restart
+	// would have the gateway reject the first filing after every deployment.
+	chCounters, _ := store.(repository.CHCounterRepository)
+	if chCounters == nil {
+		log.Println("filing store does not implement the Companies House counters — Companies House filing is disabled")
+	}
+
 	// WorkOS: API-key validation plus AuthKit sessions for the web app.
 	var workosClient workos.WorkOSClient
 	var authKit workos.AuthKit
@@ -129,6 +139,7 @@ func main() {
 		Store:             store,
 		Renderer:          renderer,
 		Companies:         companyRepo,
+		CHCounters:        chCounters,
 		WorkOSClient:      workosClient,
 		AuthKit:           authKit,
 		Sessions:          sessions,

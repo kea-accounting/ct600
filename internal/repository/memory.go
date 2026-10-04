@@ -25,13 +25,26 @@ type MemoryFilingStore struct {
 	filings map[string]*memoryFiling
 	seeded  map[string]bool
 	seq     int
+
+	// chCounters holds the Companies House Software Filing sequences, keyed by
+	// presenter ID. They are platform-wide rather than per-organization,
+	// because Companies House requires the identifiers to be unique across
+	// the presenter.
+	chCounters map[string]*chCounterState
+}
+
+// chCounterState is one presenter's transaction and submission sequences.
+type chCounterState struct {
+	transactionID int64
+	submissionID  int64
 }
 
 // NewMemoryFilingStore builds the empty in-memory filing store.
 func NewMemoryFilingStore() *MemoryFilingStore {
 	return &MemoryFilingStore{
-		filings: make(map[string]*memoryFiling),
-		seeded:  make(map[string]bool),
+		filings:    make(map[string]*memoryFiling),
+		seeded:     make(map[string]bool),
+		chCounters: make(map[string]*chCounterState),
 	}
 }
 
@@ -240,6 +253,51 @@ func (s *MemoryFilingStore) UpdateState(_ context.Context, filingID, status, hmr
 	return nil
 }
 
+// UpdateCHState records a Companies House submission's status and submission
+// number, leaving the HMRC columns untouched.
+func (s *MemoryFilingStore) UpdateCHState(_ context.Context, filingID, status, chStatus, chSubmissionID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f, ok := s.filings[filingID]
+	if !ok {
+		return fmt.Errorf("filing %s not found", filingID)
+	}
+	f.rec.Status = status
+	f.rec.CHStatus = chStatus
+	f.rec.CHSubmissionID = chSubmissionID
+	f.rec.UpdatedAt = time.Now().UTC()
+	return nil
+}
+
+// NextCHTransactionID implements CHCounterRepository.
+func (s *MemoryFilingStore) NextCHTransactionID(_ context.Context, presenterID string) (int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := s.chCounter(presenterID)
+	c.transactionID++
+	return c.transactionID, nil
+}
+
+// NextCHSubmissionID implements CHCounterRepository.
+func (s *MemoryFilingStore) NextCHSubmissionID(_ context.Context, presenterID string) (int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := s.chCounter(presenterID)
+	c.submissionID++
+	return c.submissionID, nil
+}
+
+// chCounter returns the counter row for a presenter, creating it on first use.
+// The caller must hold s.mu.
+func (s *MemoryFilingStore) chCounter(presenterID string) *chCounterState {
+	c, ok := s.chCounters[presenterID]
+	if !ok {
+		c = &chCounterState{}
+		s.chCounters[presenterID] = c
+	}
+	return c
+}
+
 // GetState returns the filing's status and HMRC correlation ID.
 func (s *MemoryFilingStore) GetState(_ context.Context, filingID string) (string, string, error) {
 	s.mu.Lock()
@@ -306,30 +364,30 @@ func (s *MemoryFilingStore) UpsertDraft(_ context.Context, rec *FilingRecord, pa
 	stored.UpdatedAt = time.Now().UTC()
 	stored.Status = "DRAFT"
 	s.filings[rec.FilingID] = &memoryFiling{rec: stored, body: append([]byte(nil), payload...)}
-    return nil
+	return nil
 }
 func (s *MemoryFilingStore) DeleteDraft(ctx context.Context, orgID, filingID string) (bool, error) {
-    s.mu.Lock()
-    defer s.mu.Unlock()
-    f, ok := s.filings[filingID]
-    if !ok || f.rec.OrgID != orgID {
-        return false, nil
-    }
-    if f.rec.Status != "DRAFT" {
-    return false, nil
-    }
-    delete(s.filings, filingID)
-    return true, nil
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f, ok := s.filings[filingID]
+	if !ok || f.rec.OrgID != orgID {
+		return false, nil
+	}
+	if f.rec.Status != "DRAFT" {
+		return false, nil
+	}
+	delete(s.filings, filingID)
+	return true, nil
 }
 func (s *MemoryFilingStore) SaveResponse(ctx context.Context, filingID string, response json.RawMessage) error {
-    s.mu.Lock()
-    defer s.mu.Unlock()
-    f, ok := s.filings[filingID]
-    if !ok {
-        return fmt.Errorf("filing %s not found", filingID)
-    }
-    f.rec.HMRCResponse = response
-    return nil
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f, ok := s.filings[filingID]
+	if !ok {
+		return fmt.Errorf("filing %s not found", filingID)
+	}
+	f.rec.HMRCResponse = response
+	return nil
 }
 
 // MemoryCompanyStore keeps company profiles in memory, keyed by ID.

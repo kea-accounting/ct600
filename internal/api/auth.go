@@ -99,6 +99,16 @@ func identityFromContext(r *http.Request) *Identity {
 	return id
 }
 
+// FeatureFlagCHFiling is the WorkOS feature-flag slug that grants web-session
+// callers the ability to file accounts to Companies House.
+//
+// The flag gates a new, legally effective filing route that spends real
+// Companies House presenter credentials, so it is off by default and rolled
+// out per organization. API-key callers are not gated: a key is issued
+// contractually, so enabling the route for a key holder is a decision already
+// made when the key was issued.
+const FeatureFlagCHFiling = "ch-filing"
+
 // IdentityFromRequest returns the authenticated identity resolved by the
 // middleware chain, or nil when the request is unauthenticated. It is exported
 // so the MCP transport can propagate the caller's identity into the HTTP

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"encoding/xml"
 	"kea-api/internal/models"
 	"testing"
@@ -193,6 +194,47 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		assert.Equal(t, HMRCDecimal(25000.0), *parsedMsg.Body.IRenvelope.TaxReturn.TaxCalc.CorporationTax) // box 430
 		assert.Equal(t, HMRCDecimal(22750.0), parsedMsg.Body.IRenvelope.TaxReturn.TaxCalc.NetCorporationTaxChargeable)
 		assert.Equal(t, HMRCDecimal(22750.0), parsedMsg.Body.IRenvelope.TaxReturn.TaxOutstanding.TaxPayable)
+	})
+
+	t.Run("rounds whole-pound boxes that carry pence", func(t *testing.T) {
+		turnover := 15158.59
+		payload := models.CT600Request{
+			CompanyNumber: "12345678",
+			UTR:           "1234567890",
+			Period:        models.Period{Start: "2024-04-01", End: "2025-03-31"},
+			Financials: &models.Financials{
+				ProfitAndLoss: &models.ProfitAndLoss{
+					Turnover: &turnover,
+				},
+			},
+		}
+
+		result, err := BuildGovTalkMessage(payload, nil, "", "")
+		require.NoError(t, err)
+
+		// HMRC's CT schema restricts whole-pound boxes to the pattern `.*\.00`,
+		// so pence must be rounded away rather than serialised verbatim.
+		assert.Contains(t, string(result), "<Total>15159.00</Total>")
+		assert.NotContains(t, string(result), ".59")
+
+		// Pound-and-pence boxes keep their pence.
+		assert.NotContains(t, string(result), "<CorporationTax>0.00</CorporationTax>")
+	})
+
+	t.Run("never emits thousands separators or bare pence-less amounts", func(t *testing.T) {
+		for _, amount := range []float64{15158.59, 15629.80, 999999.49, 0.49} {
+			w := HMRCWholePound(amount)
+
+			var buf bytes.Buffer
+			enc := xml.NewEncoder(&buf)
+			require.NoError(t, w.MarshalXML(enc, xml.StartElement{Name: xml.Name{Local: "Total"}}))
+			require.NoError(t, enc.Flush())
+
+			got := buf.String()
+			assert.NotContains(t, got, ",", "commas never match the schema pattern")
+			assert.NotContains(t, got, ">0<", "amounts must carry two decimal places")
+			assert.Regexp(t, `^<Total>[0-9]+\.00</Total>$`, got)
+		}
 	})
 }
 
