@@ -781,4 +781,42 @@ func TestBuildGovTalkMessage_SmallCompaniesRateFlag(t *testing.T) {
 		assert.Equal(t, 1, chargeable.AssociatedCompanies.AssociatedCompaniesFinancialYears.FirstYear)
 		assert.Equal(t, 2, chargeable.AssociatedCompanies.AssociatedCompaniesFinancialYears.SecondYear)
 	})
+
+	// Rule F047.0: box 435 (marginal relief) may only be completed when box
+	// 329 is present, for periods ending after 31 March 2023. A company in the
+	// marginal band is charged at the main rate, so the rate alone does not
+	// carry box 329 and the gateway rejects the return with 9417 without it.
+	t.Run("marginal relief at the main rate also carries box 329", func(t *testing.T) {
+		calc := fy(2024, 0.25, 12500)
+		relief := 218.75
+		calc.MarginalReliefForRingFenceTrades = &relief
+
+		msg := build(t, calc, nil)
+		taxCalc := msg.Body.IRenvelope.TaxReturn.TaxCalc
+		chargeable := taxCalc.CorporationTaxChargeable
+
+		require.NotNil(t, taxCalc.MarginalReliefForRingFenceTrades, "marginal relief must still be reported")
+		require.NotNil(t, chargeable.AssociatedCompanies, "box 435 without box 329 is rejected with 9417")
+		require.NotNil(t, chargeable.AssociatedCompanies.StartingOrSmallCompaniesRate)
+		assert.Equal(t, "yes", *chargeable.AssociatedCompanies.StartingOrSmallCompaniesRate)
+	})
+
+	// Rule F220.3: net chargeable tax equals corporation tax less the
+	// marginal relief reported in box 435, so the relief cannot simply be
+	// dropped from the document without folding it into box 430.
+	t.Run("net chargeable tax stays consistent with the reported relief", func(t *testing.T) {
+		ct600 := &models.CT600Data{}
+		require.NoError(t, CalculateCT600Tax("2025-04-01", "2026-03-31", 55000, 55000, ct600))
+
+		tax := ct600.ExtraFields.CorporationTax
+		relief := ct600.TaxCalculation.MarginalReliefForRingFenceTrades
+		net := ct600.ExtraFields.CorporationTaxChargeable
+		require.NotNil(t, tax)
+		require.NotNil(t, relief)
+		require.NotNil(t, net)
+
+		// Marginal relief must actually apply for this assertion to mean anything.
+		require.Greater(t, *relief, 0.0)
+		assert.InDelta(t, *tax-*relief, *net, 0.01, "box 440 must equal box 430 minus box 435")
+	})
 }

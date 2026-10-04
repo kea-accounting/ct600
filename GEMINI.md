@@ -58,6 +58,25 @@ A CT600 submission is asynchronous: the Transaction Engine acknowledges the mess
 
 Any `GovTalkErrors` (gateway) or `Body/ErrorResponse/Error` (business) entries make the response a rejection regardless of the qualifier — a failed return is never recorded as `ACCEPTED`. Where a gateway omits the qualifier, a non-zero requested poll interval is treated as "not yet" and a zero interval as a result. Polling stops at the first terminal response, on a context cancellation, or after 120 attempts (`hmrc_status: poll_timeout`).
 
+### The associated companies block
+
+`CompanyTaxCalculation/CorporationTaxChargeable/AssociatedCompanies` carries boxes 326–329, and HMRC's rules interlock three of them. They are emitted together, in `internal/service/govtalk.go`:
+
+| Box | Element | Emitted when |
+| --- | --- | --- |
+| 326 | `ThisPeriod` | always, when the block is emitted — zero if the company has none |
+| 327/328 | `AssociatedCompaniesFinancialYears` | the caller supplied either count |
+| 329 | `StartingOrSmallCompaniesRate` | the small profits rate applies **or** marginal relief is claimed |
+
+Box 329 is "charging at small profits rate or marginal relief", and two rules depend on it:
+
+- **F034.4 / F041.4** — a company of type 0 may only use the small profits rate (19%) in the computational when box 329 is present, else the gateway rejects with `9200`/`9209`.
+- **F047.0** — box 435 (`MarginalReliefForRingFenceTrades`) may only be completed when box 329 is present, for periods ending after 31 March 2023, else `9417`.
+
+Because a company in the marginal band is charged at the *main* rate, the rate alone does not imply box 329 — the condition has to include the claiming of marginal relief. And rule `N049.0` (`9240`) requires the block to carry box 326 or boxes 327/328 whenever it appears at all.
+
+`scripts/validate_ct600.py` enforces F046.0, F220.3, F047.0, N049.0 and the F034/F041 rate rules locally, so these are caught before a filing is spent.
+
 Every poll response is stored verbatim on the filing (`hmrc_response.raw_xml`) because the CT600 result body — the `IREnvelope` acknowledgement — has no typed representation; without the raw document a success and an empty response are indistinguishable after the fact.
 
 To ask HMRC about a submission that has already been filed, use the correlation ID recorded on the filing (`GET /api/v1/filings/{filing_id}` → `hmrc_correlation_id`). No Gateway credentials are needed to poll, so the original return does not have to be reconstructed:

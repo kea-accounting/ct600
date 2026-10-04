@@ -956,15 +956,20 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 		}
 	}
 
-	// HMRC's rule F034.4/F041.4 only admits the small profits rate into the
-	// computational when AssociatedCompanies/StartingOrSmallCompaniesRate is
-	// present, for a company of type 0. Without it the gateway rejects the
-	// return with errors 9200/9209 ("an applicable tax rate ... must be used"),
-	// so the flag has to follow the rate actually applied rather than the
-	// presence of marginal relief — a small company that owes no relief still
-	// files at the small profits rate.
+	// HMRC's rules require box 329 ("charging at small profits rate or
+	// marginal relief") in two situations, and a single condition covers both:
+	//
+	//   F034.4/F041.4  a company of type 0 may only use the small profits
+	//                  rate in the computational when box 329 is present;
+	//   F047.0         box 435 (marginal relief) may only be completed when
+	//                  box 329 is present, for periods ending after
+	//                  31 March 2023.
+	//
+	// So the flag follows the rate applied *or* the claiming of marginal
+	// relief; a company charged at the main rate that claims marginal relief
+	// still needs it, and the gateway rejects the return with 9417 without it.
 	assoc := &AssociatedCompaniesXML{}
-	if taxFigs.usesSmallCompaniesRate() {
+	if taxFigs.usesSmallCompaniesRate() || taxFigs.marginalRateRelief > 0 {
 		b := true
 		assoc.StartingOrSmallCompaniesRate = yesOrNil(&b)
 	}
@@ -980,6 +985,13 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 		}
 	}
 	if assoc.StartingOrSmallCompaniesRate != nil || assoc.ThisPeriod != nil || assoc.AssociatedCompaniesFinancialYears != nil {
+		// Rule 9240 (N049.0): whenever the associated companies section is
+		// present it must carry either box 326 or boxes 327 and 328. A company
+		// with no associated companies still reports box 326 as zero.
+		if assoc.ThisPeriod == nil && assoc.AssociatedCompaniesFinancialYears == nil {
+			none := 0
+			assoc.ThisPeriod = &none
+		}
 		calc.CorporationTaxChargeable.AssociatedCompanies = assoc
 	}
 

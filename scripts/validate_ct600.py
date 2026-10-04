@@ -203,6 +203,69 @@ def tax_rate_checks(calc):
     return failures
 
 
+def chargeable_tax_checks(calc):
+    """HMRC rules F046.0, F220.3 and F047.x: the boxes 430/435/440 block.
+
+    Box 430 must equal the sum of the financial-year detail taxes, box 440 must
+    equal box 430 less box 435, and box 435 (ring fence marginal relief) may
+    only be completed with box 329 or for a period ending on or before
+    31 March 2023. Filing box 435 without box 329 is rejected with 9417.
+    """
+    failures = []
+
+    p430 = box(calc, "ct:CorporationTax")
+    p435 = box(calc, "ct:MarginalReliefForRingFenceTrades")
+    p440 = box(calc, "ct:NetCorporationTaxChargeable")
+
+    fy_tax = sum(
+        box(calc, "ct:CorporationTaxChargeable/ct:%s/ct:Details/ct:Tax" % year)
+        for year in ("FinancialYearOne", "FinancialYearTwo")
+    )
+
+    if calc.find("{%s}CorporationTax" % CT) is not None:
+        if not close(p430, fy_tax):
+            failures.append(("F046.0", "[430] = sum of financial year taxes", p430, fy_tax))
+
+    if calc.find("{%s}MarginalReliefForRingFenceTrades" % CT) is not None:
+        if not close(p440, p430 - p435):
+            failures.append(("F220.3", "[440] = [430] - [435]", p440, p430 - p435))
+
+        period_end = text_at(calc, "../ct:CompanyInformation/ct:PeriodCovered/ct:To")
+        box329 = calc.find(
+            "{%s}CorporationTaxChargeable/{%s}AssociatedCompanies/"
+            "{%s}StartingOrSmallCompaniesRate" % (CT, CT, CT)
+        )
+        if (box329 is None or (box329.text or "").strip() != "yes") and (
+            period_end is None or period_end > "2023-03-31"
+        ):
+            failures.append(
+                (
+                    "F047.0",
+                    "[435] present requires [329] = yes (period end %s)" % period_end,
+                    p435,
+                    "box 329 = yes, or a period ending on or before 2023-03-31",
+                )
+            )
+
+    # Rule 9240 (N049.0): the associated companies section, whenever it is
+    # present, must carry box 326 or boxes 327 and 328. Emitting it for box 329
+    # alone is rejected.
+    assoc = calc.find("{%s}CorporationTaxChargeable/{%s}AssociatedCompanies" % (CT, CT))
+    if assoc is not None:
+        has_326 = assoc.find("{%s}ThisPeriod" % CT) is not None
+        has_327_328 = assoc.find("{%s}AssociatedCompaniesFinancialYears" % CT) is not None
+        if not (has_326 or has_327_328):
+            failures.append(
+                (
+                    "N049.0",
+                    "[9240] associated companies section present",
+                    "boxes 326 and 327/328 both absent",
+                    "box 326, or boxes 327 and 328",
+                )
+            )
+    return failures
+
+
 def main():
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
@@ -241,6 +304,15 @@ def main():
             print("   %-8s %s: %.2f, expected %s" % (rule, desc, actual, expected))
     else:
         print("TAX RATES  OK")
+
+    bad_charge = chargeable_tax_checks(calc)
+    if bad_charge:
+        failures += 1
+        print("CHARGEABLE FAIL (%d)" % len(bad_charge))
+        for rule, desc, actual, expected in bad_charge:
+            print("   %-8s %s: %s, expected %s" % (rule, desc, actual, expected))
+    else:
+        print("CHARGEABLE OK")
 
     return 1 if failures else 0
 
