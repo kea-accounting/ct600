@@ -698,3 +698,87 @@ func TestExtractTurnover(t *testing.T) {
 		assert.Equal(t, 0.0, extractTurnover(payload))
 	})
 }
+
+// HMRC rules F034.4/F041.4 only admit the small profits rate into the
+// CorporationTaxChargeable computation for a company of type 0 when
+// AssociatedCompanies/StartingOrSmallCompaniesRate is present. Without it the
+// gateway rejects the return with errors 9200/9209, which is what happened to
+// a small company filed at 19%.
+func TestBuildGovTalkMessage_SmallCompaniesRateFlag(t *testing.T) {
+	build := func(t *testing.T, taxCalc *models.TaxCalculation, reqCT600 *models.CT600Data) GovTalkMessage {
+		t.Helper()
+		companyName := "Test Company Ltd"
+		companyType := "0"
+		ctData := &models.CT600Data{
+			CompanyInfo: &models.CompanyInfo{
+				CompanyName:   &companyName,
+				TypeOfCompany: &companyType,
+			},
+			TaxCalculation: taxCalc,
+		}
+		payload := models.CT600Request{
+			CompanyNumber: "12345678",
+			UTR:           "1234567890",
+			Period:        models.Period{Start: "2024-04-01", End: "2025-03-31"},
+			CT600:         reqCT600,
+		}
+
+		result, err := BuildSandboxGovTalkMessage(payload, ctData, "", "", nil)
+		require.NoError(t, err)
+
+		var parsed GovTalkMessage
+		require.NoError(t, xml.Unmarshal(result, &parsed))
+		return parsed
+	}
+
+	fy := func(year, rate, tax float64) *models.TaxCalculation {
+		y := int(year)
+		p := 50000.0
+		return &models.TaxCalculation{
+			FY1:           &y,
+			FY1Profit1:    &p,
+			FY1RateOfTax1: &rate,
+			FY1Tax1:       &tax,
+		}
+	}
+
+	t.Run("small profits rate is qualified by the starting-or-small flag", func(t *testing.T) {
+		msg := build(t, fy(2024, 0.19, 9500), nil)
+
+		chargeable := msg.Body.IRenvelope.TaxReturn.TaxCalc.CorporationTaxChargeable
+		require.NotNil(t, chargeable.AssociatedCompanies, "the flag must be present or HMRC rejects with 9200")
+		require.NotNil(t, chargeable.AssociatedCompanies.StartingOrSmallCompaniesRate)
+		assert.Equal(t, "yes", *chargeable.AssociatedCompanies.StartingOrSmallCompaniesRate)
+		assert.Equal(t, "2024", chargeable.FinancialYearOne.Year)
+	})
+
+	t.Run("main rate needs no qualifying flag", func(t *testing.T) {
+		msg := build(t, fy(2024, 0.25, 12500), nil)
+
+		chargeable := msg.Body.IRenvelope.TaxReturn.TaxCalc.CorporationTaxChargeable
+		if chargeable.AssociatedCompanies != nil {
+			assert.Nil(t, chargeable.AssociatedCompanies.StartingOrSmallCompaniesRate)
+		}
+	})
+
+	t.Run("associated company counts are still reported alongside the flag", func(t *testing.T) {
+		count := 2
+		req := &models.CT600Data{
+			ExtraFields: &models.ExtraFields{
+				NumberOfAssociatedCompaniesInThisPeriod:             &count,
+				NumberOfAssociatedCompaniesInTheFirstFinancialYear:  1,
+				NumberOfAssociatedCompaniesInTheSecondFinancialYear: 2,
+			},
+		}
+		msg := build(t, fy(2024, 0.19, 9500), req)
+
+		chargeable := msg.Body.IRenvelope.TaxReturn.TaxCalc.CorporationTaxChargeable
+		require.NotNil(t, chargeable.AssociatedCompanies)
+		require.NotNil(t, chargeable.AssociatedCompanies.StartingOrSmallCompaniesRate)
+		require.NotNil(t, chargeable.AssociatedCompanies.ThisPeriod)
+		assert.Equal(t, 2, *chargeable.AssociatedCompanies.ThisPeriod)
+		require.NotNil(t, chargeable.AssociatedCompanies.AssociatedCompaniesFinancialYears)
+		assert.Equal(t, 1, chargeable.AssociatedCompanies.AssociatedCompaniesFinancialYears.FirstYear)
+		assert.Equal(t, 2, chargeable.AssociatedCompanies.AssociatedCompaniesFinancialYears.SecondYear)
+	})
+}

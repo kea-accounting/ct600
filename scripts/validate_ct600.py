@@ -55,6 +55,16 @@ def box(calc, path):
         raise SystemExit("box %s has non-numeric content %r" % (path, text))
 
 
+def text_at(calc, path):
+    """Return an element's stripped text, or None when the element is absent."""
+    nodes = calc.xpath(path, namespaces=NS)
+    if not nodes:
+        return None
+    return (nodes[0].text or "").strip()
+
+
+
+
 def close(a, b):
     return abs(a - b) < TOL
 
@@ -136,6 +146,63 @@ def arithmetic_checks(calc):
     return failures
 
 
+def tax_rate_checks(calc):
+    """HMRC rules F034.x/F041.x: which rates CorporationTaxChargeable accepts.
+
+    The TaxRate in each FinancialYear's Details is constrained by company type
+    and financial year. A company of type 0 (UK trading, professional
+    services or CASC) may only use the small profits rate when
+    AssociatedCompanies/StartingOrSmallCompaniesRate is present; without it the
+    gateway rejects the return with 9200/9209.
+    """
+    failures = []
+
+    company_type = text_at(calc, "../ct:CompanyInformation/ct:CompanyType")
+    small_rate_flag = calc.find(
+        "{%s}CorporationTaxChargeable/{%s}AssociatedCompanies/{%s}StartingOrSmallCompaniesRate"
+        % (CT, CT, CT)
+    )
+
+    for year_el in ("FinancialYearOne", "FinancialYearTwo"):
+        base = "ct:CorporationTaxChargeable/ct:%s/ct:" % year_el
+        year_text = text_at(calc, base + "Year")
+        if year_text is None:
+            continue
+        year = int(year_text)
+        rate = box(calc, base + "Details/ct:TaxRate")
+
+        if year < 2016:
+            allowed = {20.0}
+        elif year < 2018:
+            allowed = {19.0}
+        elif year < 2024:
+            allowed = {19.0, 20.0}
+        else:
+            allowed = {25.0}
+
+        # Small companies qualify for the starting-or-small rate from 2023;
+        # the flag has to be there for the gateway to accept it.
+        if small_rate_flag is not None and year >= 2023:
+            allowed.add(19.0)
+
+        if company_type is not None and int(company_type) != 0:
+            # Other company types (unit trusts, CIHCs, charities, ...) admit a
+            # wider set of rates; see errorCodes F034.1-F034.7.
+            allowed |= {19.0, 20.0, 25.0}
+
+        if rate not in allowed:
+            failures.append(
+                (
+                    "F034.4" if year_el == "FinancialYearOne" else "F041.4",
+                    "FinancialYear%s TaxRate for company type %s, FY%d"
+                    % (year_el[-3:], company_type if company_type is not None else "?", year),
+                    rate,
+                    "one of %s" % ", ".join("%.2f" % a for a in sorted(allowed)),
+                )
+            )
+    return failures
+
+
 def main():
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
@@ -165,6 +232,15 @@ def main():
             print("   %-8s %s: %.2f, expected %.2f" % (rule, desc, actual, expected))
     else:
         print("ARITHMETIC OK")
+
+    bad_rates = tax_rate_checks(calc)
+    if bad_rates:
+        failures += 1
+        print("TAX RATES  FAIL (%d)" % len(bad_rates))
+        for rule, desc, actual, expected in bad_rates:
+            print("   %-8s %s: %.2f, expected %s" % (rule, desc, actual, expected))
+    else:
+        print("TAX RATES  OK")
 
     return 1 if failures else 0
 

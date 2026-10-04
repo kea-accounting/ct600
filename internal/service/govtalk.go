@@ -956,16 +956,34 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 		}
 	}
 
-	if taxFigs.marginalRateRelief > 0 && payload.CT600 != nil && payload.CT600.ExtraFields != nil {
+	// HMRC's rule F034.4/F041.4 only admits the small profits rate into the
+	// computational when AssociatedCompanies/StartingOrSmallCompaniesRate is
+	// present, for a company of type 0. Without it the gateway rejects the
+	// return with errors 9200/9209 ("an applicable tax rate ... must be used"),
+	// so the flag has to follow the rate actually applied rather than the
+	// presence of marginal relief — a small company that owes no relief still
+	// files at the small profits rate.
+	assoc := &AssociatedCompaniesXML{}
+	if taxFigs.usesSmallCompaniesRate() {
 		b := true
-		calc.CorporationTaxChargeable.AssociatedCompanies = &AssociatedCompaniesXML{
-			StartingOrSmallCompaniesRate: yesOrNil(&b),
-			ThisPeriod:                   payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInThisPeriod,
-			AssociatedCompaniesFinancialYears: &AssociatedCompaniesFinancialYears{
-				FirstYear:  payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheFirstFinancialYear,
-				SecondYear: payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheSecondFinancialYear,
-			},
+		assoc.StartingOrSmallCompaniesRate = yesOrNil(&b)
+	}
+	if payload.CT600 != nil && payload.CT600.ExtraFields != nil {
+		assoc.ThisPeriod = payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInThisPeriod
+		first := payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheFirstFinancialYear
+		second := payload.CT600.ExtraFields.NumberOfAssociatedCompaniesInTheSecondFinancialYear
+		if first != 0 || second != 0 {
+			assoc.AssociatedCompaniesFinancialYears = &AssociatedCompaniesFinancialYears{
+				FirstYear:  first,
+				SecondYear: second,
+			}
 		}
+	}
+	if assoc.StartingOrSmallCompaniesRate != nil || assoc.ThisPeriod != nil || assoc.AssociatedCompaniesFinancialYears != nil {
+		calc.CorporationTaxChargeable.AssociatedCompanies = assoc
+	}
+
+	if taxFigs.marginalRateRelief > 0 {
 		calc.MarginalReliefForRingFenceTrades = numOrNil(&taxFigs.marginalRateRelief)
 	}
 
@@ -1575,6 +1593,34 @@ type taxFigures struct {
 	selfAssessment            float64
 	totalReliefsAndDeductions float64
 	marginalRateRelief        float64
+}
+
+// usesSmallCompaniesRate reports whether any financial year in the return was
+// charged at the small profits rate.
+func (f taxFigures) usesSmallCompaniesRate() bool {
+	return isSmallCompaniesRate(f.fy1Year, f.fy1Rate) || isSmallCompaniesRate(f.fy2Year, f.fy2Rate)
+}
+
+// isSmallCompaniesRate reports whether rate is the small profits rate for the
+// given financial year. Financial years before 2023 had a single rate, so
+// there the main rate is also the small profits rate.
+func isSmallCompaniesRate(year string, rate float64) bool {
+	if year == "" || rate == 0 {
+		return false
+	}
+	rules, ok := FinancialYears[atoi(year)]
+	if !ok {
+		return false
+	}
+	return rate == rules.SmallProfitsRate
+}
+
+func atoi(s string) int {
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return 0
+	}
+	return n
 }
 
 // resolveTaxFigures returns the apportioned tax figures for a return.
