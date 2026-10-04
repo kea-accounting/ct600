@@ -39,6 +39,44 @@ func setupTestServer(t *testing.T) *httptest.Server {
 	return httptest.NewServer(handler)
 }
 
+// requireOK fails immediately on a non-200, including the response body.
+// Asserting the status and then carrying on leaves the failure to surface as a
+// nil type assertion on an error payload several lines later, which panics the
+// whole test binary and hides what the server actually said.
+func requireOK(t *testing.T, resp *http.Response, body []byte) {
+	t.Helper()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("got HTTP %d %s, want 200; response body: %s",
+			resp.StatusCode, http.StatusText(resp.StatusCode), body)
+	}
+}
+
+// responseData unwraps the standard {"success":bool,"data":{...}} envelope,
+// reporting the offending body rather than panicking on a missing field.
+func responseData(t *testing.T, body []byte) map[string]interface{} {
+	t.Helper()
+	var result map[string]interface{}
+	require.NoError(t, json.Unmarshal(body, &result),
+		"response is not JSON; body: %s", body)
+
+	success, ok := result["success"].(bool)
+	require.True(t, ok, "response has no boolean 'success'; body: %s", body)
+	require.True(t, success, "response reported failure; body: %s", body)
+
+	data, ok := result["data"].(map[string]interface{})
+	require.True(t, ok, "response has no 'data' object; body: %s", body)
+	return data
+}
+
+// stringField pulls a string out of the data object, reporting the body if the
+// field is absent or of the wrong type.
+func stringField(t *testing.T, data map[string]interface{}, key string, body []byte) string {
+	t.Helper()
+	value, ok := data[key].(string)
+	require.True(t, ok, "response field %q missing or not a string; body: %s", key, body)
+	return value
+}
+
 func TestE2E_Health_ReturnsOK(t *testing.T) {
 	server := setupTestServer(t)
 	defer server.Close()
@@ -144,23 +182,16 @@ func TestE2E_CT600DryRun_ReturnsIXBRL(t *testing.T) {
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
 
-	if resp.StatusCode != http.StatusOK {
-		t.Logf("RESPONSE BODY: %s", string(body))
-	}
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
+	requireOK(t, resp, body)
 	assert.Equal(t, "application/json", resp.Header.Get("Content-Type"))
 
-	var result map[string]interface{}
-	err = json.Unmarshal(body, &result)
-	require.NoError(t, err)
-
-	assert.True(t, result["success"].(bool))
-	data := result["data"].(map[string]interface{})
-	assert.True(t, data["dry_run"].(bool))
+	data := responseData(t, body)
+	dryRun, ok := data["dry_run"].(bool)
+	require.True(t, ok, "dry_run should be a boolean; body: %s", body)
+	assert.True(t, dryRun)
 	assert.Equal(t, "ct600", data["filing_type"])
 
-	ixbrlBase64, ok := data["ixbrl"].(string)
-	require.True(t, ok, "ixbrl field should be present in dry_run response")
+	ixbrlBase64 := stringField(t, data, "ixbrl", body)
 
 	ixbrlBytes, err := base64.StdEncoding.DecodeString(ixbrlBase64)
 	require.NoError(t, err)
@@ -215,14 +246,12 @@ func TestE2E_CT600DryRun_ContainsIXBRLTags(t *testing.T) {
 	require.NoError(t, err)
 	defer resp.Body.Close()
 
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
-
-	var result map[string]interface{}
-	err = json.NewDecoder(resp.Body).Decode(&result)
+	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
+	requireOK(t, resp, body)
 
-	data := result["data"].(map[string]interface{})
-	ixbrlBase64 := data["ixbrl"].(string)
+	data := responseData(t, body)
+	ixbrlBase64 := stringField(t, data, "ixbrl", body)
 
 	ixbrlBytes, err := base64.StdEncoding.DecodeString(ixbrlBase64)
 	require.NoError(t, err)
