@@ -3,6 +3,7 @@ package hmrc
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -29,6 +30,18 @@ func NewClient(baseURL string) *Client {
 	}
 }
 
+// Qualifier values the Transaction Engine puts on an inbound envelope to say
+// whether a submission has produced its result yet.
+const (
+	// QualifierPoll is an acknowledgement: HMRC has queued the return and
+	// wants to be polled again. It is not an outcome.
+	QualifierPoll = "poll"
+	// QualifierResponse carries the final result of the submission.
+	QualifierResponse = "response"
+	// QualifierError carries the reason the submission failed.
+	QualifierError = "error"
+)
+
 type GovTalkError struct {
 	RaisedBy string `xml:"RaisedBy" json:"raised_by,omitempty"`
 	Number   string `xml:"Number" json:"number,omitempty"`
@@ -38,10 +51,20 @@ type GovTalkError struct {
 }
 
 type GovTalkResponse struct {
+	// Raw is the response document exactly as HMRC sent it. The typed fields
+	// below only model the envelope and the error shapes: the CT600 result
+	// itself (the IREnvelope acknowledgement) has no typed form here, so
+	// without Raw a successful submission and a silently empty one are
+	// indistinguishable once stored.
+	Raw    string `json:"raw_xml,omitempty"`
 	Header struct {
 		MessageDetails struct {
-			CorrelationID string `xml:"CorrelationID" json:"correlation_id,omitempty"`
-			PollInterval  int    `xml:"PollInterval" json:"poll_interval,omitempty"`
+			Class            string `xml:"Class" json:"class,omitempty"`
+			Qualifier        string `xml:"Qualifier" json:"qualifier,omitempty"`
+			Function         string `xml:"Function" json:"function,omitempty"`
+			TransactionID    string `xml:"TransactionID" json:"transaction_id,omitempty"`
+			CorrelationID    string `xml:"CorrelationID" json:"correlation_id,omitempty"`
+			PollInterval     int    `xml:"PollInterval" json:"poll_interval,omitempty"`
 			ResponseEndPoint struct {
 				PollInterval int    `xml:"PollInterval,attr" json:"poll_interval,omitempty"`
 				URL          string `xml:",chardata" json:"url,omitempty"`
@@ -58,6 +81,44 @@ type GovTalkResponse struct {
 			Errors []GovTalkError `xml:"Error" json:"errors,omitempty"`
 		} `xml:"ErrorResponse" json:"error_response,omitempty"`
 	} `xml:"Body" json:"body,omitempty"`
+}
+
+// Errors returns every error HMRC reported, gateway-level (GovTalkErrors) and
+// business-level (Body/ErrorResponse) alike. A rejected CT600 routinely
+// arrives carrying only the business errors, so callers must not inspect one
+// collection on its own and conclude the submission succeeded.
+func (r *GovTalkResponse) Errors() []GovTalkError {
+	gateway := r.GovTalkDetails.GovTalkErrors.Error
+	business := r.Body.ErrorResponse.Errors
+	if len(gateway) == 0 && len(business) == 0 {
+		return nil
+	}
+	out := make([]GovTalkError, 0, len(gateway)+len(business))
+	out = append(out, gateway...)
+	out = append(out, business...)
+	return out
+}
+
+// FormatErrors renders HMRC's errors as a single line suitable for a log or an
+// error message, preserving the number and location HMRC supplied so the
+// offending box in the return can be found.
+func FormatErrors(errs []GovTalkError) string {
+	parts := make([]string, 0, len(errs))
+	for _, e := range errs {
+		var b strings.Builder
+		fmt.Fprintf(&b, "HMRC Error %s", e.Number)
+		if e.Type != "" {
+			fmt.Fprintf(&b, " (%s)", e.Type)
+		}
+		if e.Message != "" {
+			fmt.Fprintf(&b, ": %s", e.Message)
+		}
+		if e.Location != "" {
+			fmt.Fprintf(&b, " (Location: %s)", e.Location)
+		}
+		parts = append(parts, b.String())
+	}
+	return strings.Join(parts, "; ")
 }
 
 // EffectivePollInterval returns the poll interval (in seconds) HMRC asked
@@ -137,24 +198,15 @@ func (c *Client) SubmitToWithHeaders(url string, xmlPayload []byte, headers http
 	if err := xml.Unmarshal(body, &govResp); err != nil {
 		return nil, fmt.Errorf("failed to parse HMRC response: %w (body: %s)", err, trimForLog(body))
 	}
+	// Keep the document verbatim: the CT600 result body has no typed form, so
+	// this is the only faithful record of what HMRC actually returned.
+	govResp.Raw = string(body)
 
-	if errs := govResp.GovTalkDetails.GovTalkErrors.Error; len(errs) > 0 {
-		msgs := make([]string, 0, len(errs))
-		for _, e := range errs {
-			msg := fmt.Sprintf("HMRC Error %s (%s): %s", e.Number, e.Type, e.Message)
-			if e.Location != "" {
-				msg += fmt.Sprintf(" (Location: %s)", e.Location)
-			}
-			for i, be := range govResp.Body.ErrorResponse.Errors {
-				beMsg := fmt.Sprintf(" Business Error %d: [%s] %s", i+1, be.Number, be.Message)
-				if be.Location != "" {
-					beMsg += fmt.Sprintf(" (Location: %s)", be.Location)
-				}
-				msg += beMsg
-			}
-			msgs = append(msgs, msg)
-		}
-		return &govResp, fmt.Errorf("%s", strings.Join(msgs, "; "))
+	// Business errors live in Body/ErrorResponse and gateway errors in
+	// GovTalkDetails; a rejection may carry either or both, and both mean the
+	// submission failed.
+	if errs := govResp.Errors(); len(errs) > 0 {
+		return &govResp, errors.New(FormatErrors(errs))
 	}
 
 	return &govResp, nil

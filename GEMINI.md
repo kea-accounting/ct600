@@ -45,3 +45,24 @@ Mock mode exists only for local development and testing; it must never be enable
 - **Fraud Prevention:** Mandate and validate all HMRC-specified fraud prevention headers for filing endpoints.
 - **Companies House:** accounts go over the Software Filing API (`xmlgw.companieshouse.gov.uk`), not the public Web API. Presenter credentials are configuration; the company authentication code is per-filing and never stored. The document is supplied by the caller — the renderer targets HMRC's CT600 taxonomy and is not a Companies House document. See `docs/adr/0004-ch-software-filing-api.md`.
 - **State Machine:** Submissions are asynchronous. Use the internal state machine (Pending -> Polling -> Resolved -> Cleanup) to manage the lifecycle.
+
+## HMRC submission polling (verdicts and diagnosis)
+
+A CT600 submission is asynchronous: the Transaction Engine acknowledges the message, then the filing must be polled until it produces a result. Only the **Qualifier** on each response says whether there is one yet, and `service.classifyPollResponse` is the single place a filing is allowed to become successful:
+
+| Qualifier | Meaning | Filing state |
+| --- | --- | --- |
+| `poll` | HMRC has queued the return; nothing has been decided | keep polling at the requested interval |
+| `response` | final result | `ACCEPTED`, unless the body carries errors |
+| `error` | the submission failed | `REJECTED` |
+
+Any `GovTalkErrors` (gateway) or `Body/ErrorResponse/Error` (business) entries make the response a rejection regardless of the qualifier — a failed return is never recorded as `ACCEPTED`. Where a gateway omits the qualifier, a non-zero requested poll interval is treated as "not yet" and a zero interval as a result. Polling stops at the first terminal response, on a context cancellation, or after 120 attempts (`hmrc_status: poll_timeout`).
+
+Every poll response is stored verbatim on the filing (`hmrc_response.raw_xml`) because the CT600 result body — the `IREnvelope` acknowledgement — has no typed representation; without the raw document a success and an empty response are indistinguishable after the fact.
+
+To ask HMRC about a submission that has already been filed, use the correlation ID recorded on the filing (`GET /api/v1/filings/{filing_id}` → `hmrc_correlation_id`). No Gateway credentials are needed to poll, so the original return does not have to be reconstructed:
+
+```
+go run ./cmd/hmrc-status -correlation-id 27F59ADFD5E44EC293CCE933AEF9569C
+go run ./cmd/hmrc-status -correlation-id <id> -sandbox -xml   # print raw documents
+```

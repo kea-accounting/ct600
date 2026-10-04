@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"encoding/xml"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -351,4 +352,163 @@ func Test_Worker_GracefulShutdown(t *testing.T) {
 
 		assert.NoError(t, mock.ExpectationsWereMet())
 	})
+}
+
+// A poll acknowledgement is not an outcome. These guard the rule that a
+// filing only reaches ACCEPTED when HMRC reports the final response — an
+// acknowledgement that happens to arrive first says nothing about the return.
+func Test_Worker_PollsUntilHMRCGivesAVerdict(t *testing.T) {
+	const submission = `<GovTalkMessage><Header><MessageDetails><Class>HMRC-CT-CT600</Class></MessageDetails></Header></GovTalkMessage>`
+
+	t.Run("keeps polling through acknowledgements and accepts only on the response qualifier", func(t *testing.T) {
+		var polls int
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			polls++
+			w.WriteHeader(http.StatusOK)
+			if polls < 3 {
+				// HMRC has queued the return and wants another poll.
+				w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_ack</CorrelationID><Qualifier>poll</Qualifier><PollInterval>1</PollInterval></MessageDetails></Header><Body><IRenvelope/></Body></GovTalkMessage>`))
+				return
+			}
+			w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_ack</CorrelationID><Qualifier>response</Qualifier></MessageDetails></Header><Body><IRenvelope/></Body></GovTalkMessage>`))
+		}))
+		defer mockServer.Close()
+
+		mock, err := pgxmock.NewPool()
+		require.NoError(t, err)
+		defer mock.Close()
+		repository.Pool = mock
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateTransmitting), "", "", "fil_ack").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StatePolling), "processing", "corr_ack", "fil_ack").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateAccepted), "accepted", "corr_ack", "fil_ack").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		client := hmrc.NewClient(mockServer.URL)
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+
+		err = RunPollingCycle(ctx, "fil_ack", []byte(submission), client, repository.NewFilingStore())
+		assert.NoError(t, err)
+		// Two acknowledgements had to be seen through before the result.
+		assert.Equal(t, 3, polls)
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
+
+	t.Run("rejects on an error qualifier even when HMRC reports no detail", func(t *testing.T) {
+		calls := 0
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			calls++
+			w.WriteHeader(http.StatusOK)
+			if calls == 1 {
+				w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_q</CorrelationID><PollInterval>1</PollInterval></MessageDetails></Header></GovTalkMessage>`))
+				return
+			}
+			w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_q</CorrelationID><Qualifier>error</Qualifier></MessageDetails></Header></GovTalkMessage>`))
+		}))
+		defer mockServer.Close()
+
+		mock, err := pgxmock.NewPool()
+		require.NoError(t, err)
+		defer mock.Close()
+		repository.Pool = mock
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateTransmitting), "", "", "fil_q").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StatePolling), "processing", "corr_q", "fil_q").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateRejected), "rejected", "corr_q", "fil_q").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		client := hmrc.NewClient(mockServer.URL)
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+
+		err = RunPollingCycle(ctx, "fil_q", []byte(submission), client, repository.NewFilingStore())
+		assert.Error(t, err)
+		assert.Equal(t, 2, calls)
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
+
+	t.Run("rejects a submission HMRC answered with business errors", func(t *testing.T) {
+		calls := 0
+		mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			calls++
+			w.WriteHeader(http.StatusOK)
+			if calls == 1 {
+				w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_b</CorrelationID><PollInterval>1</PollInterval></MessageDetails></Header></GovTalkMessage>`))
+				return
+			}
+			// Qualifier "response" would otherwise read as success, but the
+			// body rejects the return.
+			w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><CorrelationID>corr_b</CorrelationID><Qualifier>response</Qualifier></MessageDetails></Header>` +
+				`<Body><ErrorResponse xmlns="http://www.govtalk.gov.uk/CM/errorresponse"><Error><Number>9234</Number><Type>business</Type>` +
+				`<Text>Box 440 must equal Box 430 minus Box 435</Text></Error></ErrorResponse></Body></GovTalkMessage>`))
+		}))
+		defer mockServer.Close()
+
+		mock, err := pgxmock.NewPool()
+		require.NoError(t, err)
+		defer mock.Close()
+		repository.Pool = mock
+
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateTransmitting), "", "", "fil_b").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StatePolling), "processing", "corr_b", "fil_b").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+		// A rejected return must never be recorded as accepted.
+		mock.ExpectExec("UPDATE filings").
+			WithArgs(string(StateRejected), "error", "corr_b", "fil_b").
+			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+
+		client := hmrc.NewClient(mockServer.URL)
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+
+		err = RunPollingCycle(ctx, "fil_b", []byte(submission), client, repository.NewFilingStore())
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "9234")
+		assert.Equal(t, 2, calls)
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
+}
+
+func Test_ClassifyPollResponse(t *testing.T) {
+	ack := `<GovTalkMessage><Header><MessageDetails><Qualifier>poll</Qualifier><ResponseEndPoint PollInterval="10">https://example.test/poll</ResponseEndPoint></MessageDetails></Header></GovTalkMessage>`
+	result := `<GovTalkMessage><Header><MessageDetails><Qualifier>response</Qualifier></MessageDetails></Header><Body><IRenvelope/></Body></GovTalkMessage>`
+	badBox := `<GovTalkMessage><Header><MessageDetails><Qualifier>response</Qualifier></MessageDetails></Header>` +
+		`<Body><ErrorResponse><Error><Number>9234</Number><Type>business</Type><Text>Box 440 must equal Box 430 minus Box 435</Text></Error></ErrorResponse></Body></GovTalkMessage>`
+
+	cases := []struct {
+		name     string
+		document string
+		want     pollOutcome
+	}{
+		{"acknowledgement is not an outcome", ack, outcomePending},
+		{"result qualifier is a success", result, outcomeAccepted},
+		{"business errors beat the result qualifier", badBox, outcomeRejected},
+		{"error qualifier with no detail is a rejection", `<GovTalkMessage><Header><MessageDetails><Qualifier>error</Qualifier></MessageDetails></Header></GovTalkMessage>`, outcomeRejected},
+		{"no qualifier but a pending interval keeps polling", `<GovTalkMessage><Header><MessageDetails><PollInterval>10</PollInterval></MessageDetails></Header></GovTalkMessage>`, outcomePending},
+		{"no qualifier and no pending interval is a result", `<GovTalkMessage><Header><MessageDetails/></Header></GovTalkMessage>`, outcomeAccepted},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var parsed hmrc.GovTalkResponse
+			require.NoError(t, xml.Unmarshal([]byte(tc.document), &parsed))
+
+			got, _ := classifyPollResponse(&parsed)
+			assert.Equal(t, tc.want, got)
+		})
+	}
 }

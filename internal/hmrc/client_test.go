@@ -1,11 +1,14 @@
 package hmrc
 
 import (
+	"encoding/xml"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func Test_Submit_GatewaySuccess(t *testing.T) {
@@ -100,7 +103,16 @@ func Test_Submit_BusinessErrorIncludesLocation(t *testing.T) {
 
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "HMRC Error 3001 (business)")
-	assert.Contains(t, err.Error(), "Business Error 1: [9234] Box 440 must equal Box 430 minus Box 435 (Location: /hd:GovTalkMessage[1]/hd:Body[1]/ct:IRenvelope[1]/ct:CompanyTaxReturn[1]/ct:CompanyTaxCalculation[1]/ct:NetCorporationTaxChargeable[1])")
+	// Every business error in the body must reach the caller: the return is
+	// rejected for each offending box, not just the first.
+	for _, want := range []string{
+		"HMRC Error 9234 (business): Box 440 must equal Box 430 minus Box 435",
+		"HMRC Error 9247 (business): Box 470 must equal the sum of Boxes 445, 450 and 465",
+		"/ct:NetCorporationTaxChargeable[1]",
+		"/ct:TotalReliefsAndDeductions[1]",
+	} {
+		assert.Contains(t, err.Error(), want)
+	}
 }
 
 func Test_GovTalkResponse_ResponseEndPoint(t *testing.T) {
@@ -156,4 +168,69 @@ func Test_NewClient(t *testing.T) {
 
 	assert.Equal(t, "https://test.hmrc.gov.uk", client.BaseURL)
 	assert.NotNil(t, client.HTTPClient)
+}
+
+func Test_Submit_ReadsQualifierAndKeepsRawDocument(t *testing.T) {
+	t.Run("parses the qualifier so a caller can tell an acknowledgement from a result", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(`<GovTalkMessage xmlns="http://www.govtalk.gov.uk/CM/envelope"><Header><MessageDetails><Class>HMRC-CT-CT600</Class><Qualifier>poll</Qualifier><Function>submit</Function></MessageDetails></Header><Body><IRenvelope/></Body></GovTalkMessage>`))
+		}))
+		defer server.Close()
+
+		resp, err := NewClient(server.URL).Submit([]byte("<test></test>"))
+
+		assert.NoError(t, err)
+		assert.Equal(t, QualifierPoll, resp.Header.MessageDetails.Qualifier)
+		assert.Equal(t, "HMRC-CT-CT600", resp.Header.MessageDetails.Class)
+	})
+
+	t.Run("keeps the document verbatim, including a body that has no typed form", func(t *testing.T) {
+		const document = `<GovTalkMessage><Header><MessageDetails><Qualifier>response</Qualifier></MessageDetails></Header><Body><IRenvelope><IRheader><SenderDetails/></IRheader></IRenvelope></Body></GovTalkMessage>`
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(document))
+		}))
+		defer server.Close()
+
+		resp, err := NewClient(server.URL).Submit([]byte("<test></test>"))
+
+		assert.NoError(t, err)
+		// The CT600 result body has no typed representation, so without the
+		// raw document a success and an empty response are indistinguishable.
+		assert.Equal(t, document, resp.Raw)
+		assert.Equal(t, QualifierResponse, resp.Header.MessageDetails.Qualifier)
+		assert.Empty(t, resp.Errors())
+	})
+
+	t.Run("treats business errors without any gateway error as a failure", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(`<GovTalkMessage><Header><MessageDetails><Qualifier>error</Qualifier></MessageDetails></Header><Body><ErrorResponse><Error><Number>9234</Number><Type>business</Type><Text>Box 440 must equal Box 430 minus Box 435</Text><Location>/hd:GovTalkMessage[1]/hd:Body[1]</Location></Error></ErrorResponse></Body></GovTalkMessage>`))
+		}))
+		defer server.Close()
+
+		resp, err := NewClient(server.URL).Submit([]byte("<test></test>"))
+
+		assert.Error(t, err)
+		require.NotNil(t, resp)
+		assert.Contains(t, err.Error(), "HMRC Error 9234 (business): Box 440 must equal Box 430 minus Box 435 (Location: /hd:GovTalkMessage[1]/hd:Body[1])")
+		// The response is still returned so the caller can store it.
+		assert.NotEmpty(t, resp.Raw)
+	})
+
+	t.Run("reports gateway and business errors together", func(t *testing.T) {
+		var parsed GovTalkResponse
+		require.NoError(t, xml.Unmarshal([]byte(
+			`<GovTalkMessage><GovTalkDetails><GovTalkErrors><Error><Number>3001</Number><Type>business</Type><Text>Document rejected</Text></Error></GovTalkErrors></GovTalkDetails>`+
+				`<Body><ErrorResponse><Error><Number>9234</Number><Type>business</Type><Text>Box 440 mismatch</Text></Error></ErrorResponse></Body></GovTalkMessage>`), &parsed))
+
+		errs := parsed.Errors()
+		require.Len(t, errs, 2)
+		assert.Equal(t, "3001", errs[0].Number)
+		assert.Equal(t, "9234", errs[1].Number)
+
+		// Each error appears once, however many collections carry it.
+		assert.Equal(t, 2, strings.Count(FormatErrors(errs), "HMRC Error"))
+	})
 }
