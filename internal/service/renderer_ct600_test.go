@@ -110,9 +110,13 @@ func TestCT600RenderingValidation(t *testing.T) {
 	view.CT600.AboutThisReturn.SupplementaryPages.CT600N = ptrBool(true)
 	view.CT600.ExtraFields.TotalTurnoverFromTrade = ptrFloat64Renderer(145.5)
 	view.CT600.Income.BanksAndOtherFinancialConcerns = ptrBool(true)
-	view.Comp.NetTradingProfits = 155.5
+	// Boxes 160, 165, 295 and 300 render from the computed chain rather than
+	// the raw input. The figures are kept consistent here: 165 = 155 - 160.
+	view.Comp.NetTradingProfits = 265.5 // 155
 	view.CT600.ExtraFields.TradingLossesBroughtForwardSetAgainstTradingProfits = ptrFloat64Renderer(160.5)
-	view.Comp.ProfitsFromNonTradingLoan = 170.5
+	view.Comp.TradingLossesBroughtForward = 100.5  // 160
+	view.Comp.NetTradingProfitsAfterLosses = 165.5 // 165
+	view.Comp.ProfitsFromNonTradingLoan = 170.5    // 170
 	view.CT600.Income.NetOfCarryingBackDeficit = ptrBool(true)
 	view.CT600.Income.AnnualPaymentsNotOtherwiseCharged = ptrFloat64Renderer(175.5)
 	view.CT600.Income.NonExemptDividendsFromNonUKResident = ptrFloat64Renderer(180.5)
@@ -140,6 +144,8 @@ func TestCT600RenderingValidation(t *testing.T) {
 	view.CT600.DeductionsAndReliefs.NonTradeCapitalAllowances = ptrFloat64Renderer(290.5)
 	view.CT600.ExtraFields.TotalOfDeductionsAndReliefs = ptrFloat64Renderer(295.5)
 	view.CT600.ExtraFields.ProfitsBeforeQualifyingDonationsAndGroupRelief = ptrFloat64Renderer(300.5)
+	view.Comp.TotalOfDeductionsAndReliefs = 295.5
+	view.Comp.ProfitsBeforeQualifyingDonationsAndGroupRelief = 300.5
 	view.Comp.QualifyingDonations = 305.5
 	view.CT600.DeductionsAndReliefs.GroupRelief = ptrFloat64Renderer(310.5)
 	view.CT600.DeductionsAndReliefs.GroupReliefForCarriedForwardLosses = ptrFloat64Renderer(312.5)
@@ -368,9 +374,9 @@ func TestCT600RenderingValidation(t *testing.T) {
 	assert.Equal(t, "X", cleanText(getTextByID(node, "B144")), "Box B144 failed")
 	assert.Equal(t, "14500", cleanText(getTextByID(node, "B145")), "Box B145 failed")
 	assert.Equal(t, "X", cleanText(getTextByID(node, "B150")), "Box B150 failed")
-	assert.Equal(t, "15500", cleanText(getTextByID(node, "B155")), "Box B155 failed")
-	assert.Equal(t, "16000", cleanText(getTextByID(node, "B160")), "Box B160 failed")
-	assert.Equal(t, "15500", cleanText(getTextByID(node, "B165")), "Box B165 failed")
+	assert.Equal(t, "26500", cleanText(getTextByID(node, "B155")), "Box B155 failed")
+	assert.Equal(t, "10000", cleanText(getTextByID(node, "B160")), "Box B160 failed")
+	assert.Equal(t, "16500", cleanText(getTextByID(node, "B165")), "Box B165 failed")
 	assert.Equal(t, "17000", cleanText(getTextByID(node, "B170")), "Box B170 failed")
 	assert.Equal(t, "X", cleanText(getTextByID(node, "B172")), "Box B172 failed")
 	assert.Equal(t, "17500", cleanText(getTextByID(node, "B175")), "Box B175 failed")

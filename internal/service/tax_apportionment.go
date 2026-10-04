@@ -2,6 +2,7 @@ package service
 
 import (
 	"math"
+	"sort"
 	"time"
 
 	"kea-api/internal/models"
@@ -44,9 +45,48 @@ func DaysInAccountingPeriod(start, end time.Time) int {
 type FYApportionment struct {
 	Year    int
 	Days    int
-	Profit  float64
+	Share   float64 // unallocated proportional share of box 315
+	Profit  float64 // whole pounds, after allocation
 	TaxRate float64
 	Tax     float64
+}
+
+// allocateWholePounds splits total across the slices so the parts sum to
+// exactly total, using the largest-remainder method. Each slice is floored and
+// the leftover pounds go one at a time to the largest fractional remainders,
+// ties broken by position so the split is deterministic.
+//
+// This exists because HMRC requires [315] to equal the sum of [335] and [385].
+// Rounding each slice on its own drifts by up to a pound per slice, and the
+// drift lands on a figure the whole-pound box has already discarded, so the
+// two cannot be reconciled after the fact.
+func allocateWholePounds(slices []FYApportionment, total float64) {
+	order := make([]int, len(slices))
+	for i := range order {
+		order[i] = i
+	}
+	allocated := 0.0
+	for i := range slices {
+		slices[i].Profit = math.Floor(slices[i].Share)
+		allocated += slices[i].Profit
+	}
+	sort.SliceStable(order, func(a, b int) bool {
+		ra := slices[order[a]].Share - slices[order[a]].Profit
+		rb := slices[order[b]].Share - slices[order[b]].Profit
+		if ra != rb {
+			return ra > rb
+		}
+		return order[a] < order[b]
+	})
+
+	// The shares sum to total, so their floors cannot exceed it and the
+	// residual is never meaningfully negative. The bound is a guard against
+	// floating point drift, not an expected path.
+	residual := total - allocated
+	for round := 0; residual >= 0.5 && round < len(order); round++ {
+		slices[order[round]].Profit++
+		residual--
+	}
 }
 
 // CalculateCT600Tax computes the tax calculation and fills the relevant fields in CT600Data.
@@ -107,10 +147,6 @@ func CalculateCT600Tax(startStr, endStr string, profitsBeforeOtherDeductions, to
 
 		daysInPeriod := DaysInAccountingPeriod(currentStart, periodEnd)
 		if daysInPeriod > 0 {
-			// Apportioned profit is rounded to the nearest pound; tax is
-			// then derived from the rounded figure without further rounding.
-			profitForFY := math.Round((float64(daysInPeriod) / float64(totalDays)) * totalProfit)
-
 			// Get rules for this FY
 			rules, ok := FinancialYears[fy]
 			if !ok {
@@ -127,19 +163,24 @@ func CalculateCT600Tax(startStr, endStr string, profitsBeforeOtherDeductions, to
 				taxRate = rules.SmallProfitsRate
 			}
 
-			// Base tax before marginal relief
-			tax := profitForFY * taxRate
-
 			fyApportions = append(fyApportions, FYApportionment{
 				Year:    fy,
 				Days:    daysInPeriod,
-				Profit:  profitForFY,
+				Share:   (float64(daysInPeriod) / float64(totalDays)) * totalProfit,
 				TaxRate: taxRate,
-				Tax:     tax,
 			})
 		}
 
 		currentStart = fyEndDate.AddDate(0, 0, 1)
+	}
+
+	// Hand out the whole pounds only once every share is known, so the slices
+	// reconcile exactly to the box 315 figure. The total is truncated the same
+	// way HMRCWholePound truncates it on the wire and the printed form drops the
+	// pence, so the three agree on one number.
+	allocateWholePounds(fyApportions, math.Trunc(totalProfit))
+	for i := range fyApportions {
+		fyApportions[i].Tax = fyApportions[i].Profit * fyApportions[i].TaxRate
 	}
 
 	// Calculate overall marginal relief if applicable

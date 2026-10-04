@@ -141,3 +141,41 @@ func TestCalculateCT600Tax_ComputesBox605WhenOverpaid(t *testing.T) {
 	assert.Equal(t, rdCredit-box525, *ct600.ExtraFields.TaxOverpaidIncludingSurplusOrPayableCredits)
 	assert.Equal(t, 0.0, *ct600.ExtraFields.TaxOutstanding)
 }
+func TestAllocateWholePounds_SumsToTotal(t *testing.T) {
+	// The invariant HMRC relies on: the allocated parts sum to exactly the
+	// box 315 figure, whatever the shares. Per-slice rounding breaks this at
+	// the half-pound tie, so the residual has to be handed out deliberately.
+	cases := []struct {
+		name  string
+		total float64
+		parts []float64
+	}{
+		{"equal split", 100, []float64{50.5, 49.5}},
+		{"half pound tie", 167, []float64{75.5, 91.5}},
+		{"single slice", 501, []float64{501}},
+		{"odd split", 10065, []float64{4549.4, 5515.6}},
+		{"three slices", 1000, []float64{333.3, 333.3, 333.4}},
+		{"sub pound parts", 3, []float64{1.0, 1.0, 1.0}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			slices := make([]FYApportionment, len(tc.parts))
+			for i, share := range tc.parts {
+				slices[i] = FYApportionment{Share: share}
+			}
+
+			allocateWholePounds(slices, tc.total)
+
+			sum := 0.0
+			for i, s := range slices {
+				assert.Equal(t, math.Trunc(s.Profit), s.Profit,
+					"slice %d must be a whole number of pounds", i)
+				assert.LessOrEqual(t, s.Profit, math.Ceil(s.Share)+0.001,
+					"slice %d must not exceed its own share", i)
+				sum += s.Profit
+			}
+			assert.Equal(t, tc.total, sum, "parts must sum to the total exactly")
+		})
+	}
+}

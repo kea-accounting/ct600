@@ -196,7 +196,7 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		assert.Equal(t, HMRCDecimal(22750.0), parsedMsg.Body.IRenvelope.TaxReturn.TaxOutstanding.TaxPayable)
 	})
 
-	t.Run("rounds whole-pound boxes that carry pence", func(t *testing.T) {
+	t.Run("truncates whole-pound boxes that carry pence", func(t *testing.T) {
 		turnover := 15158.59
 		payload := models.CT600Request{
 			CompanyNumber: "12345678",
@@ -212,28 +212,142 @@ func TestBuildGovTalkMessage(t *testing.T) {
 		result, err := BuildGovTalkMessage(payload, nil, "", "")
 		require.NoError(t, err)
 
-		// HMRC's CT schema restricts whole-pound boxes to the pattern `.*\.00`,
-		// so pence must be rounded away rather than serialised verbatim.
-		assert.Contains(t, string(result), "<Total>15159.00</Total>")
-		assert.NotContains(t, string(result), ".59")
+		// HMRC's CT schema restricts whole-pound boxes to the pattern `.*\.00`.
+		// Pence are truncated rather than rounded so the XML matches the
+		// printed form the declarant signs.
+		assert.Contains(t, string(result), "<Total>15158.00</Total>")
+		assert.NotContains(t, string(result), "<Total>15159.00</Total>")
+		assert.NotContains(t, string(result), "<Profits>15159.00</Profits>")
+		assert.NotContains(t, string(result), "15158.59")
 
 		// Pound-and-pence boxes keep their pence.
 		assert.NotContains(t, string(result), "<CorporationTax>0.00</CorporationTax>")
 	})
 
-	t.Run("never emits thousands separators or bare pence-less amounts", func(t *testing.T) {
-		for _, amount := range []float64{15158.59, 15629.80, 999999.49, 0.49} {
-			w := HMRCWholePound(amount)
+	t.Run("truncates rather than rounds, matching the printed form", func(t *testing.T) {
+		cases := []struct {
+			in   float64
+			want string
+		}{
+			{15158.59, "<Total>15158.00</Total>"},
+			{15629.80, "<Total>15629.00</Total>"},
+			{999.49, "<Total>999.00</Total>"},
+			{0.49, "<Total>0.00</Total>"},
+			{15158.00, "<Total>15158.00</Total>"},
+		}
 
+		for _, c := range cases {
 			var buf bytes.Buffer
 			enc := xml.NewEncoder(&buf)
-			require.NoError(t, w.MarshalXML(enc, xml.StartElement{Name: xml.Name{Local: "Total"}}))
+			require.NoError(t, HMRCWholePound(c.in).MarshalXML(enc, xml.StartElement{Name: xml.Name{Local: "Total"}}))
 			require.NoError(t, enc.Flush())
 
 			got := buf.String()
+			assert.Equal(t, c.want, got, "input %v", c.in)
 			assert.NotContains(t, got, ",", "commas never match the schema pattern")
-			assert.NotContains(t, got, ">0<", "amounts must carry two decimal places")
-			assert.Regexp(t, `^<Total>[0-9]+\.00</Total>$`, got)
+		}
+	})
+}
+
+// HMRC cross-checks the boxes against each other, so the figures the return
+// reports have to reconcile. These assertions are the rules that were being
+// broken: the whole chain was fed from a single value, and the apportioned
+// financial-year profits were rounded independently of box 315.
+func TestBuildGovTalkMessage_BoxArithmetic(t *testing.T) {
+	// Parsing into the typed structs keeps the assertions on named fields, so a
+	// renamed element fails loudly instead of silently reading the wrong box.
+	build := func(t *testing.T, turnover float64, losses *float64, ct *models.CT600Data, period models.Period) CompanyTaxCalculationXML {
+		t.Helper()
+		fin := &models.Financials{ProfitAndLoss: &models.ProfitAndLoss{Turnover: &turnover}}
+		if losses != nil {
+			fin.Losses = &models.Losses{BroughtForward: losses}
+		}
+		out, err := BuildGovTalkMessage(models.CT600Request{
+			CompanyNumber: "12345678",
+			UTR:           "1234567890",
+			Period:        period,
+			Financials:    fin,
+		}, ct, "", "")
+		require.NoError(t, err)
+
+		var msg GovTalkMessage
+		require.NoError(t, xml.Unmarshal(out, &msg))
+		require.NotNil(t, msg.Body)
+		require.NotNil(t, msg.Body.IRenvelope)
+		require.NotNil(t, msg.Body.IRenvelope.TaxReturn.TaxCalc)
+		return *msg.Body.IRenvelope.TaxReturn.TaxCalc
+	}
+
+	t.Run("box 315 equals box 300 minus donations and group relief", func(t *testing.T) {
+		deductions, unquoted, management := 1200.75, 200.25, 1000.50
+		donations, groupRelief, groupReliefCF := 500.60, 300.20, 45.90
+
+		ct := &models.CT600Data{}
+		ct.DeductionsAndReliefs = &models.DeductionsAndReliefs{
+			LossesOnUnquotedShares:             &unquoted,
+			ManagementExpenses:                 &management,
+			QualifyingDonations:                &donations,
+			GroupRelief:                        &groupRelief,
+			GroupReliefForCarriedForwardLosses: &groupReliefCF,
+		}
+		ct.ExtraFields = &models.ExtraFields{TotalOfDeductionsAndReliefs: &deductions}
+
+		calc := build(t, 15158.59, nil, ct, models.Period{Start: "2024-04-01", End: "2025-03-31"})
+
+		deref := func(p *HMRCWholePound) float64 {
+			if p == nil {
+				return 0
+			}
+			return float64(*p)
+		}
+		box295 := deref(calc.DeductionsAndReliefs.Total)
+		box305 := deref(calc.ChargesAndReliefs.QualifyingDonations)
+		box310 := deref(calc.ChargesAndReliefs.GroupRelief)
+		box312 := deref(calc.ChargesAndReliefs.GroupReliefForCarriedForwardLosses)
+
+		// [300] = [235] - [295]
+		assert.InDelta(t,
+			float64(calc.ProfitsBeforeOtherDeductions)-box295,
+			float64(calc.ChargesAndReliefs.ProfitsBeforeDonationsAndGroupRelief), 0.001,
+			"[300] must equal [235] minus [295]")
+
+		// [315] = [300] - ([305] + [310] + [312])
+		assert.InDelta(t,
+			float64(calc.ChargesAndReliefs.ProfitsBeforeDonationsAndGroupRelief)-(box305+box310+box312),
+			float64(calc.ChargeableProfits), 0.001,
+			"[315] must equal [300] minus [305], [310] and [312]")
+	})
+
+	t.Run("box 165 equals box 155 minus box 160", func(t *testing.T) {
+		losses := 1000.40
+		calc := build(t, 15158.59, &losses, &models.CT600Data{},
+			models.Period{Start: "2024-04-01", End: "2025-03-31"})
+
+		require.NotNil(t, calc.Income.Trading.LossesBroughtForward)
+		assert.InDelta(t,
+			float64(calc.Income.Trading.Profits)-float64(*calc.Income.Trading.LossesBroughtForward),
+			float64(calc.Income.Trading.NetProfits), 0.001,
+			"[165] must equal [155] minus [160]")
+	})
+
+	t.Run("apportioned profits sum exactly to box 315", func(t *testing.T) {
+		// A period straddling two financial years splits box 315 across boxes
+		// 335 and 385. Rounding each slice on its own used to drift a pound away
+		// from box 315, which HMRC rejects as [315] != sum of [335] and [385].
+		// 167.50 and 501.00 land a slice exactly on half a pound, which is the
+		// only way per-slice rounding can push the parts a pound past box 315:
+		// the shares always sum to a whole pound, so any drift is bounded by
+		// the tie case.
+		for _, turnover := range []float64{15158.59, 15629.80, 999.99, 100.65, 1.49, 167.50, 501.00} {
+			calc := build(t, turnover, nil, &models.CT600Data{},
+				models.Period{Start: "2024-11-01", End: "2025-09-30"})
+
+			fyTotal := float64(calc.CorporationTaxChargeable.FinancialYearOne.Details.Profit)
+			if calc.CorporationTaxChargeable.FinancialYearTwo != nil {
+				fyTotal += float64(calc.CorporationTaxChargeable.FinancialYearTwo.Details.Profit)
+			}
+			assert.InDelta(t, float64(calc.ChargeableProfits), fyTotal, 0.001,
+				"[315] must equal the sum of [335] and [385] for turnover %v", turnover)
 		}
 	})
 }

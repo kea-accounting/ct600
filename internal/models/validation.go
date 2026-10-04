@@ -524,3 +524,9 @@ func (s *SupplementaryPages) ticked() map[string]string {
 func TotalProfitsChargeable(fin *Financials, ct600 *CT600Data) float64 {
 	return calculateComputationsView(fin, ct600).TotalProfitsChargeable
 }
+
+// ComputationsViewFor exposes the whole box chain so the printed form and the
+// GovTalk XML can read identical figures for boxes 155 through 315.
+func ComputationsViewFor(fin *Financials, ct600 *CT600Data) ComputationsView {
+	return calculateComputationsView(fin, ct600)
+}

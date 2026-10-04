@@ -1077,8 +1077,7 @@
                         class="ct600--question-cell cell-size-6 text-align--right"
                     >
                         <div class="input-box-container" id="B160">
-                            {{ renderCurrencyBoxes
-                            .CT600.ExtraFields.TradingLossesBroughtForwardSetAgainstTradingProfits
+                            {{ renderCurrencyBoxes .Comp.TradingLossesBroughtForward
                             14 }}
                         </div>
                     </div>
@@ -1093,7 +1092,8 @@
                         class="ct600--question-cell cell-size-6 text-align--right"
                     >
                         <div class="input-box-container" id="B165">
-                            {{ renderCurrencyBoxes .Comp.NetTradingProfits 14 }}
+                            {{ renderCurrencyBoxes
+                            .Comp.NetTradingProfitsAfterLosses 14 }}
                         </div>
                     </div>
                 </div>
@@ -1664,8 +1664,8 @@
                         class="ct600--question-cell cell-size-6 text-align--right"
                     >
                         <div class="input-box-container" id="B295">
-                            {{ renderCurrencyBoxes
-                            .CT600.ExtraFields.TotalOfDeductionsAndReliefs 14 }}
+                            {{ renderCurrencyBoxes .Comp.TotalOfDeductionsAndReliefs
+                            14 }}
                         </div>
                     </div>
                 </div>
@@ -1687,8 +1687,7 @@
                     >
                         <div class="input-box-container" id="B300">
                             {{ renderCurrencyBoxes
-                            .CT600.ExtraFields.ProfitsBeforeQualifyingDonationsAndGroupRelief
-                            14 }}
+                            .Comp.ProfitsBeforeQualifyingDonationsAndGroupRelief 14 }}
                         </div>
                     </div>
                 </div>

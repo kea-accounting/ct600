@@ -2,6 +2,7 @@ package models
 
 import (
 	"fmt"
+	"math"
 	"time"
 )
 
@@ -399,25 +400,88 @@ func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsVi
 		comp.BankCharges + comp.Insurance + comp.TravelSubsistence +
 		comp.AdminExpenses + comp.SundryExpenses
 
-	comp.NetTradingProfits = comp.AdjustedTradingProfit
-	comp.ProfitsFromNonTradingLoan = comp.InterestReceived
-	comp.ProfitsBeforeOtherDeductions = comp.NetTradingProfits + comp.ProfitsFromNonTradingLoan
+	// Every box below is a whole-pound box: HMRC's schema requires the pattern
+	// `.*\.00` and its arithmetic rules compare the reported values, not the
+	// underlying pence. So each box is derived from its already-truncated
+	// parents. Computing them from raw floats instead lets rounding drift a
+	// pound per level, and the reported boxes then fail to reconcile.
+	//
+	// Trading losses brought forward belong in box 160, which HMRC nets off
+	// inside box 165. They used to be subtracted from box 315 directly, where
+	// no box reported them, leaving the return irreconcilable. Reporting them
+	// in 160 keeps the same reduction in the tax base while making
+	// [165] = [155] - [160] hold.
+	comp.NetTradingProfits = whole(comp.AdjustedTradingProfit)                                             // 155
+	comp.TradingLossesBroughtForward = whole(tradingLossesBroughtForward(fin, ct600))                      // 160
+	comp.NetTradingProfitsAfterLosses = comp.NetTradingProfits - comp.TradingLossesBroughtForward          // 165
+	comp.ProfitsFromNonTradingLoan = whole(comp.InterestReceived)                                          // 170
+	comp.ProfitsBeforeOtherDeductions = comp.NetTradingProfitsAfterLosses + comp.ProfitsFromNonTradingLoan // 235
 
-	lossesBF := 0.0
-	if fin.Losses != nil {
-		lossesBF = derefFloat(fin.Losses.BroughtForward) + derefFloat(fin.Losses.PropertyLossesBroughtForward)
+	// [300] = [235] - [295], and [315] = [300] - ([305] + [310] + [312]).
+	box295 := 0.0
+	if ct600 != nil && ct600.ExtraFields != nil {
+		box295 = derefFloat(ct600.ExtraFields.TotalOfDeductionsAndReliefs)
 	}
-
+	if ct600 != nil && box295 == 0 {
+		box295 = sumDeductionBoxes(ct600.DeductionsAndReliefs)
+	}
 	qualifyingDonations := 0.0
-	if ct600 != nil && ct600.DeductionsAndReliefs != nil && ct600.DeductionsAndReliefs.QualifyingDonations != nil {
-		qualifyingDonations = *ct600.DeductionsAndReliefs.QualifyingDonations
+	groupRelief := 0.0
+	groupReliefCarriedForward := 0.0
+	if ct600 != nil && ct600.DeductionsAndReliefs != nil {
+		qualifyingDonations = whole(derefFloat(ct600.DeductionsAndReliefs.QualifyingDonations))
+		groupRelief = whole(derefFloat(ct600.DeductionsAndReliefs.GroupRelief))
+		groupReliefCarriedForward = whole(derefFloat(ct600.DeductionsAndReliefs.GroupReliefForCarriedForwardLosses))
 	}
-	comp.QualifyingDonations = qualifyingDonations
-	comp.TotalProfitsChargeable = comp.ProfitsBeforeOtherDeductions - qualifyingDonations - lossesBF
+
+	comp.TotalOfDeductionsAndReliefs = whole(box295)                                                                           // 295
+	comp.QualifyingDonations = qualifyingDonations                                                                             // 305
+	comp.ProfitsBeforeQualifyingDonationsAndGroupRelief = comp.ProfitsBeforeOtherDeductions - comp.TotalOfDeductionsAndReliefs // 300
+	comp.TotalProfitsChargeable = comp.ProfitsBeforeQualifyingDonationsAndGroupRelief -
+		qualifyingDonations - groupRelief - groupReliefCarriedForward // 315
 	if comp.TotalProfitsChargeable < 0 {
 		comp.TotalProfitsChargeable = 0
 	}
 	return comp
+}
+
+// whole drops pence the way the CT600 form and HMRCWholePound both do. The box
+// arithmetic has to run on these truncated values, because HMRC compares the
+// figures the return actually reports rather than the underlying pence.
+func whole(v float64) float64 {
+	return math.Trunc(v)
+}
+
+// sumDeductionBoxes totals boxes 240 to 290, which HMRC requires to add up to
+// the figure reported in box 295.
+func sumDeductionBoxes(d *DeductionsAndReliefs) float64 {
+	if d == nil {
+		return 0.0
+	}
+	return derefFloat(d.LossesOnUnquotedShares) +
+		derefFloat(d.ManagementExpenses) +
+		derefFloat(d.CapitalAllowancesForManagement) +
+		derefFloat(d.NonTradeDeficitsForThisPeriod) +
+		derefFloat(d.CarriedForwardNonTradeDeficits) +
+		derefFloat(d.NonTradingLossesOnIntangibleFixedAssets) +
+		derefFloat(d.TradingLossesOfThisOrLaterPeriod) +
+		derefFloat(d.TradingLossesCarriedForward) +
+		derefFloat(d.NonTradeCapitalAllowances)
+}
+
+// tradingLossesBroughtForward totals the inputs HMRC expects in box 160,
+// trading losses brought forward and set against trading profits. The
+// accounts-level figure and the explicit CT600 box input describe the same
+// thing, so they are summed rather than one silently overriding the other.
+func tradingLossesBroughtForward(fin *Financials, ct600 *CT600Data) float64 {
+	total := 0.0
+	if fin != nil && fin.Losses != nil {
+		total += derefFloat(fin.Losses.BroughtForward)
+	}
+	if ct600 != nil && ct600.ExtraFields != nil {
+		total += derefFloat(ct600.ExtraFields.TradingLossesBroughtForwardSetAgainstTradingProfits)
+	}
+	return total
 }
 
 // shortDate formats a time.Time as D.M.YY (ixt2:datedaymonthyear).

@@ -70,26 +70,30 @@ type BSView struct {
 }
 
 type ComputationsView struct {
-	GrossProfit                  float64 `json:"gross_profit"`
-	InterestReceived             float64 `json:"interest_received"`
-	OtherInterestReceived        float64 `json:"other_interest_received"`
-	DividendsReceived            float64 `json:"dividends_received"`
-	DirectorsPension             float64 `json:"directors_pension"`
-	DirectorsRemuneration        float64 `json:"directors_remuneration"`
-	BankCharges                  float64 `json:"bank_charges"`
-	Insurance                    float64 `json:"insurance"`
-	TravelSubsistence            float64 `json:"travel_subsistence"`
-	AdminExpenses                float64 `json:"admin_expenses"`
-	SundryExpenses               float64 `json:"sundry_expenses"`
-	TotalExpenses                float64 `json:"total_expenses"`
-	ProfitBeforeTax              float64 `json:"profit_before_tax"`
-	LossOnSaleOfFixedAssets      float64 `json:"loss_on_sale_of_fixed_assets"`
-	NonTradeInterestReceived     float64 `json:"non_trade_interest_received"`
-	NetCapitalAllowances         float64 `json:"net_capital_allowances"`
-	AdjustedTradingProfit        float64 `json:"adjusted_trading_profit"`
-	NetTradingProfits            float64 `json:"net_trading_profits"`
-	ProfitsFromNonTradingLoan    float64 `json:"profits_from_non_trading_loan"`
-	ProfitsBeforeOtherDeductions float64 `json:"profits_before_other_deductions"`
-	QualifyingDonations          float64 `json:"qualifying_donations"`
-	TotalProfitsChargeable       float64 `json:"total_profits_chargeable"`
+	GrossProfit                                    float64 `json:"gross_profit"`
+	InterestReceived                               float64 `json:"interest_received"`
+	OtherInterestReceived                          float64 `json:"other_interest_received"`
+	DividendsReceived                              float64 `json:"dividends_received"`
+	DirectorsPension                               float64 `json:"directors_pension"`
+	DirectorsRemuneration                          float64 `json:"directors_remuneration"`
+	BankCharges                                    float64 `json:"bank_charges"`
+	Insurance                                      float64 `json:"insurance"`
+	TravelSubsistence                              float64 `json:"travel_subsistence"`
+	AdminExpenses                                  float64 `json:"admin_expenses"`
+	SundryExpenses                                 float64 `json:"sundry_expenses"`
+	TotalExpenses                                  float64 `json:"total_expenses"`
+	ProfitBeforeTax                                float64 `json:"profit_before_tax"`
+	LossOnSaleOfFixedAssets                        float64 `json:"loss_on_sale_of_fixed_assets"`
+	NonTradeInterestReceived                       float64 `json:"non_trade_interest_received"`
+	NetCapitalAllowances                           float64 `json:"net_capital_allowances"`
+	AdjustedTradingProfit                          float64 `json:"adjusted_trading_profit"`
+	NetTradingProfits                              float64 `json:"net_trading_profits"`                 // 155
+	TradingLossesBroughtForward                    float64 `json:"trading_losses_brought_forward"`      // 160
+	NetTradingProfitsAfterLosses                   float64 `json:"net_trading_profits_after_losses"`    // 165
+	ProfitsFromNonTradingLoan                      float64 `json:"profits_from_non_trading_loan"`       // 170
+	ProfitsBeforeOtherDeductions                   float64 `json:"profits_before_other_deductions"`     // 235
+	QualifyingDonations                            float64 `json:"qualifying_donations"`                // 305
+	TotalOfDeductionsAndReliefs                    float64 `json:"total_of_deductions_and_reliefs"`     // 295
+	ProfitsBeforeQualifyingDonationsAndGroupRelief float64 `json:"profits_before_qualifying_donations"` // 300
+	TotalProfitsChargeable                         float64 `json:"total_profits_chargeable"`            // 315
 }

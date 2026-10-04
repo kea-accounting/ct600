@@ -177,10 +177,16 @@ func (d HMRCDecimal) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
 // on top of a decimal pattern of `-?(([1-9][0-9]*)|0)\.[0-9]{2}`, so pence are
 // rejected outright and thousands separators (commas) never match. The only
 // accepted form is a whole number of pounds with ".00" appended.
+//
+// Pence are truncated rather than rounded so this serialisation agrees with
+// the printed CT600 form, which renders whole-pound boxes through
+// renderCurrencyBoxes → splitNumericParts and drops the pence outright. A
+// value of 15158.59 must appear as 15158.00 both in the document the
+// declarant signs and in the XML submitted alongside it.
 type HMRCWholePound float64
 
 func (w HMRCWholePound) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
-	val := fmt.Sprintf("%.2f", math.Round(float64(w)))
+	val := fmt.Sprintf("%.2f", math.Trunc(float64(w)))
 	return e.EncodeElement(val, start)
 }
 
@@ -849,18 +855,22 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 		ret.Turnover.OtherFinancialConcerns = yesOrNil(data.Income.BanksAndOtherFinancialConcerns)
 	}
 
-	// 4. Calculations
-	profits := models.TotalProfitsChargeable(payload.Financials, data)
+	// 4. Calculations. Every box is read from the single computed chain so the
+	// printed form and this XML cannot disagree, and so HMRC's arithmetic
+	// rules hold: [165] = [155] - [160], [300] = [235] - [295],
+	// [315] = [300] - ([305] + [310] + [312]), [315] = sum([335], [385]).
+	comp := models.ComputationsViewFor(payload.Financials, data)
+	profits := comp.TotalProfitsChargeable // box 315, the tax base
 	taxFigs := resolveTaxFigures(payload, data, profits)
 
 	calc := &CompanyTaxCalculationXML{
 		Income: IncomeXML{
 			Trading: TradingIncomeXML{
-				Profits:              HMRCWholePound(profits),
-				LossesBroughtForward: wholeOrNil(data.ExtraFields.TradingLossesBroughtForwardSetAgainstTradingProfits),
-				NetProfits:           HMRCWholePound(profits),
+				Profits:              HMRCWholePound(comp.NetTradingProfits),          // 155
+				LossesBroughtForward: wholeOrNil(&comp.TradingLossesBroughtForward),   // 160
+				NetProfits:           HMRCWholePound(comp.NetTradingProfitsAfterLosses), // 165
 			},
-			NonTradingLoanProfitsAndGains:           wholeOrNil(nil),
+			NonTradingLoanProfitsAndGains:           wholeOrNil(&comp.ProfitsFromNonTradingLoan), // 170
 			IncomeStatedNet:                         yesOrNil(data.Income.NetOfCarryingBackDeficit),
 			NonLoanAnnuitiesAnnualPaymentsDiscounts: wholeOrNil(data.Income.AnnualPaymentsNotOtherwiseCharged),
 			NonUKdividends:                          wholeOrNil(data.Income.NonExemptDividendsFromNonUKResident),
@@ -870,9 +880,9 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 			TonnageTaxProfits:                       wholeOrNil(data.Income.TonnageTaxProfits),
 			OtherIncome:                             wholeOrNil(data.Income.IncomeNotUnderAnyOtherHeading),
 		},
-		ProfitsBeforeOtherDeductions: HMRCWholePound(profits),
+		ProfitsBeforeOtherDeductions: HMRCWholePound(comp.ProfitsBeforeOtherDeductions), // 235
 		ChargesAndReliefs: ChargesAndReliefsXML{
-			ProfitsBeforeDonationsAndGroupRelief: HMRCWholePound(profits),
+			ProfitsBeforeDonationsAndGroupRelief: HMRCWholePound(comp.ProfitsBeforeQualifyingDonationsAndGroupRelief), // 300
 			QualifyingDonations:                  wholeOrNil(data.DeductionsAndReliefs.QualifyingDonations),
 			GroupRelief:                          wholeOrNil(data.DeductionsAndReliefs.GroupRelief),
 			GroupReliefForCarriedForwardLosses:   wholeOrNil(data.DeductionsAndReliefs.GroupReliefForCarriedForwardLosses),
@@ -907,7 +917,7 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 			TradingLossesCarriedBack:       yesOrNil(d.AmountsCarriedBackFromLaterPeriodsIncluded),
 			TradingLossesCarriedForward:    wholeOrNil(d.TradingLossesCarriedForward),
 			NonTradeCapitalAllowances:      wholeOrNil(d.NonTradeCapitalAllowances),
-			Total:                          wholeOrNil(data.ExtraFields.TotalOfDeductionsAndReliefs),
+			Total:                          wholeOrNil(&comp.TotalOfDeductionsAndReliefs), // 295
 		}
 	}
 

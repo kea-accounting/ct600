@@ -273,10 +273,13 @@ func TestBuildAccountsView(t *testing.T) {
 		assert.Equal(t, 3850.0, view.Comp.AdjustedTradingProfit)
 
 		// Figures Transferred Checks
-		assert.Equal(t, 3850.0, view.Comp.NetTradingProfits)
-		assert.Equal(t, 100.0, view.Comp.ProfitsFromNonTradingLoan)
-		assert.Equal(t, 3950.0, view.Comp.ProfitsBeforeOtherDeductions)
-		assert.Equal(t, 3850.0, view.Comp.TotalProfitsChargeable)
+		assert.Equal(t, 3850.0, view.Comp.NetTradingProfits)             // 155
+		assert.Equal(t, 100.0, view.Comp.TradingLossesBroughtForward)    // 160
+		assert.Equal(t, 3750.0, view.Comp.NetTradingProfitsAfterLosses)   // 165
+		assert.Equal(t, 100.0, view.Comp.ProfitsFromNonTradingLoan)      // 170
+		assert.Equal(t, 3850.0, view.Comp.ProfitsBeforeOtherDeductions)   // 235 = 165 + 170
+		assert.Equal(t, 3850.0, view.Comp.ProfitsBeforeQualifyingDonationsAndGroupRelief) // 300
+		assert.Equal(t, 3850.0, view.Comp.TotalProfitsChargeable)         // 315
 	})
 
 	t.Run("handles defaults for activities and off-balance sheet", func(t *testing.T) {
