@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"strings"
 	"time"
 )
 
@@ -27,6 +28,17 @@ var utrPattern = regexp.MustCompile(`^\d{10}$`)
 
 func errIssue(field, box, format string, args ...any) FieldIssue {
 	return FieldIssue{Field: field, Box: box, Message: fmt.Sprintf(format, args...)}
+}
+
+func blank(s *string) bool { return s == nil || strings.TrimSpace(*s) == "" }
+
+// orpBankDetails is the repayment account block, or nil when the return does
+// not carry one.
+func orpBankDetails(orp *OverpaymentsAndRepayments) *BankDetails {
+	if orp == nil {
+		return nil
+	}
+	return orp.BankDetails
 }
 
 // ValidateCT600 checks a CT600 return for the minimum content of a valid
@@ -116,6 +128,33 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 		if orp == nil || orp.NominatedPersonReference == nil || *orp.NominatedPersonReference == "" {
 			addErr(errIssue("ct600.overpayments_and_repayments.nominated_person_reference", "965",
 				"Nominated person reference is required when requesting a repayment to an external account"))
+		}
+		// BankAccountDetails requires BankName, SortCode, AccountNumber and
+		// AccountName together, with the two numeric boxes as bare fixed-width
+		// digits. A sort code typed as 20-00-00 cannot be filed as typed.
+		if bd := orpBankDetails(orp); bd != nil {
+			if blank(bd.BankName) {
+				addErr(errIssue("ct600.overpayments_and_repayments.bank_details.bank_name", "920",
+					"Bank name is required when requesting a repayment to an external account"))
+			}
+			if blank(bd.NameOfAccount) {
+				addErr(errIssue("ct600.overpayments_and_repayments.bank_details.name_of_account", "935",
+					"Name of account is required when requesting a repayment to an external account"))
+			}
+			if blank(bd.BranchSortCode) {
+				addErr(errIssue("ct600.overpayments_and_repayments.bank_details.branch_sort_code", "925",
+					"Branch sort code is required when requesting a repayment to an external account"))
+			} else if _, ok := NormalizeSortCode(*bd.BranchSortCode); !ok {
+				addErr(errIssue("ct600.overpayments_and_repayments.bank_details.branch_sort_code", "925",
+					"Branch sort code must be 6 digits; spaces and hyphens are allowed"))
+			}
+			if blank(bd.AccountNumber) {
+				addErr(errIssue("ct600.overpayments_and_repayments.bank_details.account_number", "930",
+					"Account number is required when requesting a repayment to an external account"))
+			} else if _, ok := NormalizeAccountNumber(*bd.AccountNumber); !ok {
+				addErr(errIssue("ct600.overpayments_and_repayments.bank_details.account_number", "930",
+					"Account number must be 8 digits; spaces and hyphens are allowed"))
+			}
 		}
 		// Box 960 is filed as two or three 28-character lines. An address that
 		// has no such encoding cannot be filed, and trimming it to fit would

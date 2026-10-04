@@ -157,7 +157,8 @@ func TestValidateCT600_NominatedPersonOnlyRequiredForExternalAccount(t *testing.
 
 	// Bank details present (repayment to an external account) without the
 	// nominee → status, name, address and reference are all required: the
-	// schema's PaymentToPerson sequence has no optional child.
+	// schema's PaymentToPerson sequence has no optional child. The bank
+	// sequence likewise requires all four of its own.
 	req.CT600.OverpaymentsAndRepayments = &OverpaymentsAndRepayments{
 		BankDetails: &BankDetails{BankName: str("ACME Bank")},
 	}
@@ -171,11 +172,18 @@ func TestValidateCT600_NominatedPersonOnlyRequiredForExternalAccount(t *testing.
 		"ct600.overpayments_and_repayments.nominated_person_name",
 		"ct600.overpayments_and_repayments.nominated_person_address",
 		"ct600.overpayments_and_repayments.nominated_person_reference",
+		"ct600.overpayments_and_repayments.bank_details.branch_sort_code",
+		"ct600.overpayments_and_repayments.bank_details.account_number",
+		"ct600.overpayments_and_repayments.bank_details.name_of_account",
 	} {
 		assert.Truef(t, fields[want], "expected error for %q, got %+v", want, res.Errors)
 	}
 
-	// Supplying the nominee clears the errors.
+	// Supplying both blocks clears the errors. A sort code written the way it
+	// appears on a statement is accepted and normalised, not rejected.
+	req.CT600.OverpaymentsAndRepayments.BankDetails.BranchSortCode = str("20-00-00")
+	req.CT600.OverpaymentsAndRepayments.BankDetails.AccountNumber = str("1234 5678")
+	req.CT600.OverpaymentsAndRepayments.BankDetails.NameOfAccount = str("Jane Doe")
 	req.CT600.OverpaymentsAndRepayments.NominatedPersonStatus = str("Director")
 	req.CT600.OverpaymentsAndRepayments.NominatedPersonName = str("Jane Doe")
 	req.CT600.OverpaymentsAndRepayments.NominatedPersonAddress = str("1 High Street")

@@ -12,6 +12,13 @@ function warnIssue(field: string, box: string, message: string): FieldIssue {
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
+// HMRC's BankAccountDetails takes SortCode and AccountNumber as bare
+// fixed-width digit strings; spaces and hyphens are display conventions only.
+function isFixedDigits(value: string, width: number): boolean {
+  const digits = value.replace(/[\s-]/g, "");
+  return new RegExp(`^[0-9]{${width}}$`).test(digits);
+}
+
 // Map Zod issue paths to CT600 Box numbers
 const boxMap: Record<string, string> = {
   utr: "2",
@@ -49,6 +56,11 @@ const boxMap: Record<string, string> = {
   "ct600.overpayments_and_repayments.nominated_person_status": "945",
   "ct600.overpayments_and_repayments.nominated_person_name": "955",
   "ct600.overpayments_and_repayments.nominated_person_address": "960",
+  "ct600.overpayments_and_repayments.nominated_person_reference": "965",
+  "ct600.overpayments_and_repayments.bank_details.bank_name": "920",
+  "ct600.overpayments_and_repayments.bank_details.branch_sort_code": "925",
+  "ct600.overpayments_and_repayments.bank_details.account_number": "930",
+  "ct600.overpayments_and_repayments.bank_details.name_of_account": "935",
 };
 
 // Zod Schema for WebCT600Request
@@ -203,6 +215,7 @@ export const webCT600RequestSchema = z
             nominated_person_status: z.string().optional(),
             nominated_person_name: z.string().optional(),
             nominated_person_address: z.string().optional(),
+            nominated_person_reference: z.string().optional(),
           })
           .optional(),
       })
@@ -390,6 +403,56 @@ export const webCT600RequestSchema = z
           code: z.ZodIssueCode.custom,
           path: ["ct600", "overpayments_and_repayments", "nominated_person_address"],
           message: "Nominated person address is required when requesting a repayment to an external account",
+        });
+      }
+      if (!orp?.nominated_person_reference) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["ct600", "overpayments_and_repayments", "nominated_person_reference"],
+          message: "Nominated person reference is required when requesting a repayment to an external account",
+        });
+      }
+      // BankAccountDetails requires all four children together, with the two
+      // numeric boxes as bare fixed-width digits.
+      const bd = orp?.bank_details;
+      if (!bd?.bank_name) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["ct600", "overpayments_and_repayments", "bank_details", "bank_name"],
+          message: "Bank name is required when requesting a repayment to an external account",
+        });
+      }
+      if (!bd?.name_of_account) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["ct600", "overpayments_and_repayments", "bank_details", "name_of_account"],
+          message: "Name of account is required when requesting a repayment to an external account",
+        });
+      }
+      if (!bd?.branch_sort_code) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["ct600", "overpayments_and_repayments", "bank_details", "branch_sort_code"],
+          message: "Branch sort code is required when requesting a repayment to an external account",
+        });
+      } else if (!isFixedDigits(bd.branch_sort_code, 6)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["ct600", "overpayments_and_repayments", "bank_details", "branch_sort_code"],
+          message: "Branch sort code must be 6 digits; spaces and hyphens are allowed",
+        });
+      }
+      if (!bd?.account_number) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["ct600", "overpayments_and_repayments", "bank_details", "account_number"],
+          message: "Account number is required when requesting a repayment to an external account",
+        });
+      } else if (!isFixedDigits(bd.account_number, 8)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["ct600", "overpayments_and_repayments", "bank_details", "account_number"],
+          message: "Account number must be 8 digits; spaces and hyphens are allowed",
         });
       }
     }

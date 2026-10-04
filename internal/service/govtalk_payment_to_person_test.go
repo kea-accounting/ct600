@@ -49,6 +49,59 @@ func nominatedBlock(t *testing.T, out []byte) *PaymentToPersonXML {
 	return msg.Body.IRenvelope.TaxReturn.Overpayments.PaymentToPerson
 }
 
+// bankBlock returns the BankAccountDetails block the generated message
+// actually carries, or nil when the enclosing OverpaymentsAndRepayments
+// element was omitted along with it.
+func bankBlock(t *testing.T, out []byte) *BankAccountDetailsXML {
+	t.Helper()
+	var msg GovTalkMessage
+	require.NoError(t, xml.Unmarshal(out, &msg))
+	require.NotNil(t, msg.Body)
+	require.NotNil(t, msg.Body.IRenvelope)
+	if msg.Body.IRenvelope.TaxReturn.Overpayments == nil {
+		return nil
+	}
+	return msg.Body.IRenvelope.TaxReturn.Overpayments.BankAccountDetails
+}
+
+func TestBuildGovTalkMessage_BankAccountDetails(t *testing.T) {
+	t.Run("reduces a sort code and account number written as on a statement", func(t *testing.T) {
+		// The schema's pattern is [0-9]{6} and [0-9]{8}; the separators HMRC
+		// prints on bank statements are not permitted in the filed XML.
+		out := nominatedEnvelope(t, &models.OverpaymentsAndRepayments{
+			BankDetails: &models.BankDetails{
+				BankName:                 ptrString("ACME Bank"),
+				BranchSortCode:           ptrString("20-00-00"),
+				AccountNumber:            ptrString("1234 5678"),
+				NameOfAccount:            ptrString("Jane Doe"),
+				BuildingSocietyReference: ptrString("BS-123456"),
+			},
+		})
+		details := bankBlock(t, out)
+		require.NotNil(t, details)
+		assert.Equal(t, "ACME Bank", details.BankName)
+		assert.Equal(t, "200000", details.SortCode)
+		assert.Equal(t, "12345678", details.AccountNumber)
+		assert.Equal(t, "Jane Doe", details.AccountName)
+		assert.Equal(t, "BS-123456", details.BuildingSocReference)
+	})
+
+	t.Run("omits the block when any mandatory child is missing", func(t *testing.T) {
+		// A partial BankAccountDetails is the schema's "Missing child
+		// element(s)" failure.
+		for _, bd := range []*models.BankDetails{
+			{BankName: ptrString("ACME Bank")},
+			{BankName: ptrString("ACME Bank"), BranchSortCode: ptrString("200000")},
+			{BankName: ptrString("ACME Bank"), BranchSortCode: ptrString("200000"), AccountNumber: ptrString("12345678")},
+			{BranchSortCode: ptrString("200000"), AccountNumber: ptrString("12345678"), NameOfAccount: ptrString("Jane Doe")},
+			{BankName: ptrString("ACME Bank"), BranchSortCode: ptrString("20000"), AccountNumber: ptrString("12345678"), NameOfAccount: ptrString("Jane Doe")},
+			{BankName: ptrString("ACME Bank"), BranchSortCode: ptrString("200000"), AccountNumber: ptrString("1234567"), NameOfAccount: ptrString("Jane Doe")},
+		} {
+			assert.Nil(t, bankBlock(t, nominatedEnvelope(t, &models.OverpaymentsAndRepayments{BankDetails: bd})))
+		}
+	})
+}
+
 func TestBuildGovTalkMessage_PaymentToPerson(t *testing.T) {
 	t.Run("wraps a single-line address into the schema's lines and omits the box 945 status", func(t *testing.T) {
 		// This exact address was rejected by HMRC: 49 characters on one Line
@@ -172,7 +225,26 @@ func TestCompanyTaxReturnValidatesAgainstCTSchema(t *testing.T) {
 			NominatedPersonAddress:   ptrString("Rosebay"),
 			NominatedPersonReference: ptrString("NOM12345"),
 		},
-		"no nominated person": nil,
+		"bank details as typed on a statement": {
+			NominatedPersonName:      ptrString("Jane Doe"),
+			NominatedPersonAddress:   ptrString("1 High Street"),
+			NominatedPersonReference: ptrString("NOM12345"),
+			BankDetails: &models.BankDetails{
+				BankName:                 ptrString("ACME Bank"),
+				BranchSortCode:           ptrString("20-00-00"),
+				AccountNumber:            ptrString("1234 5678"),
+				NameOfAccount:            ptrString("Jane Doe"),
+				BuildingSocietyReference: ptrString("BS-123456"),
+			},
+		},
+		"bank details in the schema's own form": {
+			BankDetails: &models.BankDetails{
+				BankName:       ptrString("ACME Bank"),
+				BranchSortCode: ptrString("200000"),
+				AccountNumber:  ptrString("12345678"),
+				NameOfAccount:  ptrString("Jane Doe"),
+			},
+		},
 	}
 
 	for name, op := range cases {

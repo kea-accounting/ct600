@@ -611,12 +611,16 @@ type SurrenderXML struct {
 	StopUntilNotice *HMRCDecimal    `xml:"StopUntilNotice,omitempty"`
 }
 
+// BankAccountDetailsXML is the repayment account (boxes 920 to 940). The
+// schema's sequence makes BankName, SortCode, AccountNumber and AccountName
+// mandatory; only BuildingSocReference is optional. SortCode and AccountNumber
+// are fixed-width digit strings with no separators permitted.
 type BankAccountDetailsXML struct {
-	BankName             *string `xml:"BankName,omitempty"`
-	SortCode             *string `xml:"SortCode,omitempty"`
-	AccountNumber        *string `xml:"AccountNumber,omitempty"`
-	AccountName          *string `xml:"AccountName,omitempty"`
-	BuildingSocReference *string `xml:"BuildingSocReference,omitempty"`
+	BankName             string `xml:"BankName"`
+	SortCode             string `xml:"SortCode"`
+	AccountNumber        string `xml:"AccountNumber"`
+	AccountName          string `xml:"AccountName"`
+	BuildingSocReference string `xml:"BuildingSocReference,omitempty"`
 }
 
 type AddressXML struct {
@@ -1278,17 +1282,7 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 			}
 		}
 
-		var bankDetails *BankAccountDetailsXML
-		if op.BankDetails != nil && (op.BankDetails.BankName != nil || op.BankDetails.AccountNumber != nil) {
-			bd := op.BankDetails
-			bankDetails = &BankAccountDetailsXML{
-				BankName:             bd.BankName,
-				SortCode:             bd.BranchSortCode,
-				AccountNumber:        bd.AccountNumber,
-				AccountName:          bd.NameOfAccount,
-				BuildingSocReference: bd.BuildingSocietyReference,
-			}
-		}
+		bankDetails := buildBankAccountDetails(op.BankDetails)
 
 		// The schema requires Recipient, Address and NomineeReference together,
 		// so the block is emitted only when all three are present and the
@@ -1343,6 +1337,38 @@ func buildPaymentToPerson(op *models.OverpaymentsAndRepayments) *PaymentToPerson
 }
 
 func blankPtr(s *string) bool { return s == nil || strings.TrimSpace(*s) == "" }
+
+// buildBankAccountDetails renders the box 920 repayment account, or nil when it
+// is absent, incomplete or not in the schema's fixed-width digit form. The four
+// mandatory children must be present together, and a sort code or account
+// number that cannot be reduced to bare digits is left for ValidateCT600 to
+// reject rather than guessed at — a wrong digit pays the wrong account.
+func buildBankAccountDetails(bd *models.BankDetails) *BankAccountDetailsXML {
+	if bd == nil {
+		return nil
+	}
+	if blankPtr(bd.BankName) || blankPtr(bd.NameOfAccount) || blankPtr(bd.BranchSortCode) || blankPtr(bd.AccountNumber) {
+		return nil
+	}
+	sortCode, ok := models.NormalizeSortCode(*bd.BranchSortCode)
+	if !ok {
+		return nil
+	}
+	accountNumber, ok := models.NormalizeAccountNumber(*bd.AccountNumber)
+	if !ok {
+		return nil
+	}
+	details := &BankAccountDetailsXML{
+		BankName:      strings.TrimSpace(*bd.BankName),
+		SortCode:      sortCode,
+		AccountNumber: accountNumber,
+		AccountName:   strings.TrimSpace(*bd.NameOfAccount),
+	}
+	if !blankPtr(bd.BuildingSocietyReference) {
+		details.BuildingSocReference = strings.TrimSpace(*bd.BuildingSocietyReference)
+	}
+	return details
+}
 
 func makeChargeAndAllowance(bal, cap *float64) *ChargeAndAllowanceXML {
 	if bal == nil && cap == nil {

@@ -174,8 +174,8 @@ export const ctSections: CtSection[] = [
     description: "The account HMRC should pay any repayment into.",
     fields: [
       { path: 'overpayments_and_repayments.bank_details.bank_name', label: 'Name of bank or building society', type: 'text', box: '920' },
-      { path: 'overpayments_and_repayments.bank_details.branch_sort_code', label: 'Branch sort code', type: 'text', box: '925' },
-      { path: 'overpayments_and_repayments.bank_details.account_number', label: 'Account number', type: 'text', box: '930' },
+      { path: 'overpayments_and_repayments.bank_details.branch_sort_code', label: 'Branch sort code', type: 'text', box: '925', hint: 'Six digits. Spaces and hyphens are fine — HMRC takes the digits.' },
+      { path: 'overpayments_and_repayments.bank_details.account_number', label: 'Account number', type: 'text', box: '930', hint: 'Eight digits. Spaces and hyphens are fine — HMRC takes the digits.' },
       { path: 'overpayments_and_repayments.bank_details.name_of_account', label: 'Name of account', type: 'text', box: '935' },
       { path: 'overpayments_and_repayments.bank_details.building_society_reference', label: 'Building society reference (roll number)', type: 'text', box: '940' },
     ],
@@ -185,10 +185,10 @@ export const ctSections: CtSection[] = [
     title: 'Payments to a person other than the company',
     description: 'Complete only if you want the repayment made to someone other than the company.',
     fields: [
-      { path: 'overpayments_and_repayments.nominated_person_status', label: 'Authority status (e.g. Director, Company Secretary)', type: 'text', box: '945' },
-      { path: 'overpayments_and_repayments.nominated_person_name', label: 'Nominated person name', type: 'text', box: '955', hint: 'Only required when requesting a repayment to an external account.' },
-      { path: 'overpayments_and_repayments.nominated_person_address', label: 'Nominated person address', type: 'text', box: '960' },
-      { path: 'overpayments_and_repayments.nominated_person_reference', label: 'Nominee reference (optional)', type: 'text', box: '965' },
+      { path: 'overpayments_and_repayments.nominated_person_status', label: 'Authority status (e.g. Director, Company Secretary)', type: 'text', box: '945', hint: 'All four fields are required together when a repayment goes to an external account.' },
+      { path: 'overpayments_and_repayments.nominated_person_name', label: 'Nominated person name', type: 'text', box: '955' },
+      { path: 'overpayments_and_repayments.nominated_person_address', label: 'Nominated person address', type: 'text', box: '960', hint: 'HMRC files this as three lines of 28 characters, so keep it short.' },
+      { path: 'overpayments_and_repayments.nominated_person_reference', label: 'Nominee reference', type: 'text', box: '965' },
     ],
   },
 ]
