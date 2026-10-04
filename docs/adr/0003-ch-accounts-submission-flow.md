@@ -3,8 +3,11 @@
 Companies House does not publish a public API for filing annual accounts (the
 Manipulate Company Data (API Filing) suite covers only transactions, registered
 office address, registered email address and insolvency). The ch-accounts
-submission flow described here was removed; Kea files only with HMRC. If CH
-grants approved software-filer access in future, revisit this ADR.
+submission flow described here was removed; Kea filed only with HMRC.
+
+Superseded by ADR 0004. Companies House does run the Software Filing gateway for
+approved software filers, which is the route now used. The transactions model
+below is withdrawn, not reinstated.
 
 # Companies House accounts filing: transactions model with a configurable upload hop
 
