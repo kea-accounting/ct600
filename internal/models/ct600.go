@@ -51,7 +51,6 @@ type Income struct {
 type ChargeableGains struct {
 	GrossChargeableGains                   *float64 `json:"gross_chargeable_gains,omitempty"`                     // 210
 	AllowableLossesIncludingBroughtForward *float64 `json:"allowable_losses_including_brought_forward,omitempty"` // 215
-	NetChargeableGains                     *float64 `json:"net_chargeable_gains,omitempty"`                       // 220
 }
 
 type DeductionsAndReliefs struct {

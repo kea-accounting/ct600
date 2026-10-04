@@ -329,6 +329,29 @@ func TestBuildGovTalkMessage_BoxArithmetic(t *testing.T) {
 			"[165] must equal [155] minus [160]")
 	})
 
+	t.Run("box 220 equals box 210 minus box 215", func(t *testing.T) {
+		// HMRC rule F013.1. Box 220 was previously accepted as an input, so a
+		// caller could report gains that did not equal the two boxes they are
+		// derived from and the return would be rejected.
+		gross, losses := 500.55, 199.75
+
+		ct := &models.CT600Data{}
+		ct.ChargeableGains = &models.ChargeableGains{
+			GrossChargeableGains:                   &gross,
+			AllowableLossesIncludingBroughtForward: &losses,
+		}
+
+		calc := build(t, 15158.59, nil, ct, models.Period{Start: "2024-04-01", End: "2025-03-31"})
+
+		require.NotNil(t, calc.ChargeableGains)
+		// 210 and 215 are each truncated to whole pounds before 220 is derived,
+		// so 500 - 199 rather than trunc(500.55 - 199.75).
+		assert.InDelta(t,
+			float64(*calc.ChargeableGains.GrossGains)-float64(*calc.ChargeableGains.AllowableLosses),
+			float64(*calc.ChargeableGains.NetChargeableGains), 0.001,
+			"[220] must equal [210] minus [215]")
+	})
+
 	t.Run("box 235 equals the income boxes net of losses brought forward", func(t *testing.T) {
 		// HMRC rule F014.1: [235] = [165] + [170] + [175] + [180] + [185] + [190]
 		// + [195] + [200] + [205] + [220] - ([225] + [230]).
@@ -339,7 +362,7 @@ func TestBuildGovTalkMessage_BoxArithmetic(t *testing.T) {
 		intangibleGains := 25.30
 		tonnage := 10.80
 		otherIncome := 15.20
-		netGains := 300.55
+		grossGains, allowableLosses := 500.55, 199.75
 		lossesAgainstIncome := 400.70
 		nonTradeDeficits := 120.40
 
@@ -353,7 +376,7 @@ func TestBuildGovTalkMessage_BoxArithmetic(t *testing.T) {
 			IncomeNotUnderAnyOtherHeading:          &otherIncome,
 		}
 		ct.ExtraFields = &models.ExtraFields{IncomeFromAPropertyBusiness: &propertyIncome}
-		ct.ChargeableGains = &models.ChargeableGains{NetChargeableGains: &netGains}
+		ct.ChargeableGains = &models.ChargeableGains{GrossChargeableGains: &grossGains, AllowableLossesIncludingBroughtForward: &allowableLosses}
 		ct.DeductionsAndReliefs = &models.DeductionsAndReliefs{
 			LossesBroughtForwardAgainstInvestmentIncome: &lossesAgainstIncome,
 			NonTradeDeficitsBroughtForward:              &nonTradeDeficits,

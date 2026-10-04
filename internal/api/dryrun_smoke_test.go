@@ -78,8 +78,7 @@ func TestDryRun_ComprehensiveFiling(t *testing.T) {
 			"declaration": {"name": "Jane Doe", "date": "2025-04-01"},
 			"income": {"bank_interest_and_non_trading_profits": 250},
 			"chargeable_gains": {"gross_chargeable_gains": 1000,
-				"allowable_losses_including_brought_forward": 200,
-				"net_chargeable_gains": 800}
+				"allowable_losses_including_brought_forward": 200}
 		}
 	}`
 

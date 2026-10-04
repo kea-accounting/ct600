@@ -147,23 +147,6 @@ func TestValidateCT600_MicroEntitySizeWarnings(t *testing.T) {
 	assert.Equal(t, 2, topics, "expected turnover and balance-sheet warnings")
 }
 
-func TestValidateCT600_ChargeableGainsArithmeticErrors(t *testing.T) {
-	req := validRequest()
-	req.CT600.ChargeableGains = &ChargeableGains{
-		GrossChargeableGains:                   f64(1000),
-		AllowableLossesIncludingBroughtForward: f64(200),
-		NetChargeableGains:                     f64(9999),
-	}
-	res := ValidateCT600(req, false)
-	found := false
-	for _, e := range res.Errors {
-		if e.Box == "220" {
-			found = true
-		}
-	}
-	assert.True(t, found, "box 220 arithmetic mismatch should be rejected as an error")
-}
-
 func TestValidateCT600_NominatedPersonOnlyRequiredForExternalAccount(t *testing.T) {
 
 	req := validRequest()

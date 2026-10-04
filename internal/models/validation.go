@@ -231,11 +231,6 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 		if cg := ct.ChargeableGains; cg != nil {
 			gross := derefFloat(cg.GrossChargeableGains)
 			losses := derefFloat(cg.AllowableLossesIncludingBroughtForward)
-			expectedNet := gross - losses
-			if expectedNet < 0 {
-				expectedNet = 0
-			}
-
 			if gross < 0 {
 				addErr(errIssue("ct600.chargeable_gains.gross_chargeable_gains", "210", "Gross chargeable gains cannot be negative"))
 			}
@@ -249,11 +244,8 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 				addErr(errIssue("ct600.chargeable_gains.allowable_losses_including_brought_forward", "215", "Allowable losses (£%.2f) cannot exceed gross chargeable gains (box 210: £%.2f)", losses, gross))
 			}
 
-			if cg.NetChargeableGains == nil {
-				cg.NetChargeableGains = &expectedNet
-			} else if math.Abs(*cg.NetChargeableGains-expectedNet) > 0.005 {
-				addErr(errIssue("ct600.chargeable_gains.net_chargeable_gains", "220", "Net chargeable gains (box 220: £%.2f) must equal gross gains less allowable losses (£%.2f)", *cg.NetChargeableGains, expectedNet))
-			}
+			// Box 220 is derived from 210 and 215 in the box chain, so there is
+			// nothing to validate or back-fill here.
 		}
 
 		// --- Deductions and Reliefs Bounds (Boxes 225-290) ---
@@ -271,7 +263,8 @@ func ValidateCT600(req CT600Request, requireCredentials bool) *ValidationResult 
 			nonTradingProfit += derefFloat(extra.IncomeFromAPropertyBusiness)
 		}
 		if cg := ct.ChargeableGains; cg != nil {
-			nonTradingProfit += derefFloat(cg.NetChargeableGains)
+			nonTradingProfit += derefFloat(cg.GrossChargeableGains) -
+				derefFloat(cg.AllowableLossesIncludingBroughtForward)
 		}
 
 		if dr := ct.DeductionsAndReliefs; dr != nil {

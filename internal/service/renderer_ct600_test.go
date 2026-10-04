@@ -126,7 +126,7 @@ func TestCT600RenderingValidation(t *testing.T) {
 	view.CT600.Income.IncomeNotUnderAnyOtherHeading = ptrFloat64Renderer(205.5)
 	view.CT600.ChargeableGains.GrossChargeableGains = ptrFloat64Renderer(210.5)
 	view.CT600.ChargeableGains.AllowableLossesIncludingBroughtForward = ptrFloat64Renderer(215.5)
-	view.CT600.ChargeableGains.NetChargeableGains = ptrFloat64Renderer(220.5)
+	view.Comp.NetChargeableGains = 220.0
 	view.CT600.DeductionsAndReliefs.LossesBroughtForwardAgainstInvestmentIncome = ptrFloat64Renderer(225.5)
 	view.CT600.DeductionsAndReliefs.NonTradeDeficitsBroughtForward = ptrFloat64Renderer(230.5)
 	view.Comp.ProfitsBeforeOtherDeductions = 235.5

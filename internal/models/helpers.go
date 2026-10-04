@@ -422,7 +422,7 @@ func calculateComputationsView(fin *Financials, ct600 *CT600Data) ComputationsVi
 	// without being deducted here, so they neither reduced the tax base nor
 	// reconciled, and HMRC rejects the return on rule F014.1.
 	comp.OtherIncomeBoxes = whole(otherIncomeBoxes(ct600))                                         // 175-205
-	comp.NetChargeableGains = whole(derefFloatOrNil(chargeableGains(ct600)))                       // 220
+	comp.NetChargeableGains = grossChargeableGains(ct600) - allowableChargeableLosses(ct600)       // 220
 	comp.LossesBroughtForwardAgainstInvestmentIncome = whole(lossesAgainstInvestmentIncome(ct600)) // 225
 	comp.NonTradeDeficitsBroughtForward = whole(nonTradeDeficitsBroughtForward(ct600))             // 230
 	comp.ProfitsBeforeOtherDeductions = comp.NetTradingProfitsAfterLosses + comp.ProfitsFromNonTradingLoan +
@@ -493,18 +493,21 @@ func tradingLossesBroughtForward(fin *Financials) float64 {
 
 // chargeableGains and friends are nil-safe accessors for the boxes that feed
 // box 235, so the chain above stays readable.
-func chargeableGains(ct600 *CT600Data) *ChargeableGains {
-	if ct600 == nil {
-		return nil
-	}
-	return ct600.ChargeableGains
-}
-
-func derefFloatOrNil(v *ChargeableGains) float64 {
-	if v == nil {
+// Boxes 210 and 215 are reported separately, so each is truncated on its own
+// before box 220 is derived. Summing first and truncating once would let box
+// 220 drift from the two boxes HMRC requires it to equal.
+func grossChargeableGains(ct600 *CT600Data) float64 {
+	if ct600 == nil || ct600.ChargeableGains == nil {
 		return 0
 	}
-	return derefFloat(v.NetChargeableGains)
+	return whole(derefFloat(ct600.ChargeableGains.GrossChargeableGains))
+}
+
+func allowableChargeableLosses(ct600 *CT600Data) float64 {
+	if ct600 == nil || ct600.ChargeableGains == nil {
+		return 0
+	}
+	return whole(derefFloat(ct600.ChargeableGains.AllowableLossesIncludingBroughtForward))
 }
 
 func lossesAgainstInvestmentIncome(ct600 *CT600Data) float64 {

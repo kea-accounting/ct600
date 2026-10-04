@@ -1099,10 +1099,6 @@ const docTemplate = `{
                 "gross_chargeable_gains": {
                     "description": "210",
                     "type": "number"
-                },
-                "net_chargeable_gains": {
-                    "description": "220",
-                    "type": "number"
                 }
             }
         },

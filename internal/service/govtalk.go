@@ -892,11 +892,11 @@ func BuildCompanyTaxReturnXML(payload models.CT600Request, data *models.CT600Dat
 		NetCorporationTaxChargeable: HMRCDecimal(taxFigs.taxChargeable),
 	}
 
-	if data.ChargeableGains != nil && (data.ChargeableGains.GrossChargeableGains != nil || data.ChargeableGains.AllowableLossesIncludingBroughtForward != nil || data.ChargeableGains.NetChargeableGains != nil) {
+	if data.ChargeableGains != nil && (data.ChargeableGains.GrossChargeableGains != nil || data.ChargeableGains.AllowableLossesIncludingBroughtForward != nil) {
 		calc.ChargeableGains = &ChargeableGainsXML{
 			GrossGains:         wholeOrNil(data.ChargeableGains.GrossChargeableGains),
 			AllowableLosses:    wholeOrNil(data.ChargeableGains.AllowableLossesIncludingBroughtForward),
-			NetChargeableGains: wholeOrNil(data.ChargeableGains.NetChargeableGains),
+			NetChargeableGains: wholeOrNil(&comp.NetChargeableGains), // 220 = 210 - 215
 		}
 	}
 

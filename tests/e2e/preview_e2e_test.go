@@ -115,7 +115,6 @@ func TestE2E_CT600DryRun_ReturnsIXBRL(t *testing.T) {
 			"chargeable_gains": {
 				"gross_chargeable_gains": 0,
 				"allowable_losses_including_brought_forward": 0,
-				"net_chargeable_gains": 0
 			},
 			"deductions_and_reliefs": {
 				"qualifying_donations": 5000
